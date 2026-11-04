@@ -73,7 +73,8 @@ class FakeResponse extends Stream<List<int>> implements HttpClientResponse {
     List<List<int>> chunks = const [],
     this.statusCode = 200,
     this.contentLength = -1,
-  }) : chunks = Stream.fromIterable(chunks);
+    Stream<List<int>>? bodyStream,
+  }) : chunks = bodyStream ?? Stream.fromIterable(chunks);
 
   @override
   StreamSubscription<List<int>> listen(
@@ -105,11 +106,12 @@ class FakeRequest implements HttpClientRequest {
   @override
   final FakeHeaders headers = FakeHeaders();
   final FakeResponse response;
+  Future<HttpClientResponse>? pending;
 
   FakeRequest(this.response);
 
   @override
-  Future<HttpClientResponse> close() async => response;
+  Future<HttpClientResponse> close() async => pending ?? response;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -118,6 +120,7 @@ class FakeRequest implements HttpClientRequest {
 class FakeHttpClient implements HttpClient {
   final FakeRequest request;
   Future<HttpClientRequest>? pending;
+  Object? failure;
   Uri? uri;
   bool closed = false;
   bool? forced;
@@ -129,6 +132,7 @@ class FakeHttpClient implements HttpClient {
   @override
   Future<HttpClientRequest> getUrl(Uri url) async {
     uri = url;
+    if (failure != null) throw failure!;
     return pending ?? request;
   }
 
@@ -768,6 +772,67 @@ void main() {
         throwsA(_error(AiModelDiscoveryCode.responseTooLarge)),
       );
       expect(client.closed, isTrue);
+    });
+
+    for (final failure in [
+      const SocketException('permission denied; credential=$_testKey'),
+      const HandshakeException('TLS failure; credential=$_testKey'),
+      const HttpException('request failure; credential=$_testKey'),
+    ]) {
+      test('sanitizes ${failure.runtimeType} and closes the client', () async {
+        final client = FakeHttpClient(FakeRequest(FakeResponse()))
+          ..failure = failure;
+        await expectLater(
+          send(client),
+          throwsA(_error(AiModelDiscoveryCode.network)),
+        );
+        expect(client.closed, isTrue);
+        expect(client.forced, isTrue);
+      });
+    }
+
+    test(
+      'client creation failure cannot expose raw platform diagnostics',
+      () async {
+        final transport = IoAiModelTransport(
+          clientFactory: () => throw const SocketException('private $_testKey'),
+        );
+        await expectLater(
+          transport.getModels(
+            endpoint: Uri.parse('https://api.deepseek.com/models'),
+            apiKey: _testKey,
+            timeout: const Duration(seconds: 1),
+            maxResponseBytes: 32,
+          ),
+          throwsA(_error(AiModelDiscoveryCode.network)),
+        );
+      },
+    );
+
+    test('deadline includes waiting for response headers', () async {
+      final request = FakeRequest(FakeResponse())
+        ..pending = Completer<HttpClientResponse>().future;
+      final client = FakeHttpClient(request);
+      await expectLater(
+        send(client, timeout: const Duration(milliseconds: 2)),
+        throwsA(_error(AiModelDiscoveryCode.timeout)),
+      );
+      expect(client.closed, isTrue);
+      expect(client.forced, isTrue);
+    });
+
+    test('deadline includes a response body that never finishes', () async {
+      final body = StreamController<List<int>>();
+      final client = FakeHttpClient(
+        FakeRequest(FakeResponse(bodyStream: body.stream)),
+      );
+      await expectLater(
+        send(client, timeout: const Duration(milliseconds: 2)),
+        throwsA(_error(AiModelDiscoveryCode.timeout)),
+      );
+      expect(client.closed, isTrue);
+      expect(client.forced, isTrue);
+      await body.close();
     });
 
     test('timeout closes the underlying client rather than leaving a request alive', () async {

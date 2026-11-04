@@ -13,8 +13,23 @@ class ShareService {
     String? mimeType,
     Rect? sharePositionOrigin,
   }) async {
+    await files(
+      [path],
+      subject: subject,
+      mimeType: mimeType,
+      sharePositionOrigin: sharePositionOrigin,
+    );
+  }
+
+  static Future<void> files(
+    List<String> paths, {
+    String? subject,
+    String? mimeType,
+    Rect? sharePositionOrigin,
+  }) async {
+    if (paths.isEmpty) throw ArgumentError.value(paths, 'paths', '不能为空');
     await Share.shareXFiles(
-      [XFile(path, mimeType: mimeType)],
+      [for (final path in paths) XFile(path, mimeType: mimeType)],
       subject: subject,
       sharePositionOrigin: sharePositionOrigin,
     );

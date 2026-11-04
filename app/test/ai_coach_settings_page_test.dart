@@ -116,6 +116,7 @@ Future<void> mountSettings(
   AiCoachSettingsStore? store,
   AiCoachTransport? transport,
   FakeModelTransport? models,
+  Duration discoveryTimeout = const Duration(seconds: 15),
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -124,6 +125,7 @@ Future<void> mountSettings(
         transport: transport ?? FakeAiTransport(),
         discovery: AiModelDiscoveryService(
           transport: models ?? FakeModelTransport(),
+          timeout: discoveryTimeout,
         ),
       ),
     ),
@@ -216,6 +218,198 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
+
+  testWidgets('model fetch shows local loading and rejects duplicate actions', (
+    tester,
+  ) async {
+    final models = FakeModelTransport()
+      ..pending = Completer<AiModelHttpResponse>();
+    await mountSettings(tester, models: models);
+    await chooseProvider(tester, 'deepseek');
+    await enterKey(tester);
+    final initialButton = find.widgetWithText(OutlinedButton, '获取模型');
+    await reveal(tester, initialButton);
+    final fetch = tester.widget<OutlinedButton>(initialButton).onPressed!;
+    final button = find.byKey(const Key('ai-fetch-models'));
+    fetch();
+    fetch();
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(models.requests, 0);
+    await tester.tap(find.text('同意并获取'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(models.requests, 1);
+    expect(models.endpoint.toString(), 'https://api.deepseek.com/models');
+    expect(find.text('正在获取…').hitTestable(), findsOneWidget);
+    expect(
+      find.descendant(
+        of: button,
+        matching: find.byType(CircularProgressIndicator),
+      ),
+      findsOneWidget,
+    );
+    expect(tester.widget<OutlinedButton>(button).onPressed, isNull);
+    fetch();
+    await tester.pump();
+    expect(models.requests, 1);
+    models.pending!.complete(FakeModelTransport.response());
+    await tester.pumpAndSettle();
+    expect(find.text('正在获取…'), findsNothing);
+    expect(tester.widget<OutlinedButton>(button).onPressed, isNotNull);
+    expect(dropdown('ai-model-'), findsOneWidget);
+    expect(find.byKey(const Key('ai-model-status')), findsOneWidget);
+    expect((await SharedPreferences.getInstance()).getKeys(), isEmpty);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets(
+    'network failure is visible immediately, sanitized and retryable',
+    (tester) async {
+      final models = FakeModelTransport()
+        ..pending = Completer<AiModelHttpResponse>();
+      await mountSettings(tester, models: models);
+      await chooseProvider(tester, 'deepseek');
+      await enterKey(tester);
+      await tapTarget(tester, find.text('获取模型'));
+      await tester.tap(find.text('同意并获取'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      models.pending!.completeError(
+        Exception('Authorization: Bearer $fakeKey'),
+      );
+      await tester.pumpAndSettle();
+      const message = '无法连接模型平台，请检查网络后重试。';
+      final toast = find.byKey(const Key('app-toast'));
+      expect(toast.hitTestable(), findsOneWidget);
+      expect(
+        find.descendant(of: toast, matching: find.text(message)),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Authorization: Bearer'), findsNothing);
+      expect(
+        tester.widget<Text>(find.byKey(const Key('ai-model-status'))).data,
+        isNot(contains(fakeKey)),
+      );
+      expect(tester.takeException(), isNull);
+      expect(dropdown('ai-model-'), findsNothing);
+      await tester.pump(const Duration(seconds: 4));
+      await reveal(tester, find.byKey(const Key('ai-model-status')));
+      expect(find.text(message), findsOneWidget);
+      models.pending = null;
+      await tapTarget(tester, find.text('获取模型'));
+      await tester.tap(find.text('同意并获取'));
+      await tester.pumpAndSettle();
+      expect(models.requests, 2);
+      expect(find.text(message), findsNothing);
+      expect(dropdown('ai-model-'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets('model timeout restores controls and ignores a late response', (
+    tester,
+  ) async {
+    final models = FakeModelTransport()
+      ..pending = Completer<AiModelHttpResponse>();
+    await mountSettings(
+      tester,
+      models: models,
+      discoveryTimeout: const Duration(seconds: 1),
+    );
+    await chooseProvider(tester, 'deepseek');
+    await enterKey(tester);
+    await tapTarget(tester, find.text('获取模型'));
+    await tester.tap(find.text('同意并获取'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(
+      find
+          .descendant(
+            of: find.byKey(const Key('app-toast')),
+            matching: find.text('获取模型超时，请检查网络后重试。'),
+          )
+          .hitTestable(),
+      findsOneWidget,
+    );
+    expect(find.text('正在获取…'), findsNothing);
+    expect(
+      tester
+          .widget<OutlinedButton>(find.byKey(const Key('ai-fetch-models')))
+          .onPressed,
+      isNotNull,
+    );
+    models.pending!.complete(FakeModelTransport.response());
+    await tester.pumpAndSettle();
+    expect(dropdown('ai-model-'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets(
+    'late failure stays on settings instead of covering a newer route',
+    (tester) async {
+      final models = FakeModelTransport()
+        ..pending = Completer<AiModelHttpResponse>();
+      await mountSettings(tester, models: models);
+      await chooseProvider(tester, 'deepseek');
+      await enterKey(tester);
+      await tapTarget(tester, find.text('获取模型'));
+      await tester.tap(find.text('同意并获取'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      final navigator = Navigator.of(
+        tester.element(find.byType(AiCoachSettingsPage)),
+      );
+      unawaited(
+        navigator.push(
+          MaterialPageRoute<void>(
+            builder: (_) => const Scaffold(body: Text('新的页面')),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      models.pending!.completeError(Exception('private $fakeKey'));
+      await tester.pumpAndSettle();
+      expect(find.text('新的页面'), findsOneWidget);
+      expect(find.byKey(const Key('app-toast')), findsNothing);
+      navigator.pop();
+      await tester.pumpAndSettle();
+      await reveal(tester, find.byKey(const Key('ai-model-status')));
+      expect(find.text('无法连接模型平台，请检查网络后重试。'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  for (final fails in [false, true]) {
+    testWidgets('model fetch after disposal is safe (failure: $fails)', (
+      tester,
+    ) async {
+      final models = FakeModelTransport()
+        ..pending = Completer<AiModelHttpResponse>();
+      await mountSettings(tester, models: models);
+      await chooseProvider(tester, 'deepseek');
+      await enterKey(tester);
+      await tapTarget(tester, find.text('获取模型'));
+      await tester.tap(find.text('同意并获取'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(models.requests, 1);
+      await tester.pumpWidget(const MaterialApp(home: Text('其他页面')));
+      if (fails) {
+        models.pending!.completeError(Exception('private $fakeKey'));
+      } else {
+        models.pending!.complete(FakeModelTransport.response());
+      }
+      await tester.pumpAndSettle();
+      expect(find.text('其他页面'), findsOneWidget);
+      expect(find.byKey(const Key('app-toast')), findsNothing);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
 
   testWidgets(
     'connection test requires separate confirmation and does not save',
@@ -629,7 +823,7 @@ void main() {
     expect(models.requests, 1);
     expect(
       tester
-          .widget<OutlinedButton>(find.widgetWithText(OutlinedButton, '获取模型'))
+          .widget<OutlinedButton>(find.byKey(const Key('ai-fetch-models')))
           .onPressed,
       isNull,
     );
@@ -646,7 +840,8 @@ void main() {
     models.pending!.complete(FakeModelTransport.response());
     await tester.pumpAndSettle();
     expect(dropdown('ai-model-'), findsNothing);
-    await reveal(tester, find.text('AI 设置已在其他页面变更，请重新读取后再操作'));
+    await tester.pump(const Duration(seconds: 4));
+    await reveal(tester, find.byKey(const Key('ai-model-status')));
     expect(find.text('AI 设置已在其他页面变更，请重新读取后再操作'), findsOneWidget);
     expect((await store.load()).apiKey, 'fake-external-key');
     await tester.pumpWidget(const SizedBox());

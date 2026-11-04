@@ -41,6 +41,8 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
   int _aiRequest = 0;
   int _planLoad = 0;
   int _runsLoad = 0;
+  bool _runsLoading = true;
+  bool _runsError = false;
   String _planId = MarathonTrainingService.id;
   Map<String, dynamic>? _plan;
   bool _reminderBusy = false;
@@ -65,11 +67,26 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
 
   Future<void> _reloadRuns() async {
     final load = ++_runsLoad;
+    if (mounted) {
+      setState(() {
+        _runsLoading = true;
+        _runsError = false;
+      });
+    }
     try {
       final km = await _readActualKm();
-      if (mounted && load == _runsLoad) setState(() => _runsByDate = km);
+      if (mounted && load == _runsLoad) {
+        setState(() {
+          _runsByDate = km;
+          _runsLoading = false;
+        });
+      }
     } catch (error) {
       if (mounted && load == _runsLoad) {
+        setState(() {
+          _runsLoading = false;
+          _runsError = true;
+        });
         showAppToast(context, '跑步成果刷新失败：$error');
       }
     }
@@ -809,6 +826,9 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
                   tasks: snapshot.data!,
                   completed: _done,
                   runsByDate: _runsByDate,
+                  runsLoading: _runsLoading,
+                  runsError: _runsError,
+                  onRetryRuns: _reloadRuns,
                   feedback: _feedback,
                   reminderEnabled: _reminderEnabled,
                   reminderHour: _hour,

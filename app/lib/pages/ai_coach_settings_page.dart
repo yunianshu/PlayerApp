@@ -35,6 +35,10 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
   bool _loading = true;
   bool _loadFailed = false;
   bool _busy = false;
+  bool _confirmingModels = false;
+  bool _fetchingModels = false;
+  String? _modelStatus;
+  bool _modelStatusIsError = false;
   bool _obscure = true;
   bool _persistKey = true;
   String? _status;
@@ -93,6 +97,7 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
         _models = _model == null ? [] : [_model!];
         _modelSource = _model == null ? null : '当前已保存模型 · 尚未重新获取';
         _key.clear();
+        _modelStatus = null;
         _persistKey = saved.secureStorageAvailable && !saved.sessionOnly;
         _loading = false;
       });
@@ -118,6 +123,7 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
       _models = _model == null ? [] : [_model!];
       _modelSource = _legacy ? '保留原有配置，不自动迁移' : null;
       _status = null;
+      _modelStatus = null;
     });
   }
 
@@ -130,6 +136,7 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
       _models = [];
       _modelSource = null;
       _status = null;
+      _modelStatus = null;
     });
   }
 
@@ -159,7 +166,7 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
   }
 
   // Another screen may have replaced or cleared the configuration meanwhile.
-  Future<bool> _unchanged() async {
+  Future<bool> _unchanged({bool modelDiscovery = false}) async {
     final current = await _store.load();
     final a = current.config;
     final b = _saved?.config;
@@ -170,7 +177,12 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
         a?.accessMode == b?.accessMode &&
         current.apiKey == _saved?.apiKey;
     if (!unchanged && mounted) {
-      setState(() => _status = 'AI 设置已在其他页面变更，请重新读取后再操作');
+      const message = 'AI 设置已在其他页面变更，请重新读取后再操作';
+      if (modelDiscovery) {
+        _showModelFeedback(message, error: true);
+      } else {
+        setState(() => _status = message);
+      }
     }
     return unchanged;
   }
@@ -198,48 +210,80 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
       ) ==
       true;
 
+  void _showModelFeedback(String message, {bool error = false}) {
+    if (!mounted) return;
+    setState(() {
+      _modelStatus = message;
+      _modelStatusIsError = error;
+    });
+    // Keep the error beside the action and surface it even when the result is
+    // below the viewport. Never show a late toast over a different route.
+    if (error && (ModalRoute.of(context)?.isCurrent ?? false)) {
+      showAppToast(context, message);
+    }
+  }
+
   Future<void> _fetchModels() async {
     if (_busy || !_validateKey() || _provider == null) return;
     final provider = _provider!;
     final credential = _credential!;
-    if (provider.modelsEndpoint != null) {
-      final approved = await _confirm(
-        '向平台获取模型？',
-        '${provider.label} · ${_mode == 'tokenPlan' ? 'Token Plan / M Plan' : '标准 API'}\n'
-            '目标：${provider.modelsEndpoint}\n\n'
-            '将向以上官方地址发送 API Key 获取模型列表。密钥泄露可能导致额度被他人使用，请确认平台无误。'
-            '不发送训练记录、健康信息或测试对话，也不会自动保存设置。',
-        '同意并获取',
-      );
-      if (!approved || !mounted) return;
-    }
+    final mode = _mode;
+    // Lock before opening confirmation: repeated taps must not open multiple
+    // dialogs or send the same credential in concurrent requests.
     setState(() {
       _busy = true;
-      _status = null;
+      _confirmingModels = provider.modelsEndpoint != null;
     });
     try {
-      if (!await _unchanged() || !mounted) return;
+      if (provider.modelsEndpoint != null) {
+        final approved = await _confirm(
+          '向平台获取模型？',
+          '${provider.label} · ${mode == 'tokenPlan' ? 'Token Plan / M Plan' : '标准 API'}\n'
+              '目标：${provider.modelsEndpoint}\n\n'
+              '将向以上官方地址发送 API Key 获取模型列表。密钥泄露可能导致额度被他人使用，请确认平台无误。'
+              '不发送训练记录、健康信息或测试对话，也不会自动保存设置。',
+          '同意并获取',
+        );
+        if (!approved || !mounted) return;
+      }
+      setState(() {
+        _confirmingModels = false;
+        _fetchingModels = true;
+        _status = null;
+        _modelStatus = null;
+      });
+      if (!await _unchanged(modelDiscovery: true) || !mounted) return;
       final result = await (widget.discovery ?? AiModelDiscoveryService())
           .discover(
             providerId: provider.id,
             apiKey: credential,
-            accessMode: _mode,
+            accessMode: mode,
           );
-      if (!mounted || !await _unchanged() || !mounted) return;
+      if (!mounted || !await _unchanged(modelDiscovery: true) || !mounted) {
+        return;
+      }
       setState(() {
         _models = result.models;
         if (!_models.contains(_model)) _model = null;
         _modelSource = result.live
             ? '平台返回的模型列表 · 不代表全部具有调用权限'
             : '官方预置模型 · 未在线验证密钥或权限';
-        _status = result.note;
       });
+      _showModelFeedback(result.note);
     } on AiModelDiscoveryException catch (error) {
-      if (mounted) setState(() => _status = error.message);
+      // Only app-owned messages cross this boundary, never raw exceptions,
+      // platform response bodies, URLs containing secrets, or the credential.
+      _showModelFeedback(error.message, error: true);
     } catch (_) {
-      if (mounted) setState(() => _status = '获取模型失败，请检查网络后重试');
+      _showModelFeedback('获取模型失败，请稍后重试。', error: true);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _confirmingModels = false;
+          _fetchingModels = false;
+        });
+      }
     }
   }
 
@@ -428,9 +472,9 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
                             key: ValueKey(
                               'ai-provider-${_legacy ? 'legacy' : _provider?.id}',
                             ),
-// Flutter 3.22 fork 无 initialValue；value 在 3.47 弃用仍可用。
+                            // Flutter 3.22 fork 无 initialValue；value 在 3.47 弃用仍可用。
                             // ignore: deprecated_member_use
-                                                        value: _legacy ? 'legacy' : _provider?.id,
+                            value: _legacy ? 'legacy' : _provider?.id,
                             isExpanded: true,
                             decoration: const InputDecoration(
                               labelText: 'AI 平台',
@@ -483,9 +527,9 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
                                   key: ValueKey(
                                     'ai-mode-${_provider!.id}-$_mode',
                                   ),
-// Flutter 3.22 fork 无 initialValue；value 在 3.47 弃用仍可用。
+                                  // Flutter 3.22 fork 无 initialValue；value 在 3.47 弃用仍可用。
                                   // ignore: deprecated_member_use
-                                                                    value: _mode,
+                                  value: _mode,
                                   isExpanded: true,
                                   decoration: const InputDecoration(
                                     labelText: '接入类型',
@@ -569,6 +613,7 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
                                   _modelSource = null;
                                 }
                                 _status = null;
+                                _modelStatus = null;
                               }),
                             ),
                           ),
@@ -580,14 +625,43 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
                                   OutlinedButton.icon(
+                                    key: const Key('ai-fetch-models'),
                                     onPressed: _busy ? null : _fetchModels,
-                                    icon: const Icon(Icons.refresh_rounded),
+                                    icon: _fetchingModels
+                                        ? const SizedBox(
+                                            width: 16,
+                                            height: 16,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              semanticsLabel: '正在获取模型',
+                                            ),
+                                          )
+                                        : const Icon(Icons.refresh_rounded),
                                     label: Text(
-                                      _provider!.modelsEndpoint == null
+                                      _fetchingModels
+                                          ? '正在获取…'
+                                          : _provider!.modelsEndpoint == null
                                           ? '查看官方预置模型'
                                           : '获取模型',
                                     ),
                                   ),
+                                  if (_modelStatus != null)
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 8),
+                                      child: Semantics(
+                                        liveRegion: true,
+                                        child: Text(
+                                          _modelStatus!,
+                                          key: const Key('ai-model-status'),
+                                          style: TextStyle(
+                                            color: _modelStatusIsError
+                                                ? p.danger
+                                                : p.textSecondary,
+                                            height: 1.5,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
                                   if (_provider!.modelsEndpoint == null)
                                     Padding(
                                       padding: const EdgeInsets.only(top: 8),
@@ -605,9 +679,9 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
                                       key: ValueKey(
                                         'ai-model-${_provider!.id}-${_models.join(',')}-$_model',
                                       ),
-// Flutter 3.22 fork 无 initialValue；value 在 3.47 弃用仍可用。
+                                      // Flutter 3.22 fork 无 initialValue；value 在 3.47 弃用仍可用。
                                       // ignore: deprecated_member_use
-                                                                            value: _model,
+                                      value: _model,
                                       isExpanded: true,
                                       decoration: const InputDecoration(
                                         labelText: '模型',
@@ -676,7 +750,8 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
                               ),
                             ),
                           ),
-                        if (_busy) const LinearProgressIndicator(),
+                        if (_busy && !_confirmingModels && !_fetchingModels)
+                          const LinearProgressIndicator(),
                         const SizedBox(height: 16),
                         FilledButton.icon(
                           onPressed: _busy || !_eligible ? null : _save,

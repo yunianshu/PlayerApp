@@ -9,6 +9,7 @@ import '../data/database.dart';
 import '../services/app_data.dart';
 import '../services/run_prs.dart';
 import '../widgets/common.dart';
+import '../widgets/weekly_mileage_chart.dart';
 
 /// 数据统计：周/月/年切换 + 汇总卡 + 运动日历热力图 + 周趋势 + 个人纪录 + 月度对比。
 /// 汇总/热力图/趋势均走 SQL 聚合查询，不再全量加载记录。
@@ -544,8 +545,6 @@ class _StatsPageState extends State<StatsPage> {
         km,
       ));
     }
-    final maxKm = weeks.map((w) => w.$2).fold(0.01, (a, b) => a > b ? a : b);
-
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -553,15 +552,19 @@ class _StatsPageState extends State<StatsPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                '近 8 周里程'.tr,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: c.textPrimary,
+              Expanded(
+                child: Text(
+                  '近 8 周里程'.tr,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: c.textPrimary,
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
                     width: 6,
@@ -581,57 +584,7 @@ class _StatsPageState extends State<StatsPage> {
             ],
           ),
           const SizedBox(height: 14),
-          SizedBox(
-            height: 110,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                for (final (i, (label, km)) in weeks.indexed)
-                  Expanded(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        TweenAnimationBuilder<double>(
-                          tween: Tween(
-                            begin: 0,
-                            end: km <= 0
-                                ? 4.0
-                                : (km / maxKm * 78).clamp(8, 78).toDouble(),
-                          ),
-                          duration: const Duration(milliseconds: 450),
-                          curve: Curves.easeOutCubic,
-                          builder: (_, h, child) => Container(
-                            width: 16,
-                            height: h,
-                            decoration: BoxDecoration(
-                              // 原型：柱体统一色，仅本周用主题色高亮。
-                              color: km <= 0
-                                  ? c.surface2
-                                  : i == 7
-                                  ? c.accent
-                                  : scaleAlpha(c.barColor, 0.45),
-                              borderRadius: BorderRadius.circular(5),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            label,
-                            style: TextStyle(
-                              fontSize: 8,
-                              color: i == 7 ? c.accent : c.textMuted,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ),
+          WeeklyMileageChart(weeks: weeks, palette: c),
         ],
       ),
     );

@@ -62,10 +62,12 @@ class TrainingExportCancelled implements Exception {}
 
 class TrainingExportResult {
   final Directory directory;
-  final File file;
+  final List<File> images;
   final List<File> previews;
-  final bool pdf;
-  TrainingExportResult(this.directory, this.file, this.previews, this.pdf);
+
+  TrainingExportResult(this.directory, List<File> images, List<File> previews)
+    : images = List.unmodifiable(images),
+      previews = List.unmodifiable(previews);
   Future<void> dispose() async {
     if (await directory.exists()) await directory.delete(recursive: true);
   }
@@ -83,6 +85,7 @@ class TrainingPlanExportLayout {
   static const int width = 900;
   static const int pageHeight = 1400;
   static const int maxPngHeight = 16000;
+  static const int pagesPerImage = maxPngHeight ~/ pageHeight;
   final TrainingPlanExportData data;
   final AppPalette palette;
   final List<List<_ExportLine>> _pages = [[]];
@@ -160,8 +163,23 @@ class TrainingPlanExportLayout {
   }
 
   int get pageCount => _pages.length;
-  int get pngHeight => pageCount * pageHeight;
-  bool get supportsPng => pngHeight <= maxPngHeight;
+  int get imageCount => (pageCount + pagesPerImage - 1) ~/ pagesPerImage;
+
+  int imagePageCount(int imageIndex) {
+    RangeError.checkValueInInterval(
+      imageIndex,
+      0,
+      imageCount - 1,
+      'imageIndex',
+    );
+    return (pageCount - imageIndex * pagesPerImage).clamp(1, pagesPerImage);
+  }
+
+  int imageHeight(int imageIndex) => imagePageCount(imageIndex) * pageHeight;
+
+  /// Preview images expose the same complete text to screen readers.
+  String pageText(int index) =>
+      _pages[index].map((line) => line.painter.text!.toPlainText()).join('\n');
 
   void _space(double height) => _y += height;
 
@@ -220,7 +238,8 @@ class TrainingPlanExportLayout {
     }
     final footer = TextPainter(
       text: TextSpan(
-        text: '跑迹 · 完整计划   ${index + 1} / $pageCount',
+        text:
+            '跑迹 · 完整计划   长图 ${index ~/ pagesPerImage + 1} / $imageCount · ${index + 1} / $pageCount',
         style: TextStyle(
           fontFamily: 'Noto Sans SC',
           fontSize: 16,
@@ -247,15 +266,14 @@ class TrainingPlanExportLayout {
     }
   }
 
-  /// GPU work is bounded to 900×1400. PNG scanlines are compressed incrementally,
-  /// not stitched into one huge GPU texture. For long plans explicitly use PDF.
+  /// GPU work is bounded to 900×1400. Scanlines are compressed incrementally.
+  /// A short plan is one long PNG; longer plans continue in numbered PNGs,
+  /// keeping readable text and safe decoder dimensions without dropping a day.
   Future<TrainingExportResult> generate({
     required Directory temporaryRoot,
-    required bool pdf,
     bool Function()? cancelled,
     void Function(int, int)? onProgress,
   }) async {
-    if (!pdf && !supportsPng) throw StateError('计划较长，请选择完整 PDF，避免长图在手机中无法打开');
     void check() {
       if (cancelled?.call() ?? false) throw TrainingExportCancelled();
     }
@@ -263,75 +281,71 @@ class TrainingPlanExportLayout {
     check();
     final directory = await temporaryRoot.createTemp('runtrail-plan-');
     final previews = <File>[];
-    final pdfPages = <Uint8List>[];
-    final compressed = BytesBuilder(copy: false);
-    final compressor = pdf
-        ? null
-        : ZLibEncoder().startChunkedConversion(
-            ByteConversionSink.withCallback(compressed.add),
-          );
-    var compressorClosed = false;
+    final images = <File>[];
     try {
-      for (var index = 0; index < pageCount; index++) {
-        check();
-        final image = await renderPage(index);
+      for (var part = 0; part < imageCount; part++) {
+        final compressed = BytesBuilder(copy: false);
+        final compressor = ZLibEncoder().startChunkedConversion(
+          ByteConversionSink.withCallback(compressed.add),
+        );
+        var compressorClosed = false;
         try {
-          check();
-          final png = await image.toByteData(format: ui.ImageByteFormat.png);
-          if (png == null) throw StateError('预览图生成失败');
-          final preview = File('${directory.path}/page-${index + 1}.png');
-          await preview.writeAsBytes(
-            png.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes),
-          );
-          previews.add(preview);
-          final raw = await image.toByteData(
-            format: ui.ImageByteFormat.rawRgba,
-          );
-          if (raw == null) throw StateError('图片生成失败');
-          final rgba = raw.buffer.asUint8List(
-            raw.offsetInBytes,
-            raw.lengthInBytes,
-          );
-          if (pdf) {
-            final rgb = Uint8List(width * pageHeight * 3);
-            for (int from = 0, to = 0; from < rgba.length; from += 4) {
-              rgb[to++] = rgba[from];
-              rgb[to++] = rgba[from + 1];
-              rgb[to++] = rgba[from + 2];
+          final firstPage = part * pagesPerImage;
+          final lastPage = firstPage + imagePageCount(part);
+          for (var index = firstPage; index < lastPage; index++) {
+            check();
+            final image = await renderPage(index);
+            try {
+              check();
+              final png = await image.toByteData(
+                format: ui.ImageByteFormat.png,
+              );
+              if (png == null) throw StateError('预览图生成失败');
+              final preview = File('${directory.path}/page-${index + 1}.png');
+              await preview.writeAsBytes(
+                png.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes),
+              );
+              previews.add(preview);
+              final raw = await image.toByteData(
+                format: ui.ImageByteFormat.rawRgba,
+              );
+              if (raw == null) throw StateError('图片生成失败');
+              final rgba = raw.buffer.asUint8List(
+                raw.offsetInBytes,
+                raw.lengthInBytes,
+              );
+              final row = Uint8List(width * 4 + 1); // PNG filter 0.
+              for (var y = 0; y < pageHeight; y++) {
+                row.setRange(1, row.length, rgba, y * width * 4);
+                compressor.add(row);
+              }
+            } finally {
+              image.dispose();
             }
-            pdfPages.add(Uint8List.fromList(ZLibEncoder().convert(rgb)));
-          } else {
-            final row = Uint8List(width * 4 + 1); // PNG filter 0.
-            for (var y = 0; y < pageHeight; y++) {
-              row.setRange(1, row.length, rgba, y * width * 4);
-              compressor!.add(row);
-            }
+            onProgress?.call(index + 1, pageCount);
+            await Future<void>.delayed(Duration.zero);
           }
+          check();
+          compressor.close();
+          compressorClosed = true;
+          final bytes = _png(width, imageHeight(part), compressed.takeBytes());
+          final number = (part + 1).toString().padLeft(2, '0');
+          final count = imageCount.toString().padLeft(2, '0');
+          final name = imageCount == 1
+              ? 'training-plan.png'
+              : 'training-plan-$number-of-$count.png';
+          final file = File('${directory.path}/$name');
+          await file.writeAsBytes(bytes, flush: true);
+          images.add(file);
         } finally {
-          image.dispose();
+          if (!compressorClosed) compressor.close();
         }
-        onProgress?.call(index + 1, pageCount);
-        await Future<void>.delayed(Duration.zero);
       }
       check();
-      if (compressor != null) {
-        compressor.close();
-        compressorClosed = true;
-      }
-      final bytes = pdf
-          ? _pdf(pdfPages)
-          : _png(width, pngHeight, compressed.takeBytes());
-      final file = File(
-        '${directory.path}/training-plan.${pdf ? 'pdf' : 'png'}',
-      );
-      await file.writeAsBytes(bytes, flush: true);
-      check();
-      return TrainingExportResult(directory, file, previews, pdf);
+      return TrainingExportResult(directory, images, previews);
     } catch (_) {
       if (await directory.exists()) await directory.delete(recursive: true);
       rethrow;
-    } finally {
-      if (compressor != null && !compressorClosed) compressor.close();
     }
   }
 }
@@ -364,54 +378,4 @@ Uint8List _png(int width, int height, Uint8List compressed) {
   chunk('IDAT', compressed);
   chunk('IEND', []);
   return result.takeBytes();
-}
-
-/// Small raster PDF writer: each page embeds the same verified preview pixels.
-/// No font substitution or missing Chinese glyphs in the receiving PDF viewer.
-Uint8List _pdf(List<Uint8List> pages) {
-  final out = BytesBuilder(copy: false);
-  final offsets = <int>[0];
-  void text(String value) => out.add(ascii.encode(value));
-  void object(int id, String body, [Uint8List? stream]) {
-    offsets.add(out.length);
-    text('$id 0 obj\n$body');
-    if (stream != null) {
-      text('\nstream\n');
-      out.add(stream);
-      text('\nendstream');
-    }
-    text('\nendobj\n');
-  }
-
-  text('%PDF-1.4\n');
-  object(1, '<< /Type /Catalog /Pages 2 0 R >>');
-  object(
-    2,
-    '<< /Type /Pages /Count ${pages.length} /Kids [${List.generate(pages.length, (i) => '${3 + i * 3} 0 R').join(' ')}] >>',
-  );
-  for (var i = 0; i < pages.length; i++) {
-    final id = 3 + i * 3;
-    object(
-      id,
-      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 450 700] /Resources << /XObject << /Im0 ${id + 1} 0 R >> >> /Contents ${id + 2} 0 R >>',
-    );
-    object(
-      id + 1,
-      '<< /Type /XObject /Subtype /Image /Width 900 /Height 1400 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /Length ${pages[i].length} >>',
-      pages[i],
-    );
-    final commands = Uint8List.fromList(
-      ascii.encode('q 450 0 0 700 0 0 cm /Im0 Do Q'),
-    );
-    object(id + 2, '<< /Length ${commands.length} >>', commands);
-  }
-  final xref = out.length;
-  text('xref\n0 ${offsets.length}\n0000000000 65535 f \n');
-  for (final offset in offsets.skip(1)) {
-    text('${offset.toString().padLeft(10, '0')} 00000 n \n');
-  }
-  text(
-    'trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n$xref\n%%EOF\n',
-  );
-  return out.takeBytes();
 }

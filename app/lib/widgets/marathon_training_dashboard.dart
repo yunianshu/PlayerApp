@@ -6,6 +6,7 @@ import '../services/training_run_results.dart';
 import 'training_completion_toggle.dart';
 import 'training_month_calendar.dart';
 import 'training_day_pager.dart';
+import 'training_distance_chart.dart';
 
 /// A session-first training view. All workout content remains available, including
 /// on narrow screens and with large text; motion is only a response to input.
@@ -28,6 +29,9 @@ class MarathonTrainingDashboard extends StatefulWidget {
     required this.onReminderTime,
     this.aiBusy = false,
     this.reminderBusy = false,
+    this.runsLoading = false,
+    this.runsError = false,
+    this.onRetryRuns,
     this.usesDailySummary = false,
     this.now,
     this.planName = '厦门马拉松',
@@ -46,6 +50,8 @@ class MarathonTrainingDashboard extends StatefulWidget {
   final ValueChanged<bool> onReminderChanged;
   final VoidCallback onReminderTime;
   final bool aiBusy, reminderBusy, usesDailySummary;
+  final bool runsLoading, runsError;
+  final VoidCallback? onRetryRuns;
   final DateTime? now;
   final String planName, goalSummary;
 
@@ -297,6 +303,16 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
           ),
           const SizedBox(height: 24),
         ],
+        const SizedBox(height: 24),
+        TrainingDistanceChart(
+          tasks: tasks,
+          runsByDate: widget.runsByDate,
+          selectedDate: _day(selectedDate),
+          now: _now,
+          runsLoading: widget.runsLoading,
+          runsError: widget.runsError,
+          onRetry: widget.onRetryRuns,
+        ),
         const SizedBox(height: 24),
         _coachPanel(p),
         const SizedBox(height: 28),

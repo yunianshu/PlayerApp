@@ -58,7 +58,7 @@ class _TrainingPlanSharePageState extends State<TrainingPlanSharePage> {
     });
   }
 
-  Future<void> _generate(bool pdf) async {
+  Future<void> _generate() async {
     if (_busy || _sharing) return;
     setState(() {
       _busy = true;
@@ -66,12 +66,14 @@ class _TrainingPlanSharePageState extends State<TrainingPlanSharePage> {
       _progress = 0;
       _error = null;
     });
+    TrainingExportResult? pendingResult;
     try {
       final temp = await getTemporaryDirectory();
       // Only our old export folders; keep recent handoffs because some platforms
       // return from their share sheet before the recipient has read the file.
       await for (final entry in temp.list()) {
         if (entry is Directory &&
+            entry.path != _result?.directory.path &&
             entry.path
                 .split(Platform.pathSeparator)
                 .last
@@ -89,31 +91,31 @@ class _TrainingPlanSharePageState extends State<TrainingPlanSharePage> {
       }
       final result = await _layout.generate(
         temporaryRoot: temp,
-        pdf: pdf,
         cancelled: () => _cancelled || !mounted,
         onProgress: (current, total) {
           if (mounted) setState(() => _progress = current);
         },
       );
-      if (!mounted) {
-        await result.dispose();
-        return;
-      }
+      pendingResult = result;
+      if (!mounted) return;
       if (_result != null && !_handedOff) await _result!.dispose();
-      if (!mounted) {
-        await result.dispose();
-        return;
-      }
+      if (!mounted) return;
       setState(() {
         _result = result;
         _handedOff = false;
       });
+      pendingResult = null;
     } on TrainingExportCancelled {
       // Cancellation is deliberate and never opens the system share sheet.
     } catch (error, stack) {
       await Diagnostics.logError('TRAINING_SHARE export failed', error, stack);
-      if (mounted) setState(() => _error = '生成失败，请重试；也可选择完整 PDF。');
+      if (mounted) setState(() => _error = '图片生成失败，请重试。');
     } finally {
+      // A completed export still belongs to generation until the preview adopts
+      // it. Clean it if navigation or removal of an old preview interrupted us.
+      if (pendingResult != null) {
+        await pendingResult.dispose().catchError((Object _) {});
+      }
       if (mounted) {
         setState(() => _busy = false);
       } else {
@@ -122,7 +124,7 @@ class _TrainingPlanSharePageState extends State<TrainingPlanSharePage> {
     }
   }
 
-  Future<void> _share() async {
+  Future<void> _share({int? imageIndex}) async {
     if (_busy || _sharing || _result == null) return;
     // Some native share adapters return as soon as the sheet opens. Keep a
     // short monotonic debounce so the second tap cannot open another sheet.
@@ -144,10 +146,13 @@ class _TrainingPlanSharePageState extends State<TrainingPlanSharePage> {
       // Native sheets can return before another app opens the file. Retain for
       // at most the next cleanup window even if the native result is uncertain.
       _handedOff = true;
-      await ShareService.file(
-        _result!.file.path,
+      final images = imageIndex == null
+          ? _result!.images
+          : [_result!.images[imageIndex]];
+      await ShareService.files(
+        images.map((image) => image.path).toList(),
         subject: '${widget.data.name} · 完整训练计划',
-        mimeType: _result!.pdf ? 'application/pdf' : 'image/png',
+        mimeType: 'image/png',
         sharePositionOrigin: origin,
       );
     } catch (error, stack) {
@@ -156,7 +161,13 @@ class _TrainingPlanSharePageState extends State<TrainingPlanSharePage> {
         error,
         stack,
       );
-      if (mounted) setState(() => _error = '系统分享未完成，请重试。预览文件仍保留。');
+      if (mounted) {
+        setState(
+          () => _error = _result!.images.length > 1
+              ? '系统分享未完成，可在各张长图上方逐张分享。预览仍保留。'
+              : '系统分享未完成，请重试。预览仍保留。',
+        );
+      }
     } finally {
       if (mounted) setState(() => _sharing = false);
     }
@@ -222,11 +233,11 @@ class _TrainingPlanSharePageState extends State<TrainingPlanSharePage> {
                         '当前不附带训练说明，部分细节可能只在说明中；需要完整文字时请开启。',
                         style: TextStyle(color: p.textSecondary, fontSize: 12),
                       ),
-                    if (!_layout.supportsPng)
+                    if (_layout.imageCount > 1)
                       Padding(
                         padding: const EdgeInsets.only(top: 8),
                         child: Text(
-                          '这份计划较长，完整长图可能无法在手机中打开。请选择完整 PDF：包含全部 ${_layout.pageCount} 页，不截断日期。',
+                          '计划较长，将按顺序生成 ${_layout.imageCount} 张清晰长图，包含全部日期，不截断内容。可一起分享，或在预览中逐张分享、保存。',
                           style: TextStyle(color: p.textPrimary),
                         ),
                       ),
@@ -249,7 +260,7 @@ class _TrainingPlanSharePageState extends State<TrainingPlanSharePage> {
                         value: _progress / _layout.pageCount,
                       ),
                       const SizedBox(height: 12),
-                      Text('正在生成 $_progress / ${_layout.pageCount} 页'),
+                      Text('正在生成内容 $_progress / ${_layout.pageCount} 段'),
                       TextButton(
                         onPressed: () => setState(() => _cancelled = true),
                         child: Text(_cancelled ? '正在取消…' : '取消生成'),
@@ -263,7 +274,7 @@ class _TrainingPlanSharePageState extends State<TrainingPlanSharePage> {
                 child: Padding(
                   padding: const EdgeInsets.all(24),
                   child: Text(
-                    '生成后可逐页检查完整内容\n不是当前屏幕截图',
+                    '生成后可向下预览全部图片\n包含屏幕外的训练安排',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: p.textSecondary),
                   ),
@@ -272,21 +283,51 @@ class _TrainingPlanSharePageState extends State<TrainingPlanSharePage> {
             else
               SliverList(
                 key: const Key('training-export-preview'),
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) => Padding(
+                delegate: SliverChildBuilderDelegate((context, index) {
+                  final part = index ~/ TrainingPlanExportLayout.pagesPerImage;
+                  final isFirstPage =
+                      index % TrainingPlanExportLayout.pagesPerImage == 0;
+                  return Padding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                    child: Semantics(
-                      label:
-                          '完整计划第 ${index + 1} 页，共 ${_result!.previews.length} 页',
-                      child: Image.file(
-                        _result!.previews[index],
-                        fit: BoxFit.fitWidth,
-                        cacheWidth: 900,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (isFirstPage && _result!.images.length > 1)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Text(
+                                  '第 ${part + 1} / ${_result!.images.length} 张长图',
+                                ),
+                                TextButton.icon(
+                                  onPressed: _busy || _sharing
+                                      ? null
+                                      : () => _share(imageIndex: part),
+                                  icon: const Icon(Icons.ios_share, size: 18),
+                                  label: Text('分享第 ${part + 1} 张'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        Semantics(
+                          label:
+                              '第 ${part + 1} 张长图，'
+                              '内容 ${index + 1} / ${_result!.previews.length}。'
+                              '\n${_layout.pageText(index)}',
+                          excludeSemantics: true,
+                          child: Image.file(
+                            _result!.previews[index],
+                            fit: BoxFit.fitWidth,
+                            cacheWidth: TrainingPlanExportLayout.width,
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  childCount: _result!.previews.length,
-                ),
+                  );
+                }, childCount: _result!.previews.length),
               ),
           ],
         ),
@@ -298,23 +339,13 @@ class _TrainingPlanSharePageState extends State<TrainingPlanSharePage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Wrap(
-                spacing: 12,
-                runSpacing: 4,
-                alignment: WrapAlignment.center,
-                children: [
-                  if (_layout.supportsPng)
-                    OutlinedButton(
-                      onPressed: _busy || _sharing
-                          ? null
-                          : () => _generate(false),
-                      child: const Text('生成完整长图'),
-                    ),
-                  OutlinedButton(
-                    onPressed: _busy || _sharing ? null : () => _generate(true),
-                    child: const Text('生成完整 PDF'),
-                  ),
-                ],
+              OutlinedButton(
+                onPressed: _busy || _sharing ? null : _generate,
+                child: Text(
+                  _layout.imageCount == 1
+                      ? '生成完整长图'
+                      : '生成完整长图（${_layout.imageCount} 张）',
+                ),
               ),
               const SizedBox(height: 4),
               SizedBox(
@@ -329,7 +360,9 @@ class _TrainingPlanSharePageState extends State<TrainingPlanSharePage> {
                   label: Text(
                     _sharing
                         ? '正在打开系统分享…'
-                        : '确认预览并分享${_result?.pdf == true ? ' PDF' : '长图'}',
+                        : _layout.imageCount > 1
+                        ? '确认预览并分享全部 ${_layout.imageCount} 张长图'
+                        : '确认预览并分享长图',
                   ),
                 ),
               ),

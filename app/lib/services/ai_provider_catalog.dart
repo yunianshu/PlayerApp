@@ -214,12 +214,14 @@ class IoAiModelTransport implements AiModelTransport {
       throw const AiModelDiscoveryException(AiModelDiscoveryCode.notSupported);
     }
     _validateKey(apiKey);
-    final client = _clientFactory();
+    HttpClient? client;
     try {
-      client.connectionTimeout = timeout;
+      final activeClient = _clientFactory();
+      client = activeClient;
+      activeClient.connectionTimeout = timeout;
       // The deadline covers connection, headers and the entire streamed body.
       return await (() async {
-        final request = await client.getUrl(endpoint);
+        final request = await activeClient.getUrl(endpoint);
         request.followRedirects = false;
         request.maxRedirects = 0;
         request.persistentConnection = false;
@@ -256,7 +258,7 @@ class IoAiModelTransport implements AiModelTransport {
     } catch (_) {
       throw const AiModelDiscoveryException(AiModelDiscoveryCode.network);
     } finally {
-      client.close(force: true);
+      client?.close(force: true);
     }
   }
 }
