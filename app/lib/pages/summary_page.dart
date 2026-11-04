@@ -98,7 +98,9 @@ class _SummaryPageState extends State<SummaryPage> {
           style: TextStyle(fontSize: 17, color: c.textPrimary),
         ),
         content: Text(
-          '帮助恢复，减少肌肉酸痛，约5分钟'.tr,
+          LocaleController.instance.isEnglish
+              ? '${stretchCourse.steps.length} moves · ${stretchCourse.total.inMinutes} min of stretching'
+              : '${stretchCourse.steps.length}个动作，拉伸共${stretchCourse.total.inMinutes}分钟',
           style: TextStyle(fontSize: 13, color: c.textSecondary),
         ),
         actions: [

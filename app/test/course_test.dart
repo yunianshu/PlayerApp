@@ -65,14 +65,39 @@ void main() {
       );
     });
 
-    test('拉伸课程：7 个动作，总时长合理', () {
-      expect(stretchCourse.steps, hasLength(7));
+    test('拉伸课程：10 个独立动作，已核实时长240秒', () {
+      expect(stretchCourse.steps, hasLength(10));
+      expect(stretchCourse.steps.map((s) => s.name), [
+        '俯身左腿后侧拉伸',
+        '俯身右腿后侧拉伸',
+        '左侧大腿前侧拉伸',
+        '右侧大腿前侧拉伸',
+        '扶墙左侧臀部拉伸',
+        '扶墙右侧臀部拉伸',
+        '上背部拉伸',
+        '腰部拉伸',
+        '靠墙左小腿后侧拉伸',
+        '靠墙右小腿后侧拉伸',
+      ]);
+      expect(stretchCourse.steps.map((s) => s.seconds), [
+        20,
+        20,
+        30,
+        30,
+        20,
+        20,
+        20,
+        20,
+        30,
+        30,
+      ]);
       expect(
         stretchCourse.steps.every((s) => s.seconds > 0 && s.tip.isNotEmpty),
         isTrue,
       );
-      expect(stretchCourse.total.inMinutes, greaterThanOrEqualTo(5));
-      expect(stretchCourse.total.inMinutes, lessThan(8));
+      expect(stretchCourse.total.inSeconds, 240);
+      expect(stretchCourse.steps.every((s) => s.anim == null), isTrue);
+      expect(stretchCourse.steps.every((s) => !s.twoSided), isTrue);
     });
   });
 
@@ -104,10 +129,8 @@ void main() {
               onPressed: () async {
                 result = await Navigator.of(context).push<bool>(
                   MaterialPageRoute(
-                    builder: (_) => CoursePage(
-                      course: _miniCourse,
-                      finishedTitle: '测试完成！',
-                    ),
+                    builder: (_) =>
+                        CoursePage(course: _miniCourse, finishedTitle: '测试完成！'),
                   ),
                 );
               },
@@ -200,10 +223,23 @@ void main() {
       );
     });
 
-    test('拉伸课程单侧动作已标记 twoSided', () {
-      final sided = stretchCourse.steps.where((s) => s.twoSided).map((s) => s.name);
-      expect(sided, containsAll(<String>['大腿前侧拉伸', '小腿拉伸', '髋屈肌拉伸']));
-      expect(sided, isNot(contains('深呼吸放松')));
+    test('20秒独立单侧动作仍播报10秒，不提示换边', () {
+      expect(
+        courseAnnouncement(remaining: 10, seconds: 20, twoSided: false),
+        '还剩10秒',
+      );
+      for (final step in stretchCourse.steps) {
+        for (var remaining = step.seconds - 1; remaining > 0; remaining--) {
+          expect(
+            courseAnnouncement(
+              remaining: remaining,
+              seconds: step.seconds,
+              twoSided: step.twoSided,
+            ),
+            isNot('换边'),
+          );
+        }
+      }
     });
   });
 }

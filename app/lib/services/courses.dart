@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../widgets/exercise_video.dart';
 import '../widgets/muscle_diagram.dart';
 
+enum CourseSide { left, right }
+
 /// 跑步协助课程的单一动作步骤。
 class CourseStep {
   const CourseStep({
@@ -10,7 +12,8 @@ class CourseStep {
     required this.tip,
     required this.seconds,
     required this.icon,
-    required this.anim,
+    this.anim,
+    this.side,
     this.primaryMuscles = const {},
     this.secondaryMuscles = const {},
     this.twoSided = false,
@@ -28,8 +31,11 @@ class CourseStep {
   /// 步骤图标。
   final IconData icon;
 
-  /// 步骤的真人演示视频（Keep 同款"每步有画面"体验）。
-  final ExerciseAnim anim;
+  /// Only verified, matching demonstration media. Null uses text guidance.
+  final ExerciseAnim? anim;
+
+  /// The participant’s side, never inferred by mirroring an unverified clip.
+  final CourseSide? side;
 
   /// 主发力肌群（肌群图示深红高亮）。
   final Set<MuscleGroup> primaryMuscles;
@@ -51,9 +57,10 @@ String? courseAnnouncement({
 }) {
   final half = seconds ~/ 2;
   if (remaining == half && remaining > 5) {
-    return twoSided ? '换边' : (seconds >= 45 ? '时间过半' : null);
+    if (twoSided) return '换边';
+    if (seconds >= 45) return '时间过半';
   }
-  if (remaining == 10 && seconds > 12 && half != 10) return '还剩10秒';
+  if (remaining == 10 && seconds > 12) return '还剩10秒';
   if (remaining == 5 && seconds > 8 && half != 5) return '还剩5秒';
   return null;
 }
@@ -131,79 +138,94 @@ const warmupCourse = AssistCourse(
   ],
 );
 
-/// 跑后拉伸：静态拉伸主要肌群，共 5 分钟（45 秒 × 6 + 深呼吸 30 秒）。
-/// 每个动作默认双侧轮流；配合深呼吸让心率缓缓回落。
+/// Public course order/durations verified 2026-11-04:
+/// https://show.gotokeep.com/course/573ad4af7dad26e77f070a7e
+/// Ten steps total 240 seconds. The page advertises five minutes, but transition
+/// timing is unverified, so no extra minute is invented. No Keep media is bundled.
+/// Male demonstrations and exact side variants remain unverified; anim stays null.
 const stretchCourse = AssistCourse(
   title: '跑后拉伸',
   steps: [
     CourseStep(
-      name: '大腿前侧拉伸',
-      tip: '手扶脚背向臀部收，两侧各约 20 秒',
-      seconds: 45,
-      icon: Icons.accessibility_new,
-      anim: ExerciseAnim.quadStretch,
-      primaryMuscles: {MuscleGroup.quads},
-      secondaryMuscles: {MuscleGroup.hipFlexors},
-      twoSided: true,
-    ),
-    CourseStep(
-      name: '大腿后侧拉伸',
-      tip: '直腿勾脚尖，背部平直向前压',
-      seconds: 45,
+      name: '俯身左腿后侧拉伸',
+      tip: '左脚向前，脚跟着地；屈右膝，背部平直轻轻前倾',
+      seconds: 20,
       icon: Icons.straighten,
-      anim: ExerciseAnim.hamstringStretch,
+      side: CourseSide.left,
       primaryMuscles: {MuscleGroup.hamstrings},
-      secondaryMuscles: {MuscleGroup.calves, MuscleGroup.back},
-      twoSided: true,
+      secondaryMuscles: {MuscleGroup.calves},
     ),
     CourseStep(
-      name: '小腿拉伸',
-      tip: '后腿伸直脚跟踩地，前腿弓步下压',
-      seconds: 45,
-      icon: Icons.south,
-      anim: ExerciseAnim.calfStretch,
-      primaryMuscles: {MuscleGroup.calves},
-      secondaryMuscles: {MuscleGroup.hamstrings},
-      twoSided: true,
+      name: '俯身右腿后侧拉伸',
+      tip: '右脚向前，脚跟着地；屈左膝，背部平直轻轻前倾',
+      seconds: 20,
+      icon: Icons.straighten,
+      side: CourseSide.right,
+      primaryMuscles: {MuscleGroup.hamstrings},
+      secondaryMuscles: {MuscleGroup.calves},
     ),
     CourseStep(
-      name: '臀部拉伸',
-      tip: '脚踝搭在对侧膝上，臀部向后坐',
-      seconds: 45,
-      icon: Icons.airline_seat_recline_normal,
-      anim: ExerciseAnim.gluteStretch,
-      primaryMuscles: {MuscleGroup.glutes},
-      secondaryMuscles: {MuscleGroup.back},
-      twoSided: true,
-    ),
-    CourseStep(
-      name: '髋屈肌拉伸',
-      tip: '弓步下压，骨盆微微后倾',
-      seconds: 45,
-      icon: Icons.swap_horiz,
-      anim: ExerciseAnim.hipFlexorStretch,
-      primaryMuscles: {MuscleGroup.hipFlexors, MuscleGroup.quads},
-      secondaryMuscles: {MuscleGroup.glutes},
-      twoSided: true,
-    ),
-    CourseStep(
-      name: '大腿外侧拉伸',
-      tip: '前腿交叉，俯身向侧下方压',
-      seconds: 45,
-      icon: Icons.self_improvement,
-      anim: ExerciseAnim.itBandStretch,
-      primaryMuscles: {MuscleGroup.quads},
-      secondaryMuscles: {MuscleGroup.glutes, MuscleGroup.back},
-      twoSided: true,
-    ),
-    CourseStep(
-      name: '深呼吸放松',
-      tip: '鼻吸口呼，让心率缓缓回落',
+      name: '左侧大腿前侧拉伸',
+      tip: '扶稳支撑物，左手轻扶左脚背，左膝朝下，身体直立',
       seconds: 30,
-      icon: Icons.air,
-      anim: ExerciseAnim.breathing,
-      primaryMuscles: {MuscleGroup.core},
-      secondaryMuscles: {},
+      icon: Icons.accessibility_new,
+      side: CourseSide.left,
+      primaryMuscles: {MuscleGroup.quads},
+    ),
+    CourseStep(
+      name: '右侧大腿前侧拉伸',
+      tip: '扶稳支撑物，右手轻扶右脚背，右膝朝下，身体直立',
+      seconds: 30,
+      icon: Icons.accessibility_new,
+      side: CourseSide.right,
+      primaryMuscles: {MuscleGroup.quads},
+    ),
+    CourseStep(
+      name: '扶墙左侧臀部拉伸',
+      tip: '扶墙站稳，左脚踝搭在右大腿上，轻屈右膝并向后坐',
+      seconds: 20,
+      icon: Icons.airline_seat_recline_normal,
+      side: CourseSide.left,
+      primaryMuscles: {MuscleGroup.glutes},
+    ),
+    CourseStep(
+      name: '扶墙右侧臀部拉伸',
+      tip: '扶墙站稳，右脚踝搭在左大腿上，轻屈左膝并向后坐',
+      seconds: 20,
+      icon: Icons.airline_seat_recline_normal,
+      side: CourseSide.right,
+      primaryMuscles: {MuscleGroup.glutes},
+    ),
+    CourseStep(
+      name: '上背部拉伸',
+      tip: '双手在身前相扣并轻轻前伸，放松肩颈，缓慢呼吸',
+      seconds: 20,
+      icon: Icons.accessibility_new,
+      primaryMuscles: {MuscleGroup.back},
+      secondaryMuscles: {MuscleGroup.shoulders},
+    ),
+    CourseStep(
+      name: '腰部拉伸',
+      tip: '仅在舒适范围轻柔伸展腰背，不弹震或强行扭转',
+      seconds: 20,
+      icon: Icons.self_improvement,
+      primaryMuscles: {MuscleGroup.back},
+    ),
+    CourseStep(
+      name: '靠墙左小腿后侧拉伸',
+      tip: '双手扶墙，左腿向后伸直、脚跟贴地，轻屈右膝',
+      seconds: 30,
+      icon: Icons.south,
+      side: CourseSide.left,
+      primaryMuscles: {MuscleGroup.calves},
+    ),
+    CourseStep(
+      name: '靠墙右小腿后侧拉伸',
+      tip: '双手扶墙，右腿向后伸直、脚跟贴地，轻屈左膝',
+      seconds: 30,
+      icon: Icons.south,
+      side: CourseSide.right,
+      primaryMuscles: {MuscleGroup.calves},
     ),
   ],
 );
