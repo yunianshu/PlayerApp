@@ -50,9 +50,11 @@ Observed pace is not a predicted marathon pace or finish-time guarantee.
 The next-seven-day preview flags LONG tasks longer than the observed longest
 single activity, or without records, as unverified. An unchanged 20→26 km schedule
 is not marked safe merely because its date arrived. This is a review warning,
-not safe positive progression. Current adjustments only reduce load or make
-bounded same-week moves; dynamic finish-time forecasting, positive progression,
-heart-rate collection and sleep input are not implemented. Race goals remain
+not safe positive progression. User-directed adjustments can now increase or decrease volume, add running days
+and reschedule across weeks after preview confirmation. Current plan distance is
+a comparison baseline, not a ceiling; increases show factual deltas and evidence
+gaps. The no-input automated fallback remains reduction-only. Dynamic finish-time
+forecasting, heart-rate collection and sleep input are not implemented. Race goals remain
 pending reassessment.
 
 The local fallback no longer converts absent/partially imported records into

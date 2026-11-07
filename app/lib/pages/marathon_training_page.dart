@@ -1,5 +1,5 @@
 import '../services/body_weight_service.dart';
-import '../widgets/weight_ai_consent.dart';
+import 'ai_plan_adjustment_request_page.dart';
 
 import 'package:flutter/material.dart';
 
@@ -35,6 +35,8 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
   Set<String> _done = {};
   bool _reminderEnabled = false;
   bool _aiBusy = false;
+  AiPlanAdjustmentRequest? _adjustmentRequest;
+  String? _adjustmentPlanId;
   bool _planBusy = false;
   bool _shareBusy = false;
   bool _aiWaiting = false;
@@ -369,47 +371,28 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
         /* Optional data never blocks generation. */
       }
       final weightSummary = weightSnapshot?.summary(now);
-      var includeWeight = false;
       if (!mounted) return;
-      final consent = await _showPlanDialog<bool>(
-        builder: (ctx) => StatefulBuilder(
-          builder: (ctx, updateConsent) => AlertDialog(
-            title: const Text('AI 调整计划 · 发送确认'),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    '模型：${config.model}\n接收服务：${config.endpoint}\n\n'
-                    '发送当前赛事与训练计划、手动完成状态、按跑步记录核对的距离成果、最近 28 天每日跑量、疼痛和疲劳反馈及建计划时填写的训练状况。'
-                    '另发送近 28 天活动次数、距离、有效活动时长、加权平均配速、最长单次距离和记录来源计数；心率未接入、睡眠未记录，不推算。'
-                    '不发送 GPS 轨迹。以上信息和 API Key 将传至该服务，可能产生费用。\n\n'
-                    '本次可减量或在可训练日内同周调换训练，不补跑、不增加周负荷或提速。预览后确认才保存。建议不保证达成目标，也不代替医疗评估。',
-                  ),
-                  WeightAiConsent(
-                    unavailable: weightSnapshot == null,
-                    summary: weightSummary,
-                    selected: includeWeight,
-                    onChanged: (value) =>
-                        updateConsent(() => includeWeight = value),
-                  ),
-                ],
+      final adjustmentRequest = await Navigator.of(context)
+          .push<AiPlanAdjustmentRequest>(
+            MaterialPageRoute(
+              builder: (_) => AiPlanAdjustmentRequestPage(
+                plan: source,
+                runSummary: runSummary,
+                config: config,
+                now: now,
+                completed: completed,
+                weightSummary: weightSummary,
+                weightUnavailable: weightSnapshot == null,
+                initialRequest: _adjustmentPlanId == planId
+                    ? _adjustmentRequest
+                    : null,
               ),
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('取消'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('同意发送并生成'),
-              ),
-            ],
-          ),
-        ),
-      );
-      if (consent != true || !mounted) return;
+          );
+      if (adjustmentRequest == null || !mounted) return;
+      _adjustmentRequest = adjustmentRequest;
+      _adjustmentPlanId = planId;
+      final includeWeight = adjustmentRequest.includeWeight;
       if (includeWeight &&
           !await BodyWeightService.instance.unchanged(weightSnapshot!)) {
         throw StateError('体重记录已变化，请重新确认生成');
@@ -431,6 +414,8 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
       setState(() => _aiWaiting = true);
       final draft = await AiPlanGenerator.generateAdjustment(
         existingPlan: source,
+        userRequest: adjustmentRequest.userRequest,
+        trainingWeekdays: adjustmentRequest.trainingWeekdays,
         now: now,
         completed: completed,
         actualKm: actual,
@@ -476,7 +461,17 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
                 jsonEncode(_taskJson(TrainingTask.fromJson(t))),
           )
           .toList();
-      if (changes.isEmpty && draft.adaptationEvidence.isEmpty) {
+      final originalWeekdays = AiPlanGenerator.allowedAdjustmentWeekdays(
+        source,
+      );
+      final weekdaysChanged =
+          draft.trainingWeekdays != null &&
+          (draft.trainingWeekdays!.length != originalWeekdays.length ||
+              !draft.trainingWeekdays!.containsAll(originalWeekdays));
+      if (changes.isEmpty &&
+          !weekdaysChanged &&
+          draft.adaptationEvidence.isEmpty &&
+          draft.userRequest == null) {
         showAppToast(context, 'AI 建议维持当前安排，没有需要保存的调整');
         return;
       }
@@ -484,6 +479,7 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
         MaterialPageRoute(
           builder: (_) => AiPlanAdjustmentPage(
             draft: draft,
+            beforeWeekdays: originalWeekdays,
             before: sourceTasks.map(_taskJson).toList(),
           ),
         ),
@@ -516,7 +512,10 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
         completedSnapshot: completed,
         expectedFeedbackSnapshot: feedback,
         reason: draft.summary,
+        trainingWeekdays: draft.trainingWeekdays,
       );
+      _adjustmentRequest = null;
+      _adjustmentPlanId = null;
       if (mounted) setState(() => _tasks = _loadPlan());
       if (await TrainingReminderService.enabled()) {
         final time = await TrainingReminderService.time();

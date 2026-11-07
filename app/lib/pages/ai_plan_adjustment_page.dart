@@ -11,9 +11,11 @@ class AiPlanAdjustmentPage extends StatelessWidget {
     super.key,
     required this.draft,
     required this.before,
+    this.beforeWeekdays,
   });
   final AiPlanDraft draft;
   final List<Map<String, dynamic>> before;
+  final Set<int>? beforeWeekdays;
 
   static String sessionLabel(dynamic type) =>
       const {
@@ -61,6 +63,11 @@ class AiPlanAdjustmentPage extends StatelessWidget {
 
   Widget _build(BuildContext context) {
     final p = PlanDesign.of(context).palette;
+    final weekdaysChanged =
+        beforeWeekdays != null &&
+        draft.trainingWeekdays != null &&
+        (beforeWeekdays!.length != draft.trainingWeekdays!.length ||
+            !beforeWeekdays!.containsAll(draft.trainingWeekdays!));
     final originals = {for (final t in before) t['date']: t};
     final tasks = (draft.plan['tasks'] as List).cast<Map<String, dynamic>>();
     final changes =
@@ -131,6 +138,28 @@ class AiPlanAdjustmentPage extends StatelessWidget {
                     height: 1.6,
                   ),
                 ),
+                if (draft.userRequest != null) ...[
+                  const SizedBox(height: 16),
+                  Text(
+                    '你的调整想法',
+                    style: appTextStyle(p, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    draft.userRequest!,
+                    key: const Key('adjustment-request-preview'),
+                  ),
+                  if (draft.requestExplanation != null) ...[
+                    const SizedBox(height: 8),
+                    PlanNotice(messages: [draft.requestExplanation!]),
+                  ],
+                ],
+                if (draft.trainingWeekdays != null) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    '可训练日：${(draft.trainingWeekdays!.toList()..sort()).map((d) => const ['周一', '周二', '周三', '周四', '周五', '周六', '周日'][d - 1]).join('、')}',
+                  ),
+                ],
                 if (draft.adaptationEvidence.isNotEmpty) ...[
                   const SizedBox(height: 16),
                   Text(
@@ -174,7 +203,7 @@ class AiPlanAdjustmentPage extends StatelessWidget {
                 const SizedBox(height: 14),
                 if (changes.isEmpty)
                   Text(
-                    '本次方案没有改变训练安排。',
+                    weekdaysChanged ? '训练任务不变，仅更新可训练日设置。' : '本次方案没有改变训练安排。',
                     style: appTextStyle(p, color: p.textSecondary),
                   ),
                 for (final next in changes) ...[
@@ -246,12 +275,14 @@ class AiPlanAdjustmentPage extends StatelessWidget {
                 const SizedBox(height: 24),
                 FilledButton.icon(
                   key: const Key('adjustment-confirm'),
-                  onPressed: changes.isEmpty
+                  onPressed: changes.isEmpty && !weekdaysChanged
                       ? null
                       : () => Navigator.pop(context, true),
                   icon: const Icon(Icons.check_rounded),
                   label: Text(
-                    '确认这 ${changes.length} 项调整',
+                    changes.isEmpty && weekdaysChanged
+                        ? '确认更新可训练日'
+                        : '确认这 ${changes.length} 项调整',
                     textAlign: TextAlign.center,
                   ),
                 ),

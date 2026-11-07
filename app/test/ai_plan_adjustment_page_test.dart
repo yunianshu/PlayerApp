@@ -364,6 +364,103 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  testWidgets('shows request assessment and changed availability', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AiPlanAdjustmentPage(
+          before: original(),
+          beforeWeekdays: const {2, 4, 6},
+          draft: AiPlanDraft(
+            plan: {'name': '调整计划', 'tasks': original()},
+            summary: '更新训练日',
+            warnings: const [],
+            userRequest: '周二改周一',
+            requestExplanation: '已满足：训练日已更新',
+            trainingWeekdays: const {1, 4, 6},
+          ),
+        ),
+      ),
+    );
+    expect(find.text('周二改周一'), findsOneWidget);
+    expect(find.text('已满足：训练日已更新'), findsOneWidget);
+    expect(find.text('可训练日：周一、周四、周六'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('adjustment-confirm')),
+      300,
+    );
+    expect(find.text('确认更新可训练日'), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const Key('adjustment-confirm')))
+          .onPressed,
+      isNotNull,
+    );
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('unchanged tasks and weekdays cannot apply again', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AiPlanAdjustmentPage(
+          before: original(),
+          beforeWeekdays: const {2, 4, 6},
+          draft: AiPlanDraft(
+            plan: {'name': '调整计划', 'tasks': original()},
+            summary: '保留当前安排',
+            warnings: const [],
+            userRequest: '保持安排',
+            requestExplanation: '已满足：安排不变',
+            trainingWeekdays: const {6, 2, 4},
+          ),
+        ),
+      ),
+    );
+    expect(find.text('已满足：安排不变'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('adjustment-confirm')),
+      300,
+    );
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const Key('adjustment-confirm')))
+          .onPressed,
+      isNull,
+    );
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets(
+    'increased volume shows actual positive weekly delta and warnings',
+    (tester) async {
+      final before = original();
+      final after = [
+        for (final t in before) {...t, if (t['type'] == 'EASY') 'km': 12.0},
+      ];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AiPlanAdjustmentPage(
+            before: before,
+            draft: AiPlanDraft(
+              plan: {'name': '增加跑量', 'tasks': after},
+              summary: '根据增加跑量的想法生成建议',
+              warnings: const ['增加负荷需观察疲劳与疼痛，出现不适及时调整。'],
+              userRequest: '目前跑量太少，希望增加',
+              requestExplanation: '已满足：轻松跑从 8 公里增加至 12 公里',
+              adaptationEvidence: const ['受影响周：8 → 12 km，增加 4 km（50%）。'],
+            ),
+          ),
+        ),
+      );
+      await tester.scrollUntilVisible(find.text('+4 km'), 200);
+      expect(find.text('+4 km'), findsOneWidget);
+      expect(find.text('8 → 12 km', findRichText: true), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('增加负荷需观察疲劳与疼痛，出现不适及时调整。'), 250);
+      expect(find.text('增加负荷需观察疲劳与疼痛，出现不适及时调整。'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
   testWidgets('system back does not apply', (tester) async {
     bool? result;
     await pumpReview(tester, AppThemeMode.light, onResult: (v) => result = v);

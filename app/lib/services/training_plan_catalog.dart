@@ -192,6 +192,7 @@ class TrainingPlanCatalog {
     required Set<String> completedSnapshot,
     Map<String, Map<String, int>>? expectedFeedbackSnapshot,
     String reason = '',
+    Set<int>? trainingWeekdays,
   }) => serialized(() async {
     if (await activeId() != planId) throw StateError('当前计划已切换，请重新生成调整建议');
     final current = await plan(planId);
@@ -235,7 +236,22 @@ class TrainingPlanCatalog {
             .toList();
       }
     }
-    final next = {...current, 'tasks': tasks};
+    if (trainingWeekdays != null &&
+        (trainingWeekdays.length < 2 ||
+            trainingWeekdays.length > 6 ||
+            trainingWeekdays.any((d) => d < 1 || d > 7))) {
+      throw StateError('可训练日须为每周 2–6 天');
+    }
+    final next = {
+      ...current,
+      'tasks': tasks,
+      if (trainingWeekdays != null)
+        'inputProfile': {
+          if (current['inputProfile'] is Map)
+            ...Map<String, dynamic>.from(current['inputProfile'] as Map),
+          'trainingWeekdays': trainingWeekdays.toList()..sort(),
+        },
+    };
     validate(next);
     final oldTasks = {
       for (final v in current['tasks'] as List) (v as Map)['date'] as String: v,
@@ -253,6 +269,10 @@ class TrainingPlanCatalog {
         if (!_same(entry.value, newTasks[entry.key])) {
           throw StateError('不能修改今天、过去、已完成或比赛日安排');
         }
+      } else if (trainingWeekdays != null &&
+          newTasks[entry.key]!['type'] != 'REST' &&
+          !trainingWeekdays.contains(strictDate(entry.key).weekday)) {
+        throw StateError('调整超出本次选择的可训练日');
       }
     }
     final previous = Map<String, dynamic>.from(current)..remove('history');
