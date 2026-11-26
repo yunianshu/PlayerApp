@@ -165,6 +165,7 @@ void main() {
       expect(km, closeTo(4, 1e-9));
       expect(secs, 1800);
       expect(count, 1);
+      expect(await db.weekSummary(now: monday), (4.0, 1800, 1, 120));
     });
   });
 

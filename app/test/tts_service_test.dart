@@ -113,4 +113,22 @@ void main() {
     await tester.pump();
     expect(TtsService.isReady, isFalse);
   });
+
+  test('flush replaces queued speech even during a cold start', () async {
+    final init = Completer<bool>();
+    final speaks = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'init') return init.future;
+      if (call.method == 'speak') {
+        speaks.add((call.arguments as Map)['text'] as String);
+      }
+      return true;
+    });
+    final previous = TtsService.speak('earlier instruction');
+    final current = TtsService.speak('paused', flush: true);
+    init.complete(true);
+    expect(await previous, isFalse);
+    expect(await current, isTrue);
+    expect(speaks, ['paused']);
+  });
 }

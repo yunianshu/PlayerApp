@@ -21,122 +21,186 @@ Future<void> showVoiceSettingsDialog(BuildContext context) async {
   var time = Prefs.instance.voiceTime;
   var pace = Prefs.instance.voicePace;
   var interval = Prefs.instance.voiceIntervalM;
-  final ok = await showDialog<bool>(
+  bool saving = false;
+  bool previewPending = false;
+  int previewRequest = 0;
+  bool previewStarted = false;
+  void stopPreview() {
+    if (!previewStarted) return;
+    previewRequest++;
+    previewPending = false;
+    previewStarted = false;
+    unawaited(TtsService.stop());
+  }
+
+  String? error;
+  await showDialog<void>(
     context: context,
+    barrierDismissible: false,
     builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setState) => AlertDialog(
-        backgroundColor: c.surface,
-        title: Text(
-          '语音播报'.tr,
-          style: TextStyle(fontSize: 17, color: c.textPrimary),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: enabled,
-              // ignore: deprecated_member_use
-              activeColor: c.accent,
-              title: Text(
-                '每公里播报距离、用时与配速'.tr,
-                style: TextStyle(fontSize: 13, color: c.textPrimary),
-              ),
-              onChanged: (v) => setState(() => enabled = v),
-            ),
-            if (enabled) ...[
-              _toggle(
-                c,
-                '距离'.tr,
-                distance,
-                (v) => setState(() => distance = v),
-              ),
-              _toggle(c, '用时'.tr, time, (v) => setState(() => time = v)),
-              _toggle(c, '平均配速'.tr, pace, (v) => setState(() => pace = v)),
-              const SizedBox(height: 6),
-              Text(
-                '播报间隔'.tr,
-                style: TextStyle(fontSize: 13, color: c.textPrimary),
-              ),
-              SegmentedButton<int>(
-                segments: [
-                  ButtonSegment(
-                    value: 500,
-                    label: Text(
-                      '500米'.tr,
-                      style: const TextStyle(fontSize: 12),
+      builder: (ctx, setState) => PopScope(
+        canPop: !saving,
+        child: AlertDialog(
+          scrollable: true,
+          backgroundColor: c.surface,
+          title: Text(
+            '语音播报'.tr,
+            style: TextStyle(fontSize: 17, color: c.textPrimary),
+          ),
+          content: AbsorbPointer(
+            absorbing: saving,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: enabled,
+                  // ignore: deprecated_member_use
+                  activeColor: c.accent,
+                  title: Text(
+                    '启用语音播报'.tr,
+                    style: TextStyle(fontSize: 13, color: c.textPrimary),
+                  ),
+                  onChanged: (v) => setState(() {
+                    enabled = v;
+                    if (!v) stopPreview();
+                  }),
+                ),
+                if (enabled) ...[
+                  _toggle(
+                    c,
+                    '距离'.tr,
+                    distance,
+                    (v) => setState(() => distance = v),
+                  ),
+                  _toggle(c, '用时'.tr, time, (v) => setState(() => time = v)),
+                  _toggle(c, '平均配速'.tr, pace, (v) => setState(() => pace = v)),
+                  const SizedBox(height: 6),
+                  Text(
+                    '播报间隔'.tr,
+                    style: TextStyle(fontSize: 13, color: c.textPrimary),
+                  ),
+                  SegmentedButton<int>(
+                    showSelectedIcon: false,
+                    segments: [
+                      ButtonSegment(
+                        value: 500,
+                        label: Text(
+                          '500米'.tr,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                      ButtonSegment(
+                        value: 1000,
+                        label: Text(
+                          '1公里'.tr,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                      ButtonSegment(
+                        value: 2000,
+                        label: Text(
+                          '2公里'.tr,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                    ],
+                    selected: {interval},
+                    onSelectionChanged: (s) =>
+                        setState(() => interval = s.first),
+                  ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    leading: Icon(
+                      Icons.play_circle_outline,
+                      size: 20,
+                      color: c.accent,
                     ),
-                  ),
-                  ButtonSegment(
-                    value: 1000,
-                    label: Text('1公里'.tr, style: const TextStyle(fontSize: 12)),
-                  ),
-                  ButtonSegment(
-                    value: 2000,
-                    label: Text('2公里'.tr, style: const TextStyle(fontSize: 12)),
+                    title: Text(
+                      '试听'.tr,
+                      style: TextStyle(fontSize: 13, color: c.textPrimary),
+                    ),
+                    subtitle: Text(
+                      '立刻验证语音是否正常'.tr,
+                      style: TextStyle(fontSize: 10, color: c.textMuted),
+                    ),
+                    onTap: previewPending
+                        ? null
+                        : () async {
+                            if (previewPending) return;
+                            final request = ++previewRequest;
+                            previewStarted = true;
+                            setState(() => previewPending = true);
+                            final spoken = await TtsService.speak(
+                              '语音播报正常，3、2、1，开始跑步！'.tr,
+                              flush: true,
+                            );
+                            if (!ctx.mounted || request != previewRequest) {
+                              return;
+                            }
+                            setState(() => previewPending = false);
+                            if (!spoken) {
+                              showAppToast(ctx, TtsService.failureMessage);
+                            }
+                          },
                   ),
                 ],
-                selected: {interval},
-                onSelectionChanged: (s) => setState(() => interval = s.first),
+                if (error != null)
+                  Text(error!, style: TextStyle(color: c.danger)),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: saving ? null : () => Navigator.pop(ctx),
+              child: Text('取消'.tr, style: TextStyle(color: c.textSecondary)),
+            ),
+            TextButton(
+              onPressed: saving
+                  ? null
+                  : () async {
+                      if (saving) return;
+                      setState(() {
+                        saving = true;
+                        error = null;
+                      });
+                      try {
+                        await Prefs.instance.setVoice(
+                          enabled: enabled,
+                          distance: distance,
+                          time: time,
+                          pace: pace,
+                        );
+                        if (interval != Prefs.instance.voiceIntervalM) {
+                          await Prefs.instance.setVoiceInterval(interval);
+                        }
+                        if (enabled) {
+                          unawaited(TtsService.ensureInitialized());
+                        } else {
+                          unawaited(TtsService.stop());
+                        }
+                        if (ctx.mounted) Navigator.pop(ctx);
+                      } catch (_) {
+                        if (ctx.mounted) {
+                          setState(() {
+                            saving = false;
+                            error = '保存失败，请重试'.tr;
+                          });
+                        }
+                      }
+                    },
+              child: Text(
+                (saving ? '保存中…' : '保存').tr,
+                style: TextStyle(color: c.actionForeground),
               ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                dense: true,
-                leading: Icon(
-                  Icons.play_circle_outline,
-                  size: 20,
-                  color: c.accent,
-                ),
-                title: Text(
-                  '试听'.tr,
-                  style: TextStyle(fontSize: 13, color: c.textPrimary),
-                ),
-                subtitle: Text(
-                  '立刻验证语音是否正常'.tr,
-                  style: TextStyle(fontSize: 10, color: c.textMuted),
-                ),
-                onTap: () async {
-                  final spoken = await TtsService.speak(
-                    '语音播报正常，3、2、1，开始跑步！'.tr,
-                    flush: true,
-                  );
-                  if (!spoken && ctx.mounted) {
-                    showAppToast(ctx, TtsService.failureMessage);
-                  }
-                },
-              ),
-            ],
+            ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text('取消'.tr, style: TextStyle(color: c.textSecondary)),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text('保存'.tr, style: TextStyle(color: c.actionForeground)),
-          ),
-        ],
       ),
     ),
   );
-  if (ok == true) {
-    await Prefs.instance.setVoice(
-      enabled: enabled,
-      distance: distance,
-      time: time,
-      pace: pace,
-    );
-    if (interval != Prefs.instance.voiceIntervalM) {
-      await Prefs.instance.setVoiceInterval(interval);
-    }
-    if (enabled) {
-      unawaited(TtsService.ensureInitialized());
-    } else {
-      unawaited(TtsService.stop());
-    }
-  }
+  stopPreview();
 }
 
 /// 目标配速提醒设置：启用开关 + 目标配速（m:ss /公里）。
@@ -144,91 +208,104 @@ Future<void> showPaceTargetDialog(BuildContext context) async {
   final c = context.readColors;
   final current = Prefs.instance.paceTargetSecPerKm;
   var enabled = current > 0;
-  final ctrl = TextEditingController(
-    text: current > 0 ? formatPaceInput(current) : '6:00',
-  );
+  var input = current > 0 ? formatPaceInput(current) : '6:00';
+  bool saving = false;
   String? error;
   final ok = await showDialog<bool>(
     context: context,
+    barrierDismissible: false,
     builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setState) => AlertDialog(
-        backgroundColor: c.surface,
-        title: Text(
-          '配速提醒'.tr,
-          style: TextStyle(fontSize: 17, color: c.textPrimary),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: enabled,
-              // ignore: deprecated_member_use
-              activeColor: c.accent,
-              title: Text(
-                '当前目标配速'.tr,
-                style: TextStyle(fontSize: 13, color: c.textPrimary),
-              ),
-              onChanged: (v) => setState(() => enabled = v),
-            ),
-            if (enabled) ...[
-              Text(
-                '每分钟秒数或 分:秒，如 5:30'.tr,
-                style: TextStyle(fontSize: 12, color: c.textSecondary),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: ctrl,
-                keyboardType: TextInputType.text,
-                style: TextStyle(fontSize: 15, color: c.textPrimary),
-                decoration: InputDecoration(
-                  hintText: '5:30',
-                  hintStyle: TextStyle(fontSize: 13, color: c.textMuted),
+      builder: (ctx, setState) => PopScope(
+        canPop: !saving,
+        child: AlertDialog(
+          scrollable: true,
+          backgroundColor: c.surface,
+          title: Text(
+            '配速提醒'.tr,
+            style: TextStyle(fontSize: 17, color: c.textPrimary),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: enabled,
+                // ignore: deprecated_member_use
+                activeColor: c.accent,
+                title: Text(
+                  '当前目标配速'.tr,
+                  style: TextStyle(fontSize: 13, color: c.textPrimary),
                 ),
+                onChanged: saving ? null : (v) => setState(() => enabled = v),
               ),
+              if (enabled) ...[
+                Text(
+                  '每分钟秒数或 分:秒，如 5:30'.tr,
+                  style: TextStyle(fontSize: 12, color: c.textSecondary),
+                ),
+                const SizedBox(height: 10),
+                TextFormField(
+                  initialValue: input,
+                  enabled: !saving,
+                  onChanged: (v) => input = v,
+                  keyboardType: TextInputType.text,
+                  style: TextStyle(fontSize: 15, color: c.textPrimary),
+                  decoration: InputDecoration(
+                    hintText: '5:30',
+                    hintStyle: TextStyle(fontSize: 13, color: c.textMuted),
+                  ),
+                ),
+              ],
+              if (error != null) ...[
+                const SizedBox(height: 8),
+                Text(error!, style: TextStyle(fontSize: 12, color: c.danger)),
+              ],
             ],
-            if (error != null) ...[
-              const SizedBox(height: 8),
-              Text(error!, style: TextStyle(fontSize: 12, color: c.danger)),
-            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: saving ? null : () => Navigator.pop(ctx, false),
+              child: Text('取消'.tr, style: TextStyle(color: c.textSecondary)),
+            ),
+            TextButton(
+              onPressed: saving
+                  ? null
+                  : () async {
+                      if (saving) return;
+                      final pace = enabled ? parsePaceInput(input) : 0.0;
+                      if (pace == null) {
+                        setState(() => error = '格式无效，请输入如 5:30'.tr);
+                        return;
+                      }
+                      if (enabled && !Prefs.validPace(pace)) {
+                        setState(() => error = '目标配速需在 1:00 – 30:00 /公里 之间'.tr);
+                        return;
+                      }
+                      setState(() {
+                        saving = true;
+                        error = null;
+                      });
+                      try {
+                        await Prefs.instance.setPaceTarget(pace);
+                        if (ctx.mounted) Navigator.pop(ctx, true);
+                      } on Object {
+                        if (ctx.mounted) {
+                          setState(() {
+                            saving = false;
+                            error = '保存目标失败'.tr;
+                          });
+                        }
+                      }
+                    },
+              child: Text('保存'.tr, style: TextStyle(color: c.actionForeground)),
+            ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text('取消'.tr, style: TextStyle(color: c.textSecondary)),
-          ),
-          TextButton(
-            onPressed: () async {
-              if (!enabled) {
-                await Prefs.instance.setPaceTarget(0);
-                if (ctx.mounted) Navigator.pop(ctx, true);
-                return;
-              }
-              final pace = parsePaceInput(ctrl.text);
-              if (pace == null) {
-                setState(() => error = '格式无效，请输入如 5:30'.tr);
-                return;
-              }
-              if (!Prefs.validPace(pace)) {
-                setState(() => error = '目标配速需在 1:00 – 30:00 /公里 之间'.tr);
-                return;
-              }
-              try {
-                await Prefs.instance.setPaceTarget(pace);
-                if (ctx.mounted) Navigator.pop(ctx, true);
-              } on Object {
-                setState(() => error = '保存目标失败'.tr);
-              }
-            },
-            child: Text('保存'.tr, style: TextStyle(color: c.actionForeground)),
-          ),
-        ],
       ),
     ),
   );
-  if (ok == true) {
+  if (ok == true && enabled && Prefs.instance.voiceEnabled) {
     unawaited(TtsService.ensureInitialized());
   }
 }
@@ -240,6 +317,7 @@ Future<void> showLanguageDialog(BuildContext context) async {
   final picked = await showDialog<AppLanguage>(
     context: context,
     builder: (ctx) => AlertDialog(
+      scrollable: true,
       backgroundColor: c.surface,
       title: Text(
         '语言'.tr,

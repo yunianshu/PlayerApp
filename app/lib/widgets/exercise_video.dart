@@ -22,6 +22,16 @@ enum ExerciseAnim {
   hipFlexorStretch, // 髋屈肌拉伸：弓步下压
   itBandStretch, // 大腿外侧拉伸：前腿交叉俯身
   breathing, // 深呼吸：胸腔起伏
+  bendLeftHamstringStretch, // 俯身左腿后侧拉伸：左脚在前体前屈
+  bendRightHamstringStretch, // 俯身右腿后侧拉伸：右脚在前体前屈
+  leftQuadStretch, // 左侧大腿前侧拉伸：站立手拉左脚踝
+  rightQuadStretch, // 右侧大腿前侧拉伸：站立手拉右脚踝
+  wallLeftGluteStretch, // 扶墙左侧臀部拉伸：左踝搭膝向后坐
+  wallRightGluteStretch, // 扶墙右侧臀部拉伸：右踝搭膝向后坐
+  upperBackStretch, // 上背部拉伸：双手前伸拱背
+  lowerBackStretch, // 腰部拉伸：腰背轻柔伸展
+  wallLeftCalfStretch, // 靠墙左小腿后侧拉伸：左腿在后弓步压
+  wallRightCalfStretch, // 靠墙右小腿后侧拉伸：右腿在后弓步压
 }
 
 /// 枚举名转蛇形命名（highKnees → high_knees）。
@@ -52,10 +62,17 @@ class ExerciseVideo extends StatefulWidget {
     super.key,
     required this.anim,
     required this.fallbackImage,
+    this.loading,
+    this.paused = false,
   });
 
   final ExerciseAnim anim;
+  final bool paused;
   final Widget fallbackImage;
+
+  /// 首帧确认前的加载画面；为空时加载期间直接显示 [fallbackImage]。
+  /// 失败（无文件/解码失败/超时）后一律切到 [fallbackImage]。
+  final Widget? loading;
 
   @override
   State<ExerciseVideo> createState() => _ExerciseVideoState();
@@ -64,9 +81,9 @@ class ExerciseVideo extends StatefulWidget {
 class _ExerciseVideoState extends State<ExerciseVideo> {
   VideoPlayerController? _controller;
   bool _failed = false;
-  /// 首帧已确认（播放进度真正前进过）。在此之前一直显示示意图，
-  /// 防止个别设备"初始化成功但解码不出帧"时把示意图换成黑屏。
+  bool _configured = false;
   bool _frameConfirmed = false;
+  Timer? _firstFrameTimeout;
 
   @override
   void initState() {
@@ -77,106 +94,142 @@ class _ExerciseVideoState extends State<ExerciseVideo> {
   @override
   void didUpdateWidget(covariant ExerciseVideo oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // 步骤推进时 State 会被复用：动作变了必须换控制器，否则一直播上一节。
     if (oldWidget.anim != widget.anim) {
-      final stale = _controller;
-      setState(() {
-        _controller = null;
-        _failed = false;
-        _frameConfirmed = false;
-      });
-      unawaited(stale?.dispose());
+      _release();
+      _failed = false;
+      _frameConfirmed = false;
       _init();
+    } else if (oldWidget.paused != widget.paused) {
+      unawaited(_syncPlayback());
     }
   }
 
   Future<void> _init() async {
-    final anim = widget.anim;
-    final controller = VideoPlayerController.asset(anim.videoAsset);
+    final controller = VideoPlayerController.asset(
+      widget.anim.videoAsset,
+      // CoursePage owns foreground/background transitions and requires explicit resume.
+      videoPlayerOptions: VideoPlayerOptions(
+        mixWithOthers: true,
+        allowBackgroundPlayback: true,
+      ),
+    );
+    _controller = controller;
     try {
-      // 超时保护：部分平台插件初始化挂起而非抛错，会让占位永远黑屏。
       await controller.initialize().timeout(const Duration(seconds: 6));
-      if (!mounted || widget.anim != anim) {
-        await controller.dispose();
-        return;
-      }
-      controller.setLooping(true);
-      // 示范视频本身无声；静音避免占用音频焦点（不压低跑步时的音乐/播报）。
+      if (controller != _controller) return;
+      await controller.setLooping(true);
+      if (controller != _controller) return;
       await controller.setVolume(0);
-      await controller.play();
-      // 首帧探针：个别设备 initialize 成功但解码器始终不出帧（渲染为黑），
-      // 播放进度会一直停在 0。等待最多 8 秒，进度仍未前进就按失败回退示意图。
-      var advanced = false;
-      for (var i = 0; i < 40; i++) {
-        await Future<void>.delayed(const Duration(milliseconds: 200));
-        if (!mounted || widget.anim != anim) {
-          await controller.dispose();
-          return;
-        }
-        if (controller.value.position > const Duration(milliseconds: 100)) {
-          advanced = true;
-          break;
-        }
-      }
-      if (!advanced) {
-        await controller.dispose();
-        unawaited(
-          Diagnostics.logError(
-            'ExerciseVideo stalled at first frame (${anim.name}, '
-            '${Platform.operatingSystem})',
-            StateError('position never advanced after play()'),
-            null,
-          ),
-        );
-        if (mounted && widget.anim == anim) setState(() => _failed = true);
-        return;
-      }
-      if (!mounted || widget.anim != anim) {
-        await controller.dispose();
-        return;
-      }
-      setState(() {
-        _frameConfirmed = true;
-        _controller = controller;
-      });
+      if (controller != _controller) return;
+      _configured = true;
+      controller.addListener(_onVideoChanged);
+      await _syncPlayback();
     } on Object catch (error, stack) {
-      await controller.dispose();
-      // 关键诊断：视频回退的原因（无文件/插件异常/解码失败/超时）。
-      unawaited(
-        Diagnostics.logError(
-          'ExerciseVideo init failed (${anim.name})',
-          error,
-          stack,
+      _fail(controller, error, stack);
+    }
+  }
+
+  Future<void> _syncPlayback() async {
+    final controller = _controller;
+    if (!_configured || controller == null) return;
+    _firstFrameTimeout?.cancel();
+    try {
+      if (widget.paused) {
+        await controller.pause();
+      } else {
+        if (!_frameConfirmed) {
+          _firstFrameTimeout = Timer(const Duration(seconds: 8), () {
+            _fail(
+              controller,
+              StateError('Video did not advance after play'),
+              null,
+            );
+          });
+        }
+        await controller.play();
+      }
+    } on Object catch (error, stack) {
+      _fail(controller, error, stack);
+    }
+  }
+
+  void _onVideoChanged() {
+    final controller = _controller;
+    if (controller == null) return;
+    final value = controller.value;
+    if (value.hasError) {
+      scheduleMicrotask(
+        () => _fail(
+          controller,
+          StateError(value.errorDescription ?? 'Video playback failed'),
+          null,
         ),
       );
-      if (mounted && widget.anim == anim) setState(() => _failed = true);
+    } else if (!_frameConfirmed &&
+        value.position > const Duration(milliseconds: 100)) {
+      _firstFrameTimeout?.cancel();
+      setState(() => _frameConfirmed = true);
     }
+  }
+
+  void _fail(
+    VideoPlayerController controller,
+    Object error,
+    StackTrace? stack,
+  ) {
+    if (!mounted || controller != _controller) return;
+    _release();
+    setState(() => _failed = true);
+    unawaited(
+      Diagnostics.logError(
+        'ExerciseVideo (${widget.anim.name}, ${Platform.operatingSystem})',
+        error,
+        stack,
+      ),
+    );
+  }
+
+  void _release() {
+    _firstFrameTimeout?.cancel();
+    final controller = _controller;
+    _controller = null;
+    if (_configured) controller?.removeListener(_onVideoChanged);
+    _configured = false;
+    unawaited(controller?.dispose().catchError((Object _) {}));
   }
 
   @override
   void dispose() {
-    unawaited(_controller?.dispose());
+    _release();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final controller = _controller;
-    final videoReady = !_failed &&
+    final videoReady =
+        !_failed &&
         _frameConfirmed &&
         controller != null &&
         controller.value.isInitialized &&
         controller.value.size != Size.zero;
+    final loading = widget.loading;
+    final showLoading =
+        loading != null && !widget.paused && !videoReady && !_failed;
     return Stack(
       fit: StackFit.expand,
       children: [
         // 示意图常驻底层：加载中/失败/首帧未确认时都显示它，
         // 确认后只切透明度、不卸载子树——运行中换树曾在 ohos 上
         // 触发整帧布局断言风暴，页面直接黑屏。
-        Opacity(
-          opacity: videoReady ? 0 : 1,
-          child: widget.fallbackImage,
-        ),
+        Opacity(opacity: videoReady ? 0 : 1, child: widget.fallbackImage),
+        // 加载层同样常驻、只切透明度，失败后让位给示意图。隐藏时关掉
+        // TickerMode，免得看不见的转圈动画在整段视频播放期间持续驱动重绘。
+        if (loading != null)
+          Opacity(
+            opacity: showLoading ? 1 : 0,
+            child: TickerMode(enabled: showLoading, child: loading),
+          ),
         // 视频按原始比例居中（contain）：竖屏下方形/横版视频完整可见；
         // 不做 cover 裁剪（会把全身动作裁成中段一条），也不用
         // FittedBox/OverflowBox（无界约束会让 ohos 裸 Texture 得到无限尺寸）。

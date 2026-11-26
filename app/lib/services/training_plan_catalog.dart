@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 class TrainingPlanCatalog {
   static const builtInId = 'xiamen-marathon-2027';
   static const _envelope = 'training_plan_catalog_v2';
+  static const _legacyDistancesKey = 'adaptive_training_revision_v1';
   static Future<void> _work = Future<void>.value();
 
   static Future<T> serialized<T>(Future<T> Function() action) {
@@ -182,6 +183,69 @@ class TrainingPlanCatalog {
           .map((e) => Map<String, dynamic>.from(e as Map))
           .toList();
 
+  static bool _hasBundledUpdate(
+    Map<String, dynamic> current,
+    Map<String, dynamic> bundled,
+    SharedPreferences prefs,
+  ) =>
+      current['scheduleFrom'] != bundled['scheduleFrom'] ||
+      (current['revision'] == 0 && prefs.containsKey(_legacyDistancesKey));
+
+  /// Saved edits take precedence until the runner chooses the new schedule.
+  static Future<bool> hasBundledUpdate() async => _hasBundledUpdate(
+    await plan(builtInId),
+    await _builtIn(),
+    await SharedPreferences.getInstance(),
+  );
+
+  static Future<void> applyBundledUpdate() => serialized(() async {
+    final current = await plan(builtInId);
+    final bundled = await _builtIn();
+    final prefs = await SharedPreferences.getInstance();
+    if (!_hasBundledUpdate(current, bundled, prefs)) return;
+    final from = bundled['scheduleFrom'] as String;
+    final completed = (prefs.getStringList('training-complete-v1') ?? [])
+        .toSet();
+    final revisedTasks = {
+      for (final t in (bundled['tasks'] as List).cast<Map<String, dynamic>>())
+        t['date'] as String: t,
+    };
+    _foldLegacyDistances(current, prefs);
+    final next = {
+      ...current,
+      'goal': bundled['goal'],
+      'scheduleFrom': from,
+      'tasks': (current['tasks'] as List).map((t) {
+        final date = t['date'] as String;
+        return date.compareTo(from) >= 0 && !completed.contains(date)
+            ? revisedTasks[date] ?? t
+            : t;
+      }).toList(),
+    }..remove('goalMinutes');
+    validate(next);
+    await _saveRevision(current, next, DateTime.now(), '应用新版厦门马拉松排期');
+  });
+
+  static void _foldLegacyDistances(
+    Map<String, dynamic> plan,
+    SharedPreferences prefs,
+  ) {
+    if ((plan['revision'] as int? ?? 0) > 0) return;
+    final raw = prefs.getString(
+      scopedKey(_legacyDistancesKey, plan['id'] as String),
+    );
+    if (raw == null) return;
+    final overrides = jsonDecode(raw) as Map<String, dynamic>;
+    plan['tasks'] = (plan['tasks'] as List)
+        .map(
+          (t) => {
+            ...Map<String, dynamic>.from(t as Map),
+            if (overrides.containsKey(t['date'])) 'km': overrides[t['date']],
+          },
+        )
+        .toList();
+  }
+
   /// Atomically saves revised future tasks and the prior plan in the same value.
   /// Rechecks revision, active plan, and completed dates to reject stale previews.
   static Future<void> applyFutureRevision({
@@ -219,23 +283,7 @@ class TrainingPlanCatalog {
       }
     }
     // Fold pre-v2 distance-only adjustments into the first full revision.
-    if ((current['revision'] as int? ?? 0) == 0) {
-      final raw = prefs.getString(
-        scopedKey('adaptive_training_revision_v1', planId),
-      );
-      if (raw != null) {
-        final overrides = jsonDecode(raw) as Map<String, dynamic>;
-        current['tasks'] = (current['tasks'] as List)
-            .map(
-              (t) => {
-                ...Map<String, dynamic>.from(t as Map),
-                if (overrides.containsKey(t['date']))
-                  'km': overrides[t['date']],
-              },
-            )
-            .toList();
-      }
-    }
+    _foldLegacyDistances(current, prefs);
     if (trainingWeekdays != null &&
         (trainingWeekdays.length < 2 ||
             trainingWeekdays.length > 6 ||
@@ -275,18 +323,27 @@ class TrainingPlanCatalog {
         throw StateError('调整超出本次选择的可训练日');
       }
     }
+    await _saveRevision(current, next, now, reason);
+  });
+
+  static Future<void> _saveRevision(
+    Map<String, dynamic> current,
+    Map<String, dynamic> next,
+    DateTime now,
+    String reason,
+  ) async {
     final previous = Map<String, dynamic>.from(current)..remove('history');
     next['history'] = [
       ...(current['history'] as List? ?? []),
       {'at': now.toIso8601String(), 'reason': reason, 'plan': previous},
     ];
-    next['revision'] = expectedRevision + 1;
+    next['revision'] = (current['revision'] as int? ?? 0) + 1;
     final data = await _read();
     final list = data['plans'] as List;
-    list.removeWhere((p) => (p as Map)['id'] == planId);
+    list.removeWhere((p) => (p as Map)['id'] == current['id']);
     list.add(next);
     await _write(data);
-  });
+  }
 
   static bool _same(dynamic a, dynamic b) {
     if (a is Map && b is Map) {

@@ -94,7 +94,9 @@ class _HistoryPageState extends State<HistoryPage> {
   @override
   Widget build(BuildContext context) {
     context.watch<LocaleController>();
-    if (_loadError) return LoadErrorPage(onRetry: _load);
+    if (_loadError) {
+      return LoadErrorPage(onRetry: _load, showBack: true, title: '跑步记录'.tr);
+    }
     final c = context.colors;
     final runs = _runs;
     final monthRuns =
@@ -118,7 +120,7 @@ class _HistoryPageState extends State<HistoryPage> {
               20,
               MediaQuery.of(context).padding.top + 8,
               20,
-              110,
+              tabScrollBottomPadding(context),
             ),
             children: [
               Column(
@@ -128,20 +130,33 @@ class _HistoryPageState extends State<HistoryPage> {
                     Text('RUN', style: kickerStyle(c)),
                     const SizedBox(height: 2),
                   ],
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 4,
                     children: [
-                      Text(
-                        '跑步记录'.tr,
-                        style: TextStyle(
-                          fontFamily: c.isEditorial ? 'Playfair Display' : null,
-                          fontFamilyFallback: c.isEditorial
-                              ? const ['Noto Sans SC']
-                              : null,
-                          fontSize: 26,
-                          fontWeight: FontWeight.bold,
-                          color: c.textPrimary,
-                        ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (Navigator.canPop(context)) const BackButton(),
+                          Flexible(
+                            child: Text(
+                              '跑步记录'.tr,
+                              style: TextStyle(
+                                fontFamily: c.isEditorial
+                                    ? 'Playfair Display'
+                                    : null,
+                                fontFamilyFallback: c.isEditorial
+                                    ? const ['Noto Sans SC']
+                                    : null,
+                                fontSize: 26,
+                                fontWeight: FontWeight.bold,
+                                color: c.textPrimary,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                       _monthSwitcher(c, isCurrentMonth),
                     ],
@@ -149,7 +164,16 @@ class _HistoryPageState extends State<HistoryPage> {
                 ],
               ),
               const SizedBox(height: 12),
-              _monthCard(c, monthKm, monthSecs, monthRuns.length),
+              if (runs != null)
+                AnimatedSwitcher(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 180),
+                  child: KeyedSubtree(
+                    key: ValueKey((_year, _month)),
+                    child: _monthCard(c, monthKm, monthSecs, monthRuns.length),
+                  ),
+                ),
               const SizedBox(height: 16),
               if (runs == null)
                 Center(
@@ -169,7 +193,7 @@ class _HistoryPageState extends State<HistoryPage> {
                   ),
                 )
               else
-                _groupedList(c, runs),
+                _groupedList(c, monthRuns),
             ],
           ),
         ),
@@ -187,8 +211,14 @@ class _HistoryPageState extends State<HistoryPage> {
       ),
       padding: const EdgeInsets.all(3),
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          _arrow(c, Icons.chevron_left_rounded, () => _shiftMonth(-1)),
+          _arrow(
+            c,
+            Icons.chevron_left_rounded,
+            '上个月'.tr,
+            () => _shiftMonth(-1),
+          ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8),
             child: Text(
@@ -203,6 +233,7 @@ class _HistoryPageState extends State<HistoryPage> {
           _arrow(
             c,
             Icons.chevron_right_rounded,
+            '下个月'.tr,
             isCurrentMonth ? null : () => _shiftMonth(1),
           ),
         ],
@@ -210,19 +241,19 @@ class _HistoryPageState extends State<HistoryPage> {
     );
   }
 
-  Widget _arrow(AppPalette c, IconData icon, VoidCallback? onTap) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppRadius.sm),
-      child: Container(
-        width: 28,
-        height: 28,
-        alignment: Alignment.center,
-        child: Icon(
-          icon,
-          size: 18,
-          color: onTap == null ? c.textMuted : c.textPrimary,
-        ),
+  Widget _arrow(
+    AppPalette c,
+    IconData icon,
+    String label,
+    VoidCallback? onTap,
+  ) {
+    return IconButton(
+      tooltip: label,
+      onPressed: onTap,
+      icon: Icon(
+        icon,
+        size: 18,
+        color: onTap == null ? c.textMuted : c.textPrimary,
       ),
     );
   }
@@ -231,6 +262,7 @@ class _HistoryPageState extends State<HistoryPage> {
     final editorial = c.isEditorial;
     // 编辑风：深色反转卡（墨底 + 荧光绿大数字）；其余主题：渐变卡。
     return Container(
+      width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       decoration: editorial
           ? BoxDecoration(
@@ -249,45 +281,45 @@ class _HistoryPageState extends State<HistoryPage> {
                 ),
               ],
             ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 12,
+        runSpacing: 8,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _monthTitle(),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                _monthTitle(),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: editorial ? c.onInverse : c.onAccent2,
+                ),
+              ),
+              const SizedBox(height: 2),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  '${km.toStringAsFixed(1)} ${'公里'.tr}',
                   style: TextStyle(
-                    fontSize: 12,
-                    color: editorial ? c.onInverse : c.onAccent2,
+                    fontFamily: editorial ? 'Playfair Display' : null,
+                    fontFamilyFallback: editorial
+                        ? const ['Noto Sans SC']
+                        : null,
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                    color: editorial ? c.onInverseAccent : c.onAccent,
                   ),
                 ),
-                const SizedBox(height: 2),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    '${km.toStringAsFixed(1)} ${'公里'.tr}',
-                    style: TextStyle(
-                      fontFamily: editorial ? 'Playfair Display' : null,
-                      fontFamilyFallback: editorial
-                          ? const ['Noto Sans SC']
-                          : null,
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: editorial ? c.onInverseAccent : c.onAccent,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
-          const SizedBox(width: 12),
-          Row(
+          Wrap(
+            spacing: 18,
             children: [
               _stat(c, '$count', '次数'.tr),
-              const SizedBox(width: 18),
               _stat(c, formatDuration(Duration(seconds: secs)), '时长'.tr),
             ],
           ),
@@ -321,11 +353,7 @@ class _HistoryPageState extends State<HistoryPage> {
     );
   }
 
-  Widget _groupedList(AppPalette c, List<RunRecord> runs) {
-    // 列表跟随顶部选中的月份，避免"切换月份但列表不变"的割裂感。
-    final monthRuns = runs
-        .where((r) => r.start.year == _year && r.start.month == _month)
-        .toList();
+  Widget _groupedList(AppPalette c, List<RunRecord> monthRuns) {
     if (monthRuns.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 32),
@@ -395,8 +423,10 @@ class _HistoryPageState extends State<HistoryPage> {
     final km = list.fold<double>(0, (a, r) => a + r.distanceKm);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
         children: [
           Text(
             title,

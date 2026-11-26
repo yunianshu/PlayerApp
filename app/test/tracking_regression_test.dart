@@ -24,6 +24,7 @@ class FakeGeo extends GeolocatorPlatform {
   final services = StreamController<ServiceStatus>.broadcast(sync: true);
   bool enabled = true;
   int subscriptions = 0;
+  Completer<void>? nextSubscription;
   LocationSettings? lastSettings;
   @override
   Future<LocationPermission> checkPermission() async =>
@@ -36,6 +37,8 @@ class FakeGeo extends GeolocatorPlatform {
   Stream<Position> getPositionStream({LocationSettings? locationSettings}) {
     subscriptions++;
     lastSettings = locationSettings;
+    nextSubscription?.complete();
+    nextSubscription = null;
     return positions.stream;
   }
 }
@@ -329,10 +332,14 @@ void main() {
   );
 
   test('a failed stream automatically retries while running', () async {
-    await tracker.start();
+    expect(await tracker.start(), isTrue);
+    final reconnect = geo.nextSubscription = Completer<void>();
     geo.positions.addError(StateError('provider disconnected'));
     expect(tracker.gpsError, isTrue);
-    await Future<void>.delayed(const Duration(milliseconds: 5100));
+    expect(geo.subscriptions, 1);
+    // Wait for a real subscription. The retry timer and async service check
+    // may finish in separate event-loop turns on a busy host.
+    await reconnect.future;
     expect(geo.subscriptions, 2);
     emit(0, 6);
     expect(tracker.hasFix, isTrue);

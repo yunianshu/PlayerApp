@@ -7,7 +7,7 @@ import UniformTypeIdentifiers
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   private let synthesizer = AVSpeechSynthesizer()
-  private var ttsConfigured = false
+  private var speechVoice: AVSpeechSynthesisVoice?
   private var pickCompletion: ((String?) -> Void)?
 
   override func application(
@@ -38,7 +38,13 @@ import UniformTypeIdentifiers
       switch call.method {
       case "init":
         let lang = (call.arguments as? [String: Any])?["lang"] as? String ?? "zh-CN"
-        result(self.configureTts(language: lang))
+        self.synthesizer.usesApplicationAudioSession = false
+        self.speechVoice = AVSpeechSynthesisVoice(language: lang)
+        guard self.speechVoice != nil else {
+          result(FlutterError(code: "tts_language_not_supported", message: lang, details: nil))
+          return
+        }
+        result(true)
       case "speak":
         guard let args = call.arguments as? [String: Any],
           let text = args["text"] as? String
@@ -60,27 +66,10 @@ import UniformTypeIdentifiers
     }
   }
 
-  private func configureTts(language: String) -> Bool {
-    if !ttsConfigured {
-      // 后台/锁屏播报需要 playback 类型的音频会话（配合 Info.plist 的 audio 后台模式）。
-      try? AVAudioSession.sharedInstance().setCategory(
-        .playback, options: [.duckOthers, .interruptSpokenAudioAndMixWithOthers])
-      try? AVAudioSession.sharedInstance().setActive(true)
-      ttsConfigured = true
-    }
-    if AVSpeechSynthesisVoice(language: language) == nil {
-      // 目标语言无语音包时交给系统默认语音。
-      return true
-    }
-    return true
-  }
-
   private func speak(_ text: String) {
     let utterance = AVSpeechUtterance(string: text)
-    let lang = Locale.preferredLanguages.first?.hasPrefix("en") == true ? "en-US" : "zh-CN"
-    utterance.voice = AVSpeechSynthesisVoice(language: lang)
+    utterance.voice = speechVoice
     utterance.rate = max(0.42, AVSpeechUtteranceDefaultSpeechRate)
-    synthesizer.stopSpeaking(at: .word)
     synthesizer.speak(utterance)
   }
 

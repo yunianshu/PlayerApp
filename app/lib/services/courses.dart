@@ -138,11 +138,13 @@ const warmupCourse = AssistCourse(
   ],
 );
 
-/// Public course order/durations verified 2026-11-04:
-/// https://show.gotokeep.com/course/573ad4af7dad26e77f070a7e
-/// Ten steps total 240 seconds. The page advertises five minutes, but transition
-/// timing is unverified, so no extra minute is invented. No Keep media is bundled.
-/// Male demonstrations and exact side variants remain unverified; anim stays null.
+/// Public course order/durations verified 2026-11-04 against
+/// https://www.calorietech.com/plans/573ad4af7dad26e77f070a7e (Keep plan
+/// 573ad4af7dad26e77f070a7e). Ten steps total 240 seconds; the page advertises
+/// five minutes but does not establish transition timing, so no extra minute is
+/// invented. Every step bundles its own side-matched demonstration clip from the
+/// exercise library linked by that plan page; missing-media fallback stays in
+/// place for platforms where decoding fails.
 const stretchCourse = AssistCourse(
   title: '跑后拉伸',
   steps: [
@@ -151,6 +153,7 @@ const stretchCourse = AssistCourse(
       tip: '左脚向前，脚跟着地；屈右膝，背部平直轻轻前倾',
       seconds: 20,
       icon: Icons.straighten,
+      anim: ExerciseAnim.bendLeftHamstringStretch,
       side: CourseSide.left,
       primaryMuscles: {MuscleGroup.hamstrings},
       secondaryMuscles: {MuscleGroup.calves},
@@ -160,23 +163,26 @@ const stretchCourse = AssistCourse(
       tip: '右脚向前，脚跟着地；屈左膝，背部平直轻轻前倾',
       seconds: 20,
       icon: Icons.straighten,
+      anim: ExerciseAnim.bendRightHamstringStretch,
       side: CourseSide.right,
       primaryMuscles: {MuscleGroup.hamstrings},
       secondaryMuscles: {MuscleGroup.calves},
     ),
     CourseStep(
       name: '左侧大腿前侧拉伸',
-      tip: '扶稳支撑物，左手轻扶左脚背，左膝朝下，身体直立',
+      tip: '左手轻扶左脚背，左膝朝下，保持直立；需要时可扶稳支撑物',
       seconds: 30,
       icon: Icons.accessibility_new,
+      anim: ExerciseAnim.leftQuadStretch,
       side: CourseSide.left,
       primaryMuscles: {MuscleGroup.quads},
     ),
     CourseStep(
       name: '右侧大腿前侧拉伸',
-      tip: '扶稳支撑物，右手轻扶右脚背，右膝朝下，身体直立',
+      tip: '右手轻扶右脚背，右膝朝下，保持直立；需要时可扶稳支撑物',
       seconds: 30,
       icon: Icons.accessibility_new,
+      anim: ExerciseAnim.rightQuadStretch,
       side: CourseSide.right,
       primaryMuscles: {MuscleGroup.quads},
     ),
@@ -185,6 +191,7 @@ const stretchCourse = AssistCourse(
       tip: '扶墙站稳，左脚踝搭在右大腿上，轻屈右膝并向后坐',
       seconds: 20,
       icon: Icons.airline_seat_recline_normal,
+      anim: ExerciseAnim.wallLeftGluteStretch,
       side: CourseSide.left,
       primaryMuscles: {MuscleGroup.glutes},
     ),
@@ -193,6 +200,7 @@ const stretchCourse = AssistCourse(
       tip: '扶墙站稳，右脚踝搭在左大腿上，轻屈左膝并向后坐',
       seconds: 20,
       icon: Icons.airline_seat_recline_normal,
+      anim: ExerciseAnim.wallRightGluteStretch,
       side: CourseSide.right,
       primaryMuscles: {MuscleGroup.glutes},
     ),
@@ -201,6 +209,7 @@ const stretchCourse = AssistCourse(
       tip: '双手在身前相扣并轻轻前伸，放松肩颈，缓慢呼吸',
       seconds: 20,
       icon: Icons.accessibility_new,
+      anim: ExerciseAnim.upperBackStretch,
       primaryMuscles: {MuscleGroup.back},
       secondaryMuscles: {MuscleGroup.shoulders},
     ),
@@ -209,21 +218,24 @@ const stretchCourse = AssistCourse(
       tip: '仅在舒适范围轻柔伸展腰背，不弹震或强行扭转',
       seconds: 20,
       icon: Icons.self_improvement,
+      anim: ExerciseAnim.lowerBackStretch,
       primaryMuscles: {MuscleGroup.back},
     ),
     CourseStep(
       name: '靠墙左小腿后侧拉伸',
-      tip: '双手扶墙，左腿向后伸直、脚跟贴地，轻屈右膝',
+      tip: '双手扶墙，左脚脚尖抵墙、脚跟着地，身体轻轻前倾',
       seconds: 30,
       icon: Icons.south,
+      anim: ExerciseAnim.wallLeftCalfStretch,
       side: CourseSide.left,
       primaryMuscles: {MuscleGroup.calves},
     ),
     CourseStep(
       name: '靠墙右小腿后侧拉伸',
-      tip: '双手扶墙，右腿向后伸直、脚跟贴地，轻屈左膝',
+      tip: '双手扶墙，右脚脚尖抵墙、脚跟着地，身体轻轻前倾',
       seconds: 30,
       icon: Icons.south,
+      anim: ExerciseAnim.wallRightCalfStretch,
       side: CourseSide.right,
       primaryMuscles: {MuscleGroup.calves},
     ),

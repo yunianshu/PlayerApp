@@ -98,7 +98,8 @@ class TtsService {
   /// false 则排队接续（每公里成绩接在上一条之后）。
   static Future<bool> speak(String text, {bool flush = false}) async {
     if (text.trim().isEmpty) return false;
-    final generation = _speechGeneration;
+    // A flush supersedes older requests even while they are waiting for init.
+    final generation = flush ? ++_speechGeneration : _speechGeneration;
     if (!await ensureInitialized()) {
       // 播报请求被跳过的原因落日志：这是"没有声音"问题的关键线索。
       await Diagnostics.log('TTS speak skipped (not ready): $text');

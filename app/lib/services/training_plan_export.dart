@@ -69,7 +69,22 @@ class TrainingExportResult {
     : images = List.unmodifiable(images),
       previews = List.unmodifiable(previews);
   Future<void> dispose() async {
-    if (await directory.exists()) await directory.delete(recursive: true);
+    for (var attempt = 0; ; attempt++) {
+      if (!await directory.exists()) return;
+      try {
+        await directory.delete(recursive: true);
+        return;
+      } on FileSystemException catch (error) {
+        // A preview tile can still be finishing its read when it leaves the
+        // tree. Windows refuses deletion during that brief sharing violation.
+        if (!Platform.isWindows ||
+            error.osError?.errorCode != 32 ||
+            attempt >= 4) {
+          rethrow;
+        }
+        await Future<void>.delayed(Duration(milliseconds: 50 * (attempt + 1)));
+      }
+    }
   }
 }
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/calendar.dart';
 import '../core/theme.dart';
 import '../services/ai_plan_generator.dart';
 import '../widgets/ai_plan_design.dart';
@@ -39,11 +40,15 @@ class AiPlanAdjustmentPage extends StatelessWidget {
 
   static String pace(Map<String, dynamic> task) {
     String part(int s) => '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
-    return task['easyPace'] is int && task['slowPace'] is int
-        ? '${part(task['easyPace'])}–${part(task['slowPace'])} /km'
-        : (task['km'] as num) > 0
-        ? '按体感，不指定配速'
-        : '休息与恢复';
+    final fast = task['easyPace'];
+    final slow = task['slowPace'];
+    if (fast is int && slow is int && fast != slow) {
+      return '${part(fast)}–${part(slow)} /km';
+    }
+    if (fast is int) return '${part(fast)} /km';
+    if (slow is int) return '${part(slow)} /km';
+    if (task['type'] == 'STRENGTH') return '按训练说明完成，无跑步配速';
+    return (task['km'] as num) > 0 ? '按体感，不指定配速' : '休息与恢复';
   }
 
   bool _changed(Map<String, dynamic> old, Map<String, dynamic> next) => [
@@ -84,13 +89,12 @@ class AiPlanAdjustmentPage extends StatelessWidget {
     final weeks = <String, DateTime>{};
     for (final t in changes) {
       final day = DateTime.parse(t['date'] as String);
-      final monday = day.subtract(Duration(days: day.weekday - 1));
+      final monday = Calendar.monday(day);
       weeks[monday.toIso8601String().substring(0, 10)] = monday;
     }
     bool inWeek(Map<String, dynamic> t, DateTime monday) {
       final day = DateTime.parse(t['date'] as String);
-      return !day.isBefore(monday) &&
-          day.isBefore(monday.add(const Duration(days: 7)));
+      return !day.isBefore(monday) && day.isBefore(Calendar.addDays(monday, 7));
     }
 
     final oldRest = before
@@ -340,7 +344,7 @@ class AiPlanAdjustmentPage extends StatelessWidget {
     final oldKm = old.fold<double>(0, (sum, t) => sum + (t['km'] as num));
     final newKm = next.fold<double>(0, (sum, t) => sum + (t['km'] as num));
     final delta = newKm - oldKm;
-    final sunday = monday.add(const Duration(days: 6));
+    final sunday = Calendar.addDays(monday, 6);
     String date(DateTime d) =>
         '${d.year}.${d.month.toString().padLeft(2, '0')}.${d.day.toString().padLeft(2, '0')}';
     return Container(

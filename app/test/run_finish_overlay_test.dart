@@ -8,11 +8,33 @@ import 'package:runtrail/widgets/run_finish_overlay.dart';
 
 Widget wrap(Widget child) => ChangeNotifierProvider(
   create: (_) => ThemeController(),
-  child: MaterialApp(home: Scaffold(body: Stack(children: [child]))),
+  child: MaterialApp(
+    home: Scaffold(body: Stack(children: [child])),
+  ),
 );
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  testWidgets('reduced motion shows the completion state on the first frame', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      wrap(
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: const Stack(children: [RunFinishOverlay()]),
+        ),
+      ),
+    );
+    final fade = tester.widget<FadeTransition>(
+      find.descendant(
+        of: find.byType(RunFinishOverlay),
+        matching: find.byType(FadeTransition),
+      ),
+    );
+    expect(fade.opacity.value, 1);
+  });
 
   testWidgets('结束动画完整播放后定格在完成态，期间拦截点击', (tester) async {
     var tapped = false;

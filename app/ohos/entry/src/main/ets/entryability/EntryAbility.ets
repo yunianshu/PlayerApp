@@ -6,6 +6,7 @@ import { notificationManager } from '@kit.NotificationKit';
 import { wantAgent, WantAgent } from '@kit.AbilityKit';
 import { textToSpeech } from '@kit.CoreSpeechKit';
 import { audio } from '@kit.AudioKit';
+import { fileIo, picker } from '@kit.CoreFileKit';
 import { GeneratedPluginRegistrant } from '../plugins/GeneratedPluginRegistrant';
 import AiCredentialsStore from '../security/AiCredentialsStore';
 import TrainingReminders from '../reminders/TrainingReminders';
@@ -19,6 +20,8 @@ export default class EntryAbility extends FlutterAbility {
   private ttsEngine?: textToSpeech.TextToSpeechEngine;
   private ttsLang: string = 'zh-CN';
   private ttsReady: boolean = false;
+  private ttsRequestNumber: number = 0;
+  private ttsChannel?: MethodChannel;
   private ttsCreating: boolean = false;
   private ttsInitResults: MethodResult[] = [];
   // 合成模式自播放：playType=0 让引擎只回 PCM，本侧用导航语义渲染器播出，
@@ -52,6 +55,17 @@ export default class EntryAbility extends FlutterAbility {
     GeneratedPluginRegistrant.registerWith(flutterEngine)
     AiCredentialsStore.register(flutterEngine)
     LauncherIconSupport.register(flutterEngine)
+    const filePicker = new MethodChannel(flutterEngine.dartExecutor.getBinaryMessenger(), 'runtrail/filepicker')
+    filePicker.setMethodCallHandler({
+      onMethodCall: (call: MethodCall, result: MethodResult) => {
+        if (call.method !== 'pickJson') {
+          result.notImplemented()
+          return
+        }
+        this.pickImportFile().then((path: string | null) => result.success(path))
+          .catch((err: BusinessError) => result.error('pick_failed', '无法打开文件', err.code))
+      }
+    })
     // 跑步保活通道：申请/取消 LOCATION 长时任务（锁屏续记）。
     this.backgroundChannel = new MethodChannel(
       flutterEngine.dartExecutor.getBinaryMessenger(), 'runtrail/background')
@@ -87,6 +101,7 @@ export default class EntryAbility extends FlutterAbility {
     // 语音播报通道：CoreSpeechKit 文本转语音（每公里/自动暂停/配速提醒）。
     const ttsChannel = new MethodChannel(
       flutterEngine.dartExecutor.getBinaryMessenger(), 'runtrail/tts')
+    this.ttsChannel = ttsChannel
     ttsChannel.setMethodCallHandler({
       onMethodCall: (call: MethodCall, result: MethodResult) => {
         if (call.method === 'init') {
@@ -104,6 +119,21 @@ export default class EntryAbility extends FlutterAbility {
       }
     })
     TrainingReminders.register(flutterEngine, this.context)
+  }
+
+  private async pickImportFile(): Promise<string | null> {
+    const options = new picker.DocumentSelectOptions()
+    options.maxSelectNumber = 1
+    const uris = await new picker.DocumentViewPicker(this.context).select(options)
+    if (uris.length === 0) return null
+    const source = await fileIo.open(uris[0], fileIo.OpenMode.READ_ONLY)
+    try {
+      const path = this.context.cacheDir + '/runtrail-import-' + Date.now() + '.tmp'
+      await fileIo.copyFile(source.fd, path)
+      return path
+    } finally {
+      await fileIo.close(source)
+    }
   }
 
   private initTts(lang: string, result: MethodResult): void {
@@ -163,7 +193,10 @@ export default class EntryAbility extends FlutterAbility {
           },
           onError: (requestId: string, errorCode: number,
             errorMessage: string) => {
+            if (!this.ttsPlayback.isPending(requestId)) return
+            if (errorCode === 1002300007) this.ttsReady = false
             console.error(`tts speak failed: ${errorCode} ${errorMessage}`)
+            this.ttsChannel?.invokeMethod('error', errorMessage)
             // 合成失败：把已到数据按完成收尾，避免播报卡在队列里。
             this.ttsPlayback.complete(requestId)
           }
@@ -198,17 +231,26 @@ export default class EntryAbility extends FlutterAbility {
         console.error(`tts flush stop failed: ${JSON.stringify(err)}`)
       }
     }
+    const requestId = `runtrail-${++this.ttsRequestNumber}`
     const speakParams: textToSpeech.SpeakParams = {
-      requestId: `runtrail-${Date.now()}`,
+      requestId: requestId,
       // playType=0：仅合成不播报，PCM 经 onData 回调，由本地导航流渲染器
       // 播出——音乐只压低音量不被暂停（引擎直播走 MEDIA 流会抢占音乐）。
       extraParams: {
         'playType': 0,
         'queueMode': flush ? 1 : 0,
+        'languageContext': this.ttsLang,
       } as Record<string, Object>,
     }
-    this.ttsEngine.speak(text, speakParams)
-    result.success(true)
+    this.ttsPlayback.expectUtterance(requestId)
+    try {
+      this.ttsEngine.speak(text, speakParams)
+      result.success(true)
+    } catch (err) {
+      this.ttsReady = false
+      this.ttsPlayback.complete(requestId)
+      result.error('tts_speak_failed', 'Speech request rejected', null)
+    }
   }
 
   private stopTts(result: MethodResult): void {

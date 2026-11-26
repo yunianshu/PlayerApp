@@ -104,6 +104,66 @@ void main() {
     expect(await MarathonTrainingService.completed(), {'2027-02-01'});
     expect((await TrainingFeedbackService.all())['2027-02-01']!['pain'], 2);
   });
+  test(
+    'bundled schedule update preserves completed tasks and prior revision',
+    () async {
+      final id = TrainingPlanCatalog.builtInId;
+      expect(await TrainingPlanCatalog.hasBundledUpdate(), isFalse);
+      final old = await TrainingPlanCatalog.plan(id)
+        ..remove('scheduleFrom');
+      old['revision'] = 2;
+      final oldTasks = (old['tasks'] as List).cast<Map<String, dynamic>>();
+      oldTasks.firstWhere((t) => t['date'] == '2026-11-25')['km'] = 4;
+      oldTasks.firstWhere((t) => t['date'] == '2026-11-29')['km'] = 15;
+      SharedPreferences.setMockInitialValues({
+        'training_plan_catalog_v2': jsonEncode({
+          'active': id,
+          'plans': [old],
+        }),
+        'training-complete-v1': ['2026-11-25'],
+      });
+
+      expect(await TrainingPlanCatalog.hasBundledUpdate(), isTrue);
+      expect(
+        (await MarathonTrainingService.load())
+            .firstWhere((t) => t.date == '2026-11-29')
+            .km,
+        15,
+      );
+      await TrainingPlanCatalog.applyBundledUpdate();
+      final tasks = {
+        for (final t in await MarathonTrainingService.load()) t.date: t,
+      };
+      expect(tasks['2026-11-25']!.km, 4);
+      expect(tasks['2026-11-29']!.km, 13);
+      expect(await MarathonTrainingService.completed(), {'2026-11-25'});
+      expect(await TrainingPlanCatalog.hasBundledUpdate(), isFalse);
+      await TrainingPlanCatalog.applyBundledUpdate();
+      expect(await TrainingPlanCatalog.revision(id), 3);
+      expect(
+        (await TrainingPlanCatalog.history(id)).single['plan']['revision'],
+        2,
+      );
+    },
+  );
+
+  test(
+    'updated schedule replaces legacy distance overrides in its range',
+    () async {
+      SharedPreferences.setMockInitialValues({
+        'adaptive_training_revision_v1': jsonEncode({
+          '2026-10-23': 3,
+          '2026-11-25': 4,
+        }),
+      });
+      expect(await TrainingPlanCatalog.hasBundledUpdate(), isTrue);
+      await TrainingPlanCatalog.applyBundledUpdate();
+      final tasks = await AdaptiveTrainingService.effectiveTasks();
+      expect(tasks.first.km, 3);
+      expect(tasks.firstWhere((t) => t.date == '2026-11-25').km, 5);
+      expect(await TrainingPlanCatalog.hasBundledUpdate(), isFalse);
+    },
+  );
   test('duplicate plan rejected without erasing original', () async {
     await TrainingPlanCatalog.addDraft(example('other'));
     await expectLater(

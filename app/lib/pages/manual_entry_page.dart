@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../widgets/app_toast.dart';
 
 import '../core/calendar.dart';
@@ -107,8 +108,15 @@ class _ManualEntryPageState extends State<ManualEntryPage> {
     if (timeMatch == null || int.parse(timeMatch.group(1)!) > 23) {
       return '时间格式应为 时:分'.tr;
     }
-    if (DateTime(_day.year, _day.month, _day.day).isAfter(Calendar.day(now))) {
-      return '日期不能晚于今天'.tr;
+    final start = DateTime(
+      _day.year,
+      _day.month,
+      _day.day,
+      int.parse(timeMatch.group(1)!),
+      int.parse(timeMatch.group(2)!),
+    );
+    if (start.isAfter(now)) {
+      return '开始时间不能晚于现在'.tr;
     }
     return null;
   }
@@ -116,112 +124,126 @@ class _ManualEntryPageState extends State<ManualEntryPage> {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Scaffold(
-      body: Backdrop(
-        child: SafeArea(
-          top: false,
-          bottom: false,
-          child: ListView(
-            physics: dampedPhysics,
-            padding: EdgeInsets.fromLTRB(
-              20,
-              MediaQuery.of(context).padding.top + 8,
-              20,
-              32,
-            ),
-            children: [
-              Row(
-                children: [
-                  CircleBtn(
-                    Icons.chevron_left_rounded,
-                    onTap: () => Navigator.of(context).pop(),
-                  ),
-                  const Spacer(),
-                  Column(
-                    children: [
-                      Text(
-                        '手动补录'.tr,
-                        style: TextStyle(
-                          fontFamily: c.isEditorial ? 'Playfair Display' : null,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: c.textPrimary,
+    return PopScope(
+      canPop: !_saving,
+      child: Scaffold(
+        body: Backdrop(
+          child: SafeArea(
+            top: false,
+            bottom: false,
+            child: ListView(
+              physics: dampedPhysics,
+              padding: EdgeInsets.fromLTRB(
+                20,
+                MediaQuery.of(context).padding.top + 8,
+                20,
+                MediaQuery.paddingOf(context).bottom + 32,
+              ),
+              children: [
+                Row(
+                  children: [
+                    CircleBtn(
+                      Icons.chevron_left_rounded,
+                      tooltip: MaterialLocalizations.of(context)
+                          .backButtonTooltip,
+                      onTap: _saving ? null : () => Navigator.of(context).pop(),
+                    ),
+                    Expanded(
+                      child: Center(
+                        child: Text(
+                          '手动补录'.tr,
+                          style: TextStyle(
+                            fontFamily: c.isEditorial
+                                ? 'Playfair Display'
+                                : null,
+                            fontFamilyFallback: c.isEditorial
+                                ? const ['Noto Sans SC']
+                                : null,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: c.textPrimary,
+                          ),
                         ),
+                      ),
+                    ),
+                    const SizedBox(width: 48),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '补录一次跑步（跑步机、忘带手机等场景）'.tr,
+                  style: TextStyle(fontSize: 12, color: c.textSecondary),
+                ),
+                const SizedBox(height: 18),
+                AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _dateRow(c),
+                      const SizedBox(height: 14),
+                      _field(
+                        c,
+                        label: '开始时间'.tr,
+                        controller: _timeCtrl,
+                        hint: '08:30',
+                        icon: Icons.schedule_outlined,
+                      ),
+                      const SizedBox(height: 14),
+                      _field(
+                        c,
+                        label: '时长（分:秒）'.tr,
+                        controller: _durationCtrl,
+                        hint: '45:00',
+                        icon: Icons.timer_outlined,
+                      ),
+                      const SizedBox(height: 14),
+                      _field(
+                        c,
+                        label: '距离（公里）'.tr,
+                        controller: _distanceCtrl,
+                        hint: '6.50',
+                        icon: Icons.route_outlined,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      _field(
+                        c,
+                        label: '标题（可选）'.tr,
+                        controller: _titleCtrl,
+                        hint: '跑步机 5km'.tr,
+                        icon: Icons.title_outlined,
+                      ),
+                      const SizedBox(height: 14),
+                      _field(
+                        c,
+                        label: '备注（可选）'.tr,
+                        controller: _notesCtrl,
+                        hint: '',
+                        icon: Icons.notes_outlined,
+                        maxLines: 3,
                       ),
                     ],
                   ),
-                  const Spacer(),
-                  const SizedBox(width: 38),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Text(
-                '补录一次跑步（跑步机、忘带手机等场景）'.tr,
-                style: TextStyle(fontSize: 12, color: c.textSecondary),
-              ),
-              const SizedBox(height: 18),
-              AppCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _dateRow(c),
-                    const SizedBox(height: 14),
-                    _field(
-                      c,
-                      label: '开始时间'.tr,
-                      controller: _timeCtrl,
-                      hint: '08:30',
-                      icon: Icons.schedule_outlined,
-                    ),
-                    const SizedBox(height: 14),
-                    _field(
-                      c,
-                      label: '时长（分:秒）'.tr,
-                      controller: _durationCtrl,
-                      hint: '45:00',
-                      icon: Icons.timer_outlined,
-                    ),
-                    const SizedBox(height: 14),
-                    _field(
-                      c,
-                      label: '距离（公里）'.tr,
-                      controller: _distanceCtrl,
-                      hint: '6.50',
-                      icon: Icons.route_outlined,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    _field(
-                      c,
-                      label: '标题（可选）'.tr,
-                      controller: _titleCtrl,
-                      hint: '跑步机 5km'.tr,
-                      icon: Icons.title_outlined,
-                    ),
-                    const SizedBox(height: 14),
-                    _field(
-                      c,
-                      label: '备注（可选）'.tr,
-                      controller: _notesCtrl,
-                      hint: '',
-                      icon: Icons.notes_outlined,
-                      maxLines: 3,
-                    ),
-                  ],
                 ),
-              ),
-              if (_error != null) ...[
-                const SizedBox(height: 12),
-                Text(_error!, style: TextStyle(fontSize: 12, color: c.danger)),
+                if (_error != null) ...[
+                  const SizedBox(height: 12),
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      _error!,
+                      style: TextStyle(fontSize: 12, color: c.danger),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 18),
+                PrimaryButton(
+                  label: _saving ? '保存中…'.tr : '保存'.tr,
+                  onTap: _saving ? null : _save,
+                ),
               ],
-              const SizedBox(height: 18),
-              PrimaryButton(
-                label: _saving ? '保存中…'.tr : '保存'.tr,
-                onTap: _saving ? null : _save,
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -231,29 +253,59 @@ class _ManualEntryPageState extends State<ManualEntryPage> {
   Widget _dateRow(AppPalette c) {
     final today = Calendar.day(DateTime.now());
     final canForward = _day.isBefore(today);
-    return Row(
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 8,
       children: [
         IconLabel(Icons.calendar_today_outlined, '日期'.tr, size: 13),
-        const Spacer(),
-        _dateArrow(c, Icons.chevron_left_rounded, () {
-          setState(() => _day = Calendar.addDays(_day, -1));
-        }),
-        const SizedBox(width: 10),
-        Text(
-          _dateLabel(_day),
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: c.textPrimary,
-          ),
-        ),
-        const SizedBox(width: 10),
-        _dateArrow(
-          c,
-          Icons.chevron_right_rounded,
-          canForward
-              ? () => setState(() => _day = Calendar.addDays(_day, 1))
-              : null,
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _dateArrow(c, Icons.chevron_left_rounded, '上一天'.tr, () {
+              setState(() {
+                _day = Calendar.addDays(_day, -1);
+                _error = null;
+              });
+            }),
+            TextButton(
+              onPressed: _saving
+                  ? null
+                  : () async {
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: _day,
+                        firstDate: DateTime(1),
+                        lastDate: today,
+                      );
+                      if (mounted && picked != null) {
+                        setState(() {
+                          _day = picked;
+                          _error = null;
+                        });
+                      }
+                    },
+              child: Text(
+                _dateLabel(_day),
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: c.textPrimary,
+                ),
+              ),
+            ),
+            _dateArrow(
+              c,
+              Icons.chevron_right_rounded,
+              '下一天'.tr,
+              canForward
+                  ? () => setState(() {
+                      _day = Calendar.addDays(_day, 1);
+                      _error = null;
+                    })
+                  : null,
+            ),
+          ],
         ),
       ],
     );
@@ -263,27 +315,29 @@ class _ManualEntryPageState extends State<ManualEntryPage> {
     final today = Calendar.day(DateTime.now());
     final diff = Calendar.daysBetween(today, day);
     if (diff == 0) return '今天'.tr;
-    if (diff == -1) return '昨天'.tr;
+    if (diff == 1) return '昨天'.tr;
+    if (day.year != today.year) {
+      return MaterialLocalizations.of(context).formatCompactDate(day);
+    }
     if (LocaleController.instance.isEnglish) {
       return '${enMonthAbbr[day.month - 1]} ${day.day}';
     }
     return '${day.month}月${day.day}日';
   }
 
-  Widget _dateArrow(AppPalette c, IconData icon, VoidCallback? onTap) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppRadius.sm),
-      child: Container(
-        width: 30,
-        height: 30,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(color: c.surface2, shape: BoxShape.circle),
-        child: Icon(
-          icon,
-          size: 18,
-          color: onTap == null ? c.textMuted : c.textPrimary,
-        ),
+  Widget _dateArrow(
+    AppPalette c,
+    IconData icon,
+    String label,
+    VoidCallback? onTap,
+  ) {
+    return IconButton(
+      tooltip: label,
+      onPressed: _saving ? null : onTap,
+      icon: Icon(
+        icon,
+        size: 18,
+        color: onTap == null ? c.textMuted : c.textPrimary,
       ),
     );
   }
@@ -305,6 +359,9 @@ class _ManualEntryPageState extends State<ManualEntryPage> {
         TextField(
           controller: controller,
           enabled: !_saving,
+          onChanged: (_) {
+            if (_error != null) setState(() => _error = null);
+          },
           keyboardType: keyboardType,
           maxLines: maxLines,
           style: TextStyle(fontSize: 15, color: c.textPrimary),

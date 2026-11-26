@@ -1,0 +1,399 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+// ignore: depend_on_referenced_packages
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:runtrail/core/calendar.dart';
+import 'package:runtrail/core/i18n.dart';
+import 'package:runtrail/core/prefs.dart';
+import 'package:runtrail/core/theme.dart';
+import 'package:runtrail/core/theme_controller.dart';
+import 'package:runtrail/data/database.dart';
+import 'package:runtrail/models/run_record.dart';
+import 'package:runtrail/main.dart' show HomeShell;
+import 'package:runtrail/pages/detail_page.dart';
+import 'package:runtrail/pages/history_page.dart';
+import 'package:runtrail/pages/home_page.dart';
+import 'package:runtrail/pages/manual_entry_page.dart';
+import 'package:runtrail/pages/stats_page.dart';
+import 'package:runtrail/pages/summary_page.dart';
+import 'package:runtrail/services/badges.dart';
+import 'package:runtrail/services/run_storage.dart';
+import 'package:runtrail/widgets/common.dart';
+
+class _TestPaths extends PathProviderPlatform {
+  _TestPaths(this.path);
+  final String path;
+  @override
+  Future<String?> getApplicationDocumentsPath() async => path;
+}
+
+RunRecord _record(DateTime day, double km) => RunRecord(
+  start: day,
+  end: day.add(const Duration(minutes: 27)),
+  distanceM: km * 1000,
+  durationS: 1620,
+  calories: 238,
+  title: '沿湖慢跑',
+);
+
+Widget _app(Widget page, {double textScale = 1, bool reducedMotion = false}) =>
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(
+          create: (_) => ThemeController()..mode = AppThemeMode.light,
+        ),
+        ChangeNotifierProvider.value(value: LocaleController.instance),
+      ],
+      child: MaterialApp(
+        theme: buildTheme(AppThemeStyle.light),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(textScale),
+            disableAnimations: reducedMotion,
+          ),
+          child: child!,
+        ),
+        home: page,
+      ),
+    );
+
+Future<void> _load(WidgetTester tester) async {
+  for (var i = 0; i < 10; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 30)),
+    );
+    await tester.pump(const Duration(milliseconds: 60));
+  }
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late Directory dir;
+  final db = RunDatabase.instance;
+  setUpAll(() async {
+    final font = FontLoader('Noto Sans SC')
+      ..addFont(rootBundle.load('assets/fonts/NotoSansSC-Regular.ttf'));
+    await font.load();
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  });
+  setUp(() async {
+    dir = await Directory.systemTemp.createTemp('runtrail-record-pages-');
+    await databaseFactory.setDatabasesPath(dir.path);
+    PathProviderPlatform.instance = _TestPaths(dir.path);
+    SharedPreferences.setMockInitialValues({
+      'unlocked_badges': [for (final badge in badgeDefs) badge.id],
+      'voice_announce_enabled': false,
+    });
+    Prefs.instance.voiceEnabled = false;
+    await LocaleController.instance.set(AppLanguage.zh);
+  });
+  tearDown(() async {
+    await db.close();
+    await dir.delete(recursive: true);
+  });
+
+  testWidgets('week, month and year switch the displayed mileage and count', (
+    tester,
+  ) async {
+    final today = Calendar.day(DateTime.now());
+    final runs = [
+      _record(today, 7.5),
+      _record(Calendar.addDays(today, -12), 3.0),
+      _record(DateTime(today.year, today.month - 1, 3), 11.0),
+    ];
+    await tester.runAsync(() async {
+      for (final run in runs) {
+        await db.insertRun(run, []);
+      }
+    });
+    await tester.pumpWidget(_app(const StatsPage()));
+    await _load(tester);
+    for (final (label, start) in [
+      ('周', Calendar.monday(today)),
+      ('月', DateTime(today.year, today.month)),
+      ('年', DateTime(today.year)),
+    ]) {
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      final expected = runs.where((run) => !run.start.isBefore(start));
+      final km = expected.fold(0.0, (sum, run) => sum + run.distanceKm);
+      final hero = find.byType(AnimatedSwitcher).first;
+      expect(
+        find.descendant(of: hero, matching: find.text(km.toStringAsFixed(1))),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: hero, matching: find.text('${expected.length}')),
+        findsOneWidget,
+      );
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('manual date navigation, calendar selection and validation', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(const ManualEntryPage()));
+    await tester.tap(find.byTooltip('上一天'));
+    await tester.pump();
+    expect(find.widgetWithText(TextButton, '昨天'), findsOneWidget);
+    await tester.tap(find.text('昨天'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DatePickerDialog), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('下一天'));
+    await tester.pump();
+    expect(
+      tester
+          .widget<IconButton>(
+            find.widgetWithIcon(IconButton, Icons.chevron_right_rounded),
+          )
+          .onPressed,
+      isNull,
+    );
+    await tester.enterText(find.byType(TextField).at(0), '23:59');
+    await tester.enterText(find.byType(TextField).at(1), '30:00');
+    await tester.enterText(find.byType(TextField).at(2), '5');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.dragUntilVisible(
+      find.text('保存'),
+      find.byType(ListView),
+      const Offset(0, -300),
+    );
+    await tester.tap(find.text('保存'));
+    await tester.pump();
+    final now = DateTime.now();
+    if (now.hour != 23 || now.minute != 59) {
+      expect(find.text('开始时间不能晚于现在'), findsOneWidget);
+    }
+  });
+
+  testWidgets(
+    'saved overnight run shows its start date, an empty route and a working exit',
+    (tester) async {
+      final record = _record(
+        Calendar.addDays(
+          DateTime.now(),
+          -1,
+        ).add(const Duration(hours: 23, minutes: 55)),
+        .8,
+      );
+      await tester.pumpWidget(
+        _app(
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) =>
+                      SummaryPage.fromTracker(record, [], alreadySaved: true),
+                ),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+          reducedMotion: true,
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('昨天 23:55'), findsOneWidget);
+      expect(find.text('暂无可显示的轨迹'), findsOneWidget);
+      expect(find.byType(ConfettiBurst), findsNothing);
+      await tester.dragUntilVisible(
+        find.text('完成'),
+        find.byType(ListView),
+        const Offset(0, -300),
+      );
+      await tester.tap(find.text('完成'));
+      await tester.pumpAndSettle();
+      expect(find.text('open'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'history opens the selected month, edits the run and returns via the visible back button',
+    (tester) async {
+      final today = DateTime.now();
+      final archived = _record(DateTime(today.year, today.month - 1, 12), 5.7);
+      final id = await tester.runAsync(() => db.insertRun(archived, []));
+      await tester.pumpWidget(
+        _app(
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const HistoryPage()),
+              ),
+              child: const Text('open history'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open history'));
+      await _load(tester);
+      expect(find.text('沿湖慢跑'), findsNothing);
+      await tester.tap(find.byTooltip('上个月'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('沿湖慢跑'));
+      await _load(tester);
+      expect(find.text('暂无可显示的轨迹'), findsOneWidget);
+      expect(find.text('导出 GPX'), findsNothing);
+      await tester.dragUntilVisible(
+        find.text('编辑标题与备注'),
+        find.byType(ListView),
+        const Offset(0, -250),
+      );
+      await tester.tap(find.text('编辑标题与备注'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField).first, '恢复跑');
+      await tester.tap(find.text('保存修改'));
+      await _load(tester);
+      expect((await tester.runAsync(() => db.getRun(id!)))?.title, '恢复跑');
+      await tester.binding.handlePopRoute();
+      await _load(tester);
+      expect(find.text('恢复跑'), findsOneWidget);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.text('open history'), findsOneWidget);
+    },
+  );
+
+  testWidgets('a deleted record cannot be edited, exported or deleted again', (
+    tester,
+  ) async {
+    final stale = _record(DateTime(2025, 1), 4.2).copyWith(id: 875);
+    await tester.pumpWidget(_app(DetailPage(record: stale)));
+    await _load(tester);
+    expect(find.text('这条记录已不存在'), findsOneWidget);
+    expect(find.text('编辑标题与备注'), findsNothing);
+    expect(find.text('删除这条记录'), findsNothing);
+    expect(find.text('导出 GPX'), findsNothing);
+  });
+
+  testWidgets(
+    'badges wait for the real home route and tab, then appear without another save',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await tester.runAsync(() => db.db);
+      await tester.pumpWidget(_app(const HomeShell()));
+      await _load(tester);
+      final nav = tester.state<NavigatorState>(find.byType(Navigator));
+      final today = Calendar.day(DateTime.now());
+      nav.push(
+        MaterialPageRoute<void>(
+          builder: (_) => const Scaffold(body: Text('active run')),
+        ),
+      );
+      await _load(tester);
+      final firstSave = RunStorage.save(_record(today, .9), []);
+      await _load(tester);
+      await firstSave;
+      expect(find.text('active run'), findsOneWidget);
+      expect(find.text('恭喜解锁新徽章'), findsNothing);
+      expect(await loadStoredUnlocked(), isEmpty);
+      nav.pushReplacement(
+        MaterialPageRoute<void>(
+          builder: (_) => const Scaffold(body: Text('run summary')),
+        ),
+      );
+      await _load(tester);
+      expect(find.text('run summary'), findsOneWidget);
+      expect(find.text('恭喜解锁新徽章'), findsNothing);
+      nav.pop();
+      await _load(tester);
+      expect(find.text('首跑完成'), findsOneWidget);
+      await tester.tap(find.text('收下勋章'));
+      await _load(tester);
+      await tester.tap(find.text('课程').last);
+      await _load(tester);
+      final secondSave = RunStorage.save(
+        _record(today.add(const Duration(hours: 2)), 5.1),
+        [],
+      );
+      await _load(tester);
+      await secondSave;
+      expect(find.text('跑步课程'), findsOneWidget);
+      expect(find.text('恭喜解锁新徽章'), findsNothing);
+      expect(await loadStoredUnlocked(), isNot(contains('single_5')));
+      await tester.tap(find.text('首页').last);
+      await _load(tester);
+      expect(find.text('首个 5 公里'), findsOneWidget);
+      expect(
+        await loadStoredUnlocked(),
+        containsAll(['first_run', 'single_5']),
+      );
+      await tester.tap(find.text('收下勋章'));
+      await _load(tester);
+      expect(nav.canPop(), isFalse);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets(
+    'six record screens scroll without overflow on a narrow large-text display',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 650);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final run = _record(Calendar.day(DateTime.now()), .9);
+      final id = await tester.runAsync(() => db.insertRun(run, []));
+      final layoutErrors = <String>[];
+      for (final language in [AppLanguage.zh, AppLanguage.en]) {
+        await LocaleController.instance.set(language);
+        for (final page in <Widget>[
+          const HomePage(),
+          const HistoryPage(),
+          const StatsPage(),
+          DetailPage(record: run.copyWith(id: id)),
+          SummaryPage.fromTracker(run, [], alreadySaved: true),
+          const ManualEntryPage(),
+        ]) {
+          await tester.pumpWidget(
+            _app(page, textScale: 1.6, reducedMotion: true),
+          );
+          await _load(tester);
+          expect(
+            find.byType(ListView),
+            findsOneWidget,
+            reason: '${page.runtimeType}/$language',
+          );
+          final scroll = tester
+              .state<ScrollableState>(
+                find
+                    .descendant(
+                      of: find.byType(ListView),
+                      matching: find.byType(Scrollable),
+                    )
+                    .first,
+              )
+              .position;
+          for (
+            var i = 0;
+            i < 12 && scroll.pixels < scroll.maxScrollExtent;
+            i++
+          ) {
+            scroll.jumpTo(
+              (scroll.pixels + 420).clamp(0, scroll.maxScrollExtent),
+            );
+            await tester.pump();
+          }
+          final error = tester.takeException();
+          if (error != null) {
+            layoutErrors.add('${page.runtimeType}/$language: $error');
+          }
+          await tester.pumpWidget(const SizedBox.shrink());
+        }
+      }
+      expect(layoutErrors, isEmpty);
+    },
+  );
+}

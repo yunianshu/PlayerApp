@@ -46,6 +46,24 @@ class _ProfilePageState extends State<ProfilePage> {
   bool _keepScreenOn = true;
   bool _loadError = false;
   int _loadVersion = 0;
+  final _dataActionsKey = GlobalKey();
+  bool _dataBusy = false;
+
+  Rect? get _shareOrigin {
+    final box = _dataActionsKey.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return null;
+    return box.localToGlobal(Offset.zero) & box.size;
+  }
+
+  Future<void> _runDataAction(Future<void> Function() action) async {
+    if (_dataBusy) return;
+    setState(() => _dataBusy = true);
+    try {
+      await action();
+    } finally {
+      if (mounted) setState(() => _dataBusy = false);
+    }
+  }
 
   @override
   void initState() {
@@ -110,7 +128,13 @@ class _ProfilePageState extends State<ProfilePage> {
         '${dir.path}/runtrail_${DateTime.now().millisecondsSinceEpoch}.csv',
       );
       await file.writeAsString(buf.toString());
-      await ShareService.file(file.path, subject: 'RunTrail 跑步记录');
+      if (!mounted) return;
+      await ShareService.file(
+        file.path,
+        subject: 'RunTrail CSV',
+        mimeType: 'text/csv',
+        sharePositionOrigin: _shareOrigin,
+      );
     } catch (_) {
       if (!mounted) return;
       showAppToast(context, '导出失败，请重试'.tr);
@@ -121,22 +145,19 @@ class _ProfilePageState extends State<ProfilePage> {
     final includeWeight = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('备份数据'),
-        content: const Text(
-          '备份包含跑步记录及轨迹。是否另外包含体重记录？体重属于个人健康相关信息，请只保存到可信位置。训练计划分享不会包含体重。',
+        title: Text('备份数据'.tr),
+        content: Text(
+          '备份包含跑步记录及轨迹。是否另外包含体重记录？体重属于个人健康相关信息，请只保存到可信位置。训练计划分享不会包含体重。'.tr,
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('取消'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text('取消'.tr)),
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('不含体重'),
+            child: Text('不含体重'.tr),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('包含体重'),
+            child: Text('包含体重'.tr),
           ),
         ],
       ),
@@ -148,7 +169,13 @@ class _ProfilePageState extends State<ProfilePage> {
       final stamp = DateTime.now().millisecondsSinceEpoch;
       final file = File('${dir.path}/runtrail_backup_$stamp.json');
       await file.writeAsString(json, flush: true);
-      await ShareService.file(file.path, subject: 'RunTrail 备份');
+      if (!mounted) return;
+      await ShareService.file(
+        file.path,
+        subject: 'RunTrail JSON',
+        mimeType: 'application/json',
+        sharePositionOrigin: _shareOrigin,
+      );
       if (!mounted) return;
       showAppToast(context, '备份已生成，选择保存位置'.tr);
     } catch (_) {
@@ -158,14 +185,9 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _restore() async {
-    final path = await FilePickService.pickJson();
-    if (path == null) {
-      if (!mounted) return;
-      showAppToast(context, '未选择文件或当前平台不支持文件选择'.tr);
-      return;
-    }
     try {
-      final json = await File(path).readAsString();
+      final json = await FilePickService.readImportText();
+      if (json == null) return;
       final result = await BackupService.restoreJson(json);
       AppData.instance.bump();
       if (!mounted) return;
@@ -187,14 +209,9 @@ class _ProfilePageState extends State<ProfilePage> {
   /// 从 GPX 文件导入一次跑步（Keep / Strava / Garmin 等平台导出）。
   /// 会话 ID 由开始时间推导，重复导入同一文件会幂等跳过。
   Future<void> _importGpx() async {
-    final path = await FilePickService.pickJson();
-    if (path == null) {
-      if (!mounted) return;
-      showAppToast(context, '未选择文件或当前平台不支持文件选择'.tr);
-      return;
-    }
     try {
-      final xml = await File(path).readAsString();
+      final xml = await FilePickService.readImportText();
+      if (xml == null) return;
       final outcome = await importRunFromGpx(xml);
       if (outcome.isDuplicate) {
         if (!mounted) return;
@@ -212,7 +229,7 @@ class _ProfilePageState extends State<ProfilePage> {
       showAppToast(context, 'GPX 文件不正确或缺少时间信息'.tr);
     } catch (_) {
       if (!mounted) return;
-      showAppToast(context, '恢复失败，请重试'.tr);
+      showAppToast(context, 'GPX 导入失败，请重试'.tr);
     }
   }
 
@@ -274,6 +291,7 @@ class _ProfilePageState extends State<ProfilePage> {
     final tc = context.read<ThemeController>();
     final picked = await showModalBottomSheet<AppThemeMode>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: c.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
@@ -281,7 +299,7 @@ class _ProfilePageState extends State<ProfilePage> {
       builder: (ctx) {
         final cc = ctx.colors;
         return SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -349,7 +367,7 @@ class _ProfilePageState extends State<ProfilePage> {
           style: TextStyle(fontSize: 17, color: c.textPrimary),
         ),
         content: Text(
-          'v${Diagnostics.appVersion} · 第二期\n\n本地优先的跑步记录应用：GPS 轨迹、里程、配速、卡路里，支持语音播报、自动暂停、手动补录、个人纪录与数据备份；跑步数据保存在本机。AI 教练是可选联网功能，仅在你确认后将汇总信息发送至你配置的模型服务。',
+          'v${Diagnostics.appVersion}\n\n${'跑步记录和轨迹保存在本机。你可以查看里程和配速、设置语音提醒或备份记录。使用 AI 教练时，经你确认的汇总信息会发送给所选模型服务。'.tr}',
           style: TextStyle(fontSize: 13, color: c.textSecondary, height: 1.6),
         ),
         actions: [
@@ -388,11 +406,15 @@ class _ProfilePageState extends State<ProfilePage> {
               const SizedBox(height: 16),
               Row(
                 children: [
-                  _stat(c, '累计里程'.tr, totalKm.toStringAsFixed(1)),
+                  _stat(
+                    c,
+                    '累计里程'.tr,
+                    totals == null ? '—' : totalKm.toStringAsFixed(1),
+                  ),
                   const SizedBox(width: 10),
                   _stat(c, '总时长'.tr, totals == null ? '—' : _hours(totals.$2)),
                   const SizedBox(width: 10),
-                  _stat(c, '累计次数'.tr, (totals?.$3 ?? 0).toString()),
+                  _stat(c, '累计次数'.tr, totals?.$3.toString() ?? '—'),
                 ],
               ),
               const SizedBox(height: 12),
@@ -419,70 +441,79 @@ class _ProfilePageState extends State<ProfilePage> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Row(
-          children: [
-            Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                // 编辑风：墨色圆 + 荧光绿人像；其余主题：浅底 + 描边。
-                color: editorial ? c.inverseSurface : c.surface2,
-                shape: BoxShape.circle,
-                border: editorial
-                    ? null
-                    : Border.all(color: c.accent, width: 2),
+        Expanded(
+          child: Row(
+            children: [
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  // 编辑风：墨色圆 + 荧光绿人像；其余主题：浅底 + 描边。
+                  color: editorial ? c.inverseSurface : c.surface2,
+                  shape: BoxShape.circle,
+                  border: editorial
+                      ? null
+                      : Border.all(color: c.accent, width: 2),
+                ),
+                child: Icon(
+                  Icons.person_outline,
+                  size: 28,
+                  color: editorial ? c.onInverseAccent : c.textSecondary,
+                ),
               ),
-              child: Icon(
-                Icons.person_outline,
-                size: 28,
-                color: editorial ? c.onInverseAccent : c.textSecondary,
-              ),
-            ),
-            const SizedBox(width: 14),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      '跑者'.tr,
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: c.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: c.accentSoft,
-                        borderRadius: BorderRadius.circular(AppRadius.sm),
-                      ),
-                      child: Text(
-                        'LV${_level()}',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                          color: c.accent,
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          '跑者'.tr,
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: c.textPrimary,
+                          ),
                         ),
-                      ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: c.accentSoft,
+                            borderRadius: BorderRadius.circular(AppRadius.sm),
+                          ),
+                          child: Text(
+                            'LV${_level()}',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: c.actionForeground,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${'累计跑步'.tr} ${_days()} ${'天'.tr}',
+                      style: TextStyle(fontSize: 11, color: c.textSecondary),
                     ),
                   ],
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  '${'累计跑步'.tr} ${_days()} ${'天'.tr}',
-                  style: TextStyle(fontSize: 11, color: c.textSecondary),
-                ),
-              ],
-            ),
-          ],
+              ),
+            ],
+          ),
         ),
-        CircleBtn(Icons.settings_outlined, onTap: _pickTheme),
+        CircleBtn(
+          Icons.palette_outlined,
+          onTap: _pickTheme,
+          tooltip: '外观主题'.tr,
+        ),
       ],
     );
   }
@@ -737,7 +768,10 @@ class _ProfilePageState extends State<ProfilePage> {
             Icons.volume_up_outlined,
             '语音播报'.tr,
             Prefs.instance.voiceEnabled ? '开'.tr : '关'.tr,
-            onTap: () => showVoiceSettingsDialog(context),
+            onTap: () async {
+              await showVoiceSettingsDialog(context);
+              if (mounted) setState(() {});
+            },
           ),
           Divider(height: 1, color: c.divider),
           _row(
@@ -745,7 +779,10 @@ class _ProfilePageState extends State<ProfilePage> {
             Icons.speed_outlined,
             '配速提醒'.tr,
             paceTarget > 0 ? formatPaceInput(paceTarget) : '关'.tr,
-            onTap: () => showPaceTargetDialog(context),
+            onTap: () async {
+              await showPaceTargetDialog(context);
+              if (mounted) setState(() {});
+            },
           ),
         ],
       ),
@@ -771,8 +808,8 @@ class _ProfilePageState extends State<ProfilePage> {
           _row(
             c,
             Icons.monitor_weight_outlined,
-            '体重记录',
-            '本机记录 / 变化趋势',
+            '体重记录'.tr,
+            '本机记录 / 变化趋势'.tr,
             onTap: () => Navigator.of(context).push<void>(
               MaterialPageRoute(builder: (_) => const BodyWeightPage()),
             ),
@@ -781,8 +818,8 @@ class _ProfilePageState extends State<ProfilePage> {
           _row(
             c,
             Icons.smart_toy_outlined,
-            'AI 服务设置',
-            'API Key / 模型',
+            'AI 服务设置'.tr,
+            'API Key / 模型'.tr,
             onTap: () => Navigator.of(context).push<void>(
               MaterialPageRoute(builder: (_) => const AiCoachSettingsPage()),
             ),
@@ -800,7 +837,7 @@ class _ProfilePageState extends State<ProfilePage> {
             builder: (context, icons, _) => SwitchListTile.adaptive(
               contentPadding: EdgeInsets.zero,
               title: Text(
-                '桌面图标跟随主题',
+                '桌面图标跟随主题'.tr,
                 style: TextStyle(fontSize: 14, color: c.textPrimary),
               ),
               subtitle: Text(
@@ -869,22 +906,42 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Widget _dataSettings(AppPalette c) {
     return AppCard(
+      key: _dataActionsKey,
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
         children: [
-          _row(c, Icons.download_outlined, '数据导出'.tr, 'CSV', onTap: _exportCsv),
+          if (_dataBusy) const LinearProgressIndicator(),
+          _row(
+            c,
+            Icons.download_outlined,
+            '数据导出'.tr,
+            'CSV',
+            onTap: _dataBusy ? null : () => _runDataAction(_exportCsv),
+          ),
           Divider(height: 1, color: c.divider),
           _row(
             c,
             Icons.upload_file_outlined,
             '从 GPX 导入'.tr,
             'GPX',
-            onTap: _importGpx,
+            onTap: _dataBusy ? null : () => _runDataAction(_importGpx),
           ),
           Divider(height: 1, color: c.divider),
-          _row(c, Icons.ios_share, '备份数据'.tr, 'JSON', onTap: _backup),
+          _row(
+            c,
+            Icons.ios_share,
+            '备份数据'.tr,
+            'JSON',
+            onTap: _dataBusy ? null : () => _runDataAction(_backup),
+          ),
           Divider(height: 1, color: c.divider),
-          _row(c, Icons.restore_outlined, '从文件恢复'.tr, '', onTap: _restore),
+          _row(
+            c,
+            Icons.restore_outlined,
+            '从文件恢复'.tr,
+            '',
+            onTap: _dataBusy ? null : () => _runDataAction(_restore),
+          ),
         ],
       ),
     );
@@ -919,7 +976,17 @@ class _ProfilePageState extends State<ProfilePage> {
                 style: TextStyle(fontSize: 13, color: c.textPrimary),
               ),
             ),
-            Text(value, style: TextStyle(fontSize: 12, color: c.textMuted)),
+            if (value.isNotEmpty)
+              Flexible(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    value,
+                    textAlign: TextAlign.end,
+                    style: TextStyle(fontSize: 12, color: c.textMuted),
+                  ),
+                ),
+              ),
             const SizedBox(width: 4),
             Icon(Icons.chevron_right_rounded, size: 16, color: c.textMuted),
           ],

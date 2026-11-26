@@ -22,7 +22,7 @@ class StatsPage extends StatefulWidget {
 
 class _StatsPageState extends State<StatsPage> {
   int _segment = 1; // 0=周 1=月 2=年
-  (double, int, int, double, double?)? _range;
+  List<(double, int, int, double, double?)> _ranges = const [];
   Map<DateTime, double> _days = const {};
   List<double> _trend = const [];
   int _streakDays = 0;
@@ -59,49 +59,26 @@ class _StatsPageState extends State<StatsPage> {
       final now = DateTime.now();
       final today = Calendar.day(now);
       final monday = Calendar.monday(today);
-      final (start, end) = switch (_segment) {
-        0 => (monday, Calendar.addDays(monday, 7)),
-        1 => (DateTime(now.year, now.month), DateTime(now.year, now.month + 1)),
-        _ => (DateTime(now.year, 1), DateTime(now.year + 1, 1)),
-      };
-      // 热力图（28 天，周日结尾）与 8 周趋势共用一次区间查询。
-      final sunday = Calendar.addDays(today, 7 - today.weekday);
-      final heatmapStart = Calendar.addDays(sunday, -27);
-      final trendStart = Calendar.addDays(monday, -49);
-      final combinedStart = trendStart.isBefore(heatmapStart)
-          ? trendStart
-          : heatmapStart;
-      final combinedEnd = Calendar.addDays(monday, 7);
-      final monthIndex = now.month - 1;
-      final results = await Future.wait([
-        db.rangeStats(start, end),
-        db.kmByDay(combinedStart, combinedEnd),
-        db.kmByDay(Calendar.addDays(today, -400), combinedEnd),
-        monthIndex > 0
-            ? db.monthlyKm(now.year)
-            : db
-                  .monthlyKm(now.year)
-                  .then(
-                    (cur) => db
-                        .monthlyKm(now.year - 1)
-                        .then((prev) => [...cur, prev.last]),
-                  ),
+      final monthStart = DateTime(now.year, now.month);
+      final (ranges, days, previousMonth, prs) = await (
+        Future.wait([
+          db.rangeStats(monday, Calendar.addDays(monday, 7)),
+          db.rangeStats(monthStart, DateTime(now.year, now.month + 1)),
+          db.rangeStats(DateTime(now.year), DateTime(now.year + 1)),
+        ]),
+        db.kmByDay(Calendar.addDays(today, -400), Calendar.addDays(today, 1)),
+        db.rangeStats(DateTime(now.year, now.month - 1), monthStart),
         RunPrService.instance.compute(),
-      ]);
+      ).wait;
       if (!mounted || version != _loadVersion) return;
-      final days = results[1] as Map<DateTime, double>;
-      final longDays = results[2] as Map<DateTime, double>;
-      final prevKm = monthIndex > 0
-          ? (results[3] as List<double>)[monthIndex - 1]
-          : (results[3] as List<double>)[12 - 1];
       setState(() {
-        _range = results[0] as (double, int, int, double, double?);
+        _ranges = ranges;
         _days = days;
         _trend = _weeklyBuckets(days, monday);
-        _streakDays = _streakFrom(longDays, today);
-        _monthKm = (results[3] as List<double>)[monthIndex];
-        _prevMonthKm = prevKm;
-        _prs = results[4] as RunPrs;
+        _streakDays = _streakFrom(days, today);
+        _monthKm = ranges[1].$1;
+        _prevMonthKm = previousMonth.$1;
+        _prs = prs;
         _loading = false;
       });
     } catch (_) {
@@ -146,7 +123,7 @@ class _StatsPageState extends State<StatsPage> {
     context.watch<LocaleController>();
     if (_loadError) return LoadErrorPage(onRetry: _load);
     final c = context.colors;
-    final range = _range;
+    final range = _ranges.isEmpty ? null : _ranges[_segment];
     final km = range?.$1 ?? 0;
     final secs = range?.$2 ?? 0;
     final avgPace = km > 0.05 ? secs / km : 0.0;
@@ -163,7 +140,7 @@ class _StatsPageState extends State<StatsPage> {
         child: SafeArea(
           top: false,
           bottom: false,
-          child: _loading
+          child: _loading && range == null
               ? Center(
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
@@ -186,8 +163,10 @@ class _StatsPageState extends State<StatsPage> {
                           Text('STATS', style: kickerStyle(c)),
                           const SizedBox(height: 2),
                         ],
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
                           children: [
                             Text(
                               '数据统计'.tr,
@@ -209,7 +188,15 @@ class _StatsPageState extends State<StatsPage> {
                       ],
                     ),
                     const SizedBox(height: 12),
-                    _hero(c, title, km, secs, avgPace, count),
+                    AnimatedSwitcher(
+                      duration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : const Duration(milliseconds: 180),
+                      child: KeyedSubtree(
+                        key: ValueKey(_segment),
+                        child: _hero(c, title, km, secs, avgPace, count),
+                      ),
+                    ),
                     const SizedBox(height: 12),
                     _calendarCard(c),
                     const SizedBox(height: 12),
@@ -237,31 +224,41 @@ class _StatsPageState extends State<StatsPage> {
         border: editorial ? Border.all(color: c.stroke) : null,
       ),
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
           for (final (i, t) in ['周', '月', '年'].indexed)
-            GestureDetector(
-              onTap: () => setState(() => _segment = i),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 13,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: _segment == i
-                      ? (editorial ? c.inverseSurface : c.accent)
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                ),
-                child: Text(
-                  t.tr,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: _segment == i
-                        ? FontWeight.bold
-                        : FontWeight.w500,
+            Semantics(
+              button: true,
+              selected: _segment == i,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+                onTap: () => setState(() => _segment = i),
+                child: AnimatedContainer(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 160),
+                  alignment: Alignment.center,
+                  constraints: const BoxConstraints(
+                    minWidth: 48,
+                    minHeight: 48,
+                  ),
+                  decoration: BoxDecoration(
                     color: _segment == i
-                        ? (editorial ? c.onInverse : c.onAccent)
-                        : c.textMuted,
+                        ? (editorial ? c.inverseSurface : c.accent)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                  ),
+                  child: Text(
+                    t.tr,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: _segment == i
+                          ? FontWeight.bold
+                          : FontWeight.w500,
+                      color: _segment == i
+                          ? (editorial ? c.onInverse : c.onAccent)
+                          : c.textMuted,
+                    ),
                   ),
                 ),
               ),
@@ -303,31 +300,31 @@ class _StatsPageState extends State<StatsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                '$title${'汇总'.tr}',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: editorial ? c.onInverse : c.onAccent2,
-                ),
-              ),
-            ],
+          Text(
+            '$title${'汇总'.tr}',
+            style: TextStyle(
+              fontSize: 12,
+              color: editorial ? c.onInverse : c.onAccent2,
+            ),
           ),
           const SizedBox(height: 6),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(
-                km.toStringAsFixed(1),
-                style: TextStyle(
-                  fontFamily: editorial ? 'Playfair Display' : null,
-                  fontSize: 48,
-                  fontWeight: FontWeight.bold,
-                  color: editorial ? c.onInverseAccent : c.onAccent,
-                  height: 1,
-                  letterSpacing: editorial ? 0 : -1,
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    km.toStringAsFixed(1),
+                    style: TextStyle(
+                      fontFamily: editorial ? 'Playfair Display' : null,
+                      fontSize: 48,
+                      fontWeight: FontWeight.bold,
+                      color: editorial ? c.onInverseAccent : c.onAccent,
+                      height: 1,
+                      letterSpacing: editorial ? 0 : -1,
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
@@ -405,11 +402,10 @@ class _StatsPageState extends State<StatsPage> {
     final start = Calendar.addDays(sunday, -27);
 
     var activeDays = 0;
-    for (var i = 0; i < 28; i++) {
-      if ((_days[Calendar.addDays(start, i)] ?? 0) > 0) activeDays++;
-    }
     var maxKm = 0.0;
-    for (final v in _days.values) {
+    for (var i = 0; i < 28; i++) {
+      final v = _days[Calendar.addDays(start, i)] ?? 0;
+      if (v > 0) activeDays++;
       if (v > maxKm) maxKm = v;
     }
 
@@ -417,8 +413,11 @@ class _StatsPageState extends State<StatsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
             children: [
               Text(
                 '运动日历'.tr,
@@ -428,7 +427,9 @@ class _StatsPageState extends State<StatsPage> {
                   color: c.textPrimary,
                 ),
               ),
-              Row(
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
                 children: [
                   if (_streakDays > 1) ...[
                     Container(
@@ -451,7 +452,6 @@ class _StatsPageState extends State<StatsPage> {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
                   ],
                   Text(
                     '$activeDays/28 ${'天'.tr}',
@@ -616,11 +616,11 @@ class _StatsPageState extends State<StatsPage> {
           const SizedBox(height: 14),
           Row(
             children: [
-              _prItem(c, '最快 1 公里'.tr, prs?.best1kmSec, isPace: true),
+              _prItem(c, '最快 1 公里'.tr, prs?.best1kmSec),
               const SizedBox(width: 10),
-              _prItem(c, '最快 5 公里'.tr, prs?.best5kmSec, isPace: true),
+              _prItem(c, '最快 5 公里'.tr, prs?.best5kmSec),
               const SizedBox(width: 10),
-              _prItem(c, '最快 10 公里'.tr, prs?.best10kmSec, isPace: true),
+              _prItem(c, '最快 10 公里'.tr, prs?.best10kmSec),
             ],
           ),
           const SizedBox(height: 10),
@@ -661,12 +661,7 @@ class _StatsPageState extends State<StatsPage> {
     );
   }
 
-  Widget _prItem(
-    AppPalette c,
-    String label,
-    double? paceSec, {
-    required bool isPace,
-  }) {
+  Widget _prItem(AppPalette c, String label, double? elapsedSeconds) {
     return Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
@@ -677,15 +672,12 @@ class _StatsPageState extends State<StatsPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              label,
-              style: TextStyle(fontSize: 10, color: c.textSecondary),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+            Text(label, style: TextStyle(fontSize: 10, color: c.textSecondary)),
             const SizedBox(height: 4),
             Text(
-              paceSec == null ? '--' : formatPace(paceSec),
+              elapsedSeconds == null
+                  ? '--'
+                  : formatDuration(Duration(seconds: elapsedSeconds.round())),
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
@@ -705,25 +697,20 @@ class _StatsPageState extends State<StatsPage> {
         color: c.surface2,
         borderRadius: BorderRadius.circular(AppRadius.md),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 14, color: c.accent),
-          const SizedBox(width: 6),
-          Flexible(
+          IconLabel(icon, label, size: 12),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
             child: Text(
-              label,
-              style: TextStyle(fontSize: 10, color: c.textSecondary),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          const SizedBox(width: 6),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.bold,
-              color: c.textPrimary,
+              value,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.bold,
+                color: c.textPrimary,
+              ),
             ),
           ),
         ],
@@ -753,10 +740,12 @@ class _StatsPageState extends State<StatsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
             children: [
               IconLabel(Icons.compare_arrows_rounded, '本月对比'.tr, size: 12),
-              const Spacer(),
               Text(
                 deltaText,
                 style: TextStyle(
@@ -772,8 +761,6 @@ class _StatsPageState extends State<StatsPage> {
             '${'本月'.tr} ${(_monthKm ?? 0).toStringAsFixed(1)} km · '
             '${'上月'.tr} ${(_prevMonthKm ?? 0).toStringAsFixed(1)} km',
             style: TextStyle(fontSize: 12, color: c.textSecondary),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),

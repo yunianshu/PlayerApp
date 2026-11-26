@@ -55,6 +55,7 @@ class RingMetric extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
           width: 36,
@@ -73,7 +74,9 @@ class RingMetric extends StatelessWidget {
                   begin: 0,
                   end: progress.isFinite ? progress.clamp(0, 1) : 0,
                 ),
-                duration: const Duration(milliseconds: 600),
+                duration: MediaQuery.of(context).disableAnimations
+                    ? Duration.zero
+                    : const Duration(milliseconds: 600),
                 curve: Curves.easeOutCubic,
                 builder: (_, v, child) => CircularProgressIndicator(
                   value: v,
@@ -179,9 +182,11 @@ class IconLabel extends StatelessWidget {
       children: [
         Icon(icon, size: size, color: color ?? c.textMuted),
         const SizedBox(width: 4),
-        Text(
-          label,
-          style: TextStyle(fontSize: size - 1.5, color: c.textSecondary),
+        Flexible(
+          child: Text(
+            label,
+            style: TextStyle(fontSize: size - 1.5, color: c.textSecondary),
+          ),
         ),
       ],
     );
@@ -278,7 +283,9 @@ class GradientProgress extends StatelessWidget {
                 begin: 0,
                 end: value.isFinite ? value.clamp(0, 1) : 0,
               ),
-              duration: const Duration(milliseconds: 600),
+              duration: MediaQuery.of(context).disableAnimations
+                  ? Duration.zero
+                  : const Duration(milliseconds: 600),
               curve: Curves.easeOutCubic,
               builder: (_, v, child) => FractionallySizedBox(
                 widthFactor: v,
@@ -438,31 +445,44 @@ class CircleBtn extends StatelessWidget {
   final IconData icon;
   final VoidCallback? onTap;
   final double size;
+  final String? tooltip;
 
-  const CircleBtn(this.icon, {super.key, this.onTap, this.size = 38});
+  const CircleBtn(
+    this.icon, {
+    super.key,
+    this.onTap,
+    this.size = 38,
+    this.tooltip,
+  });
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final editorial = c.isEditorial;
-    return InkWell(
+    final button = InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(size / 2),
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          color: editorial ? Colors.transparent : c.surface,
-          shape: BoxShape.circle,
-          border: editorial ? Border.all(color: c.stroke) : null,
-        ),
-        child: Icon(
-          icon,
-          size: size * 0.5,
-          color: onTap == null ? c.textMuted : c.textPrimary,
+      child: SizedBox.square(
+        dimension: math.max(48, size),
+        child: Center(
+          child: Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              color: editorial ? Colors.transparent : c.surface,
+              shape: BoxShape.circle,
+              border: editorial ? Border.all(color: c.stroke) : null,
+            ),
+            child: Icon(
+              icon,
+              size: size * 0.5,
+              color: onTap == null ? c.textMuted : c.textPrimary,
+            ),
+          ),
         ),
       ),
     );
+    return tooltip == null ? button : Tooltip(message: tooltip!, child: button);
   }
 }
 
@@ -484,7 +504,18 @@ class _PulsingIconState extends State<PulsingIcon>
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 900),
-  )..repeat(reverse: true);
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.of(context).disableAnimations) {
+      _controller.stop();
+      _controller.value = 1;
+    } else if (!_controller.isAnimating) {
+      _controller.repeat(reverse: true);
+    }
+  }
 
   @override
   void dispose() {
@@ -531,7 +562,16 @@ class _ConfettiBurstState extends State<ConfettiBurst>
     super.initState();
     final random = math.Random(7);
     _pieces = List.generate(64, (_) => _ConfettiPiece(random));
-    _controller.forward();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.of(context).disableAnimations) {
+      _controller.value = 1;
+    } else if (_controller.isDismissed) {
+      _controller.forward();
+    }
   }
 
   @override

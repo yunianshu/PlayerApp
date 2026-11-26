@@ -20,6 +20,8 @@ import '../services/run_storage.dart';
 import '../widgets/badges_card.dart';
 import '../widgets/load_error_page.dart';
 import '../widgets/common.dart';
+import '../widgets/pacing_goal_card.dart';
+import 'body_weight_page.dart';
 import 'detail_page.dart';
 import 'marathon_training_page.dart';
 import 'manual_entry_page.dart';
@@ -35,7 +37,7 @@ class HomePage extends StatefulWidget {
 }
 
 class HomePageState extends State<HomePage> {
-  (double, int, int)? _week;
+  (double, int, int, int)? _week;
   List<double>? _weekKm;
   List<RunRecord>? _recent;
   double _weeklyGoal = 20;
@@ -44,12 +46,29 @@ class HomePageState extends State<HomePage> {
   bool _loadError = false;
   int _loadVersion = 0;
   bool _unlockCheckBusy = false;
+  bool _unlockCheckPending = false;
+  bool _activeTab = false;
+  ModalRoute<dynamic>? _homeRoute;
+
+  bool get _canShowBadge => _activeTab && (_homeRoute?.isCurrent ?? false);
 
   @override
   void initState() {
     super.initState();
     load();
     AppData.instance.addListener(_onDataChanged);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // HomeShell mutes its retained, offscreen tabs. ModalRoute.of also
+    // notifies this page when the covering run, summary or dialog is popped.
+    // TickerMode.valuesOf is unavailable on Flutter 3.22 (HarmonyOS).
+    // ignore: deprecated_member_use
+    _activeTab = TickerMode.of(context);
+    _homeRoute = ModalRoute.of(context);
+    unawaited(_checkBadgeUnlocks());
   }
 
   @override
@@ -74,33 +93,36 @@ class HomePageState extends State<HomePage> {
       // 并行查询，缩短首屏数据等待。
       final results = await Future.wait([
         Prefs.instance.load(),
-        db.weekStats(),
+        db.weekSummary(),
         db.weeklyKm(),
         db.listRuns(limit: 3),
         RunDraft.load(),
-        db.listRuns(),
       ]);
       final draft = results[4] as RunDraft?;
       if (!mounted || version != _loadVersion) return;
       setState(() {
-        _week = results[1] as (double, int, int);
+        _week = results[1] as (double, int, int, int);
         _weekKm = results[2] as List<double>;
         _recent = results[3] as List<RunRecord>;
         _weeklyGoal = Prefs.instance.weeklyGoalKm;
         _draft = draft != null && draft.recoverable ? draft : null;
       });
       // 全部记录用于徽章解锁检测（不阻塞首屏渲染）。
-      unawaited(_checkBadgeUnlocks(results[5] as List<RunRecord>));
+      _unlockCheckPending = true;
+      unawaited(_checkBadgeUnlocks());
     } catch (_) {
       if (mounted && version == _loadVersion) setState(() => _loadError = true);
     }
   }
 
   /// 徽章解锁检测：新解锁的徽章弹一次庆祝弹窗并持久化。
-  Future<void> _checkBadgeUnlocks(List<RunRecord> all) async {
-    if (_unlockCheckBusy) return;
+  Future<void> _checkBadgeUnlocks() async {
+    if (!_unlockCheckPending || _unlockCheckBusy || !_canShowBadge) return;
+    _unlockCheckPending = false;
     _unlockCheckBusy = true;
     try {
+      final all = await RunDatabase.instance.listRuns();
+      if (!mounted) return;
       final badges = badgeContext(all);
       final current = unlockedBadges(badges);
       if (current.isEmpty) return;
@@ -115,13 +137,24 @@ class HomePageState extends State<HomePage> {
               (a, b) => badgeDefs.indexOf(a).compareTo(badgeDefs.indexOf(b)),
             );
       if (fresh.isEmpty) return;
-      await storeUnlocked(current);
       if (!mounted) return;
-      await showBadgeUnlockDialog(context, fresh);
+      // Let any navigation or tab switch scheduled during the queries finish.
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+      if (!_canShowBadge) {
+        _unlockCheckPending = true;
+        return;
+      }
+      final dismissal = showBadgeUnlockDialog(context, fresh);
+      await storeUnlocked({...stored, ...current});
+      await dismissal;
     } on Object {
       // 解锁检测失败不影响首页功能。
     } finally {
       _unlockCheckBusy = false;
+      if (mounted && _unlockCheckPending && _canShowBadge) {
+        unawaited(_checkBadgeUnlocks());
+      }
     }
   }
 
@@ -200,12 +233,33 @@ class HomePageState extends State<HomePage> {
             ),
             children: [
               _header(c),
+              const SizedBox(height: 8),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: OutlinedButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const BodyWeightPage(openToday: true),
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: c.actionForeground,
+                    minimumSize: const Size(48, 48),
+                    side: BorderSide(color: c.stroke),
+                  ),
+                  icon: const Icon(Icons.monitor_weight_outlined),
+                  label: Text('记录体重'.tr),
+                ),
+              ),
               const SizedBox(height: 16),
               if (_draft != null) ...[
                 _draftCard(c),
                 const SizedBox(height: 16),
               ],
-              if (week != null) _heroCard(c, week.$1, week.$2, week.$3),
+              if (week != null)
+                _heroCard(c, week.$1, week.$2, week.$3, week.$4),
+              const SizedBox(height: 12),
+              const PacingGoalCard(),
               const SizedBox(height: 12),
               _trainingPlanCard(c),
               const SizedBox(height: 12),
@@ -223,37 +277,41 @@ class HomePageState extends State<HomePage> {
 
   Widget _trainingPlanCard(AppPalette c) {
     return AppCard(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: EdgeInsets.zero,
       child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.md),
         onTap: () => Navigator.of(
           context,
         ).push(MaterialPageRoute(builder: (_) => const MarathonTrainingPage())),
-        child: Row(
-          children: [
-            Icon(Icons.calendar_month_outlined, color: c.actionForeground),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '马拉松训练计划 · 我的赛事',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: c.textPrimary,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
+            children: [
+              Icon(Icons.calendar_month_outlined, color: c.actionForeground),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '马拉松训练计划 · 我的赛事'.tr,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: c.textPrimary,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '查看每日训练、配速和完成情况',
-                    style: TextStyle(fontSize: 11, color: c.textSecondary),
-                  ),
-                ],
+                    const SizedBox(height: 4),
+                    Text(
+                      '查看每日训练、配速和完成情况'.tr,
+                      style: TextStyle(fontSize: 12, color: c.textSecondary),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            Icon(Icons.chevron_right_rounded, color: c.textMuted),
-          ],
+              Icon(Icons.chevron_right_rounded, color: c.textMuted),
+            ],
+          ),
         ),
       ),
     );
@@ -262,38 +320,41 @@ class HomePageState extends State<HomePage> {
   /// 手动补录入口（跑步机、忘带手机等无轨迹场景）。
   Widget _manualEntryCard(AppPalette c) {
     return AppCard(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: EdgeInsets.zero,
       child: InkWell(
         onTap: _openManualEntry,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        child: Row(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: c.accentSoft,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.edit_note_rounded,
-                size: 18,
-                color: c.actionForeground,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                '手动补录'.tr,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: c.textPrimary,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: c.accentSoft,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.edit_note_rounded,
+                  size: 18,
+                  color: c.actionForeground,
                 ),
               ),
-            ),
-            Icon(Icons.chevron_right_rounded, size: 18, color: c.textMuted),
-          ],
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  '手动补录'.tr,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: c.textPrimary,
+                  ),
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, size: 18, color: c.textMuted),
+            ],
+          ),
         ),
       ),
     );
@@ -339,24 +400,27 @@ class HomePageState extends State<HomePage> {
           ),
         ),
         const SizedBox(width: 8),
-        GestureDetector(
-          onTap: widget.onAvatarTap,
-          child: Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: editorial ? Colors.transparent : c.surface2,
-              shape: BoxShape.circle,
-              border: Border.all(color: c.stroke),
-            ),
-            child: Icon(Icons.person_outline, size: 20, color: c.textSecondary),
+        IconButton(
+          tooltip: '我的'.tr,
+          onPressed: widget.onAvatarTap,
+          style: IconButton.styleFrom(
+            minimumSize: const Size(48, 48),
+            backgroundColor: editorial ? Colors.transparent : c.surface2,
+            side: BorderSide(color: c.stroke),
           ),
+          icon: Icon(Icons.person_outline, size: 20, color: c.textSecondary),
         ),
       ],
     );
   }
 
-  Widget _heroCard(AppPalette c, double km, int seconds, int count) {
+  Widget _heroCard(
+    AppPalette c,
+    double km,
+    int seconds,
+    int count,
+    int calories,
+  ) {
     final editorial = c.isEditorial;
     final isDark = c.isDark;
     final Decoration heroDecoration;
@@ -393,7 +457,7 @@ class HomePageState extends State<HomePage> {
             runSpacing: 8,
             children: [
               if (editorial)
-                Text('WEEK · ${'本周里程'.tr}', style: kickerStyle(c, size: 11))
+                Text('本周里程'.tr, style: kickerStyle(c, size: 12))
               else if (isDark)
                 Text(
                   '本周里程'.tr,
@@ -529,13 +593,15 @@ class HomePageState extends State<HomePage> {
                   c,
                   Icons.local_fire_department_outlined,
                   '消耗'.tr,
-                  '${(km * 65 * 1.036).round()} kcal',
+                  '$calories kcal',
                 ),
               ],
             )
           else if (!editorial)
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 10,
+              runSpacing: 8,
               children: [
                 RingMetric(
                   progress: _safeRatio(km, _weeklyGoal),
@@ -553,8 +619,8 @@ class HomePageState extends State<HomePage> {
                 ),
                 RingMetric(
                   // 卡路里目标跟随周目标（每公里约 67 kcal），不再固定 1200。
-                  progress: _safeRatio(km * 65 * 1.036, _weeklyGoal * 67),
-                  value: '${(km * 65 * 1.036).round()}',
+                  progress: _safeRatio(calories.toDouble(), _weeklyGoal * 67),
+                  value: '$calories',
                   label: '千卡'.tr,
                   ringColor: c.ringB,
                   trackColor: scaleAlpha(Colors.white, 0.14),
@@ -577,7 +643,7 @@ class HomePageState extends State<HomePage> {
                   c,
                   Icons.local_fire_department_outlined,
                   '消耗'.tr,
-                  '${(km * 65 * 1.036).round()} kcal',
+                  '$calories kcal',
                 ),
               ],
             ),
@@ -690,7 +756,12 @@ class HomePageState extends State<HomePage> {
               children: [
                 Icon(icon, size: 12, color: c.textMuted),
                 const SizedBox(width: 5),
-                Text(label, style: TextStyle(fontSize: 10, color: c.textMuted)),
+                Flexible(
+                  child: Text(
+                    label,
+                    style: TextStyle(fontSize: 10, color: c.textMuted),
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 4),
@@ -732,11 +803,13 @@ class HomePageState extends State<HomePage> {
                   color: c.isEditorial ? c.textSecondary : c.onAccent2,
                 ),
                 const SizedBox(width: 4),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    color: c.isEditorial ? c.textSecondary : c.onAccent2,
+                Flexible(
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      color: c.isEditorial ? c.textSecondary : c.onAccent2,
+                    ),
                   ),
                 ),
               ],
@@ -766,8 +839,10 @@ class HomePageState extends State<HomePage> {
     return AppCard(
       child: Column(
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
             children: [
               Text(
                 '本周活动'.tr,
@@ -778,6 +853,7 @@ class HomePageState extends State<HomePage> {
                 ),
               ),
               Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Container(
                     width: 6,
@@ -811,7 +887,9 @@ class HomePageState extends State<HomePage> {
                             ? 5.0
                             : (v / maxKm * 76).clamp(10, 76).toDouble(),
                       ),
-                      duration: const Duration(milliseconds: 450),
+                      duration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : const Duration(milliseconds: 450),
                       curve: Curves.easeOutCubic,
                       builder: (_, h, child) => Container(
                         width: 18,
@@ -850,8 +928,10 @@ class HomePageState extends State<HomePage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
           children: [
             Text(
               '最近跑步'.tr,
@@ -861,25 +941,22 @@ class HomePageState extends State<HomePage> {
                 color: c.textPrimary,
               ),
             ),
-            InkWell(
-              onTap: widget.onSeeAllTap,
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      '全部'.tr,
-                      style: TextStyle(fontSize: 12, color: c.textSecondary),
-                    ),
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      size: 15,
-                      color: c.textMuted,
-                    ),
-                  ],
-                ),
+            TextButton(
+              onPressed: widget.onSeeAllTap,
+              style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '全部'.tr,
+                    style: TextStyle(fontSize: 12, color: c.textSecondary),
+                  ),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    size: 15,
+                    color: c.textMuted,
+                  ),
+                ],
               ),
             ),
           ],
@@ -1021,7 +1098,9 @@ String formatRunTime(DateTime t) {
   if (diff == 0) return '${'今天'.tr} $hh';
   if (diff == 1) return '${'昨天'.tr} $hh';
   if (LocaleController.instance.isEnglish) {
-    return '${enMonthAbbr[t.month - 1]} ${t.day}, $hh';
+    final year = t.year == now.year ? '' : ', ${t.year}';
+    return '${enMonthAbbr[t.month - 1]} ${t.day}$year, $hh';
   }
-  return '${t.month}月${t.day}日 $hh';
+  final year = t.year == now.year ? '' : '${t.year}年';
+  return '$year${t.month}月${t.day}日 $hh';
 }

@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:math' show pi;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show HapticFeedback, rootBundle;
+import 'package:flutter/services.dart'
+    show AssetManifest, HapticFeedback, rootBundle;
 
 import '../core/i18n.dart';
 import '../core/prefs.dart';
@@ -12,6 +14,7 @@ import '../services/run_feedback_diagnostics.dart';
 import '../widgets/common.dart';
 import '../widgets/exercise_video.dart';
 import '../widgets/muscle_diagram.dart';
+import '../widgets/rhythm_tick.dart';
 
 /// 协助课程播放页：按步骤自动推进的引导训练（跑前热身 / 跑后拉伸）。
 /// 每步开始口播动作名称（尊重语音开关），完成页返回 true；
@@ -45,8 +48,15 @@ class _CoursePageState extends State<CoursePage> with WidgetsBindingObserver {
   Timer? _ticker;
   bool _spokenCurrentStep = false;
   bool _confirmingQuit = false;
+  bool _left = false;
   int _mediaRequest = 0;
   int _lifecycleEpoch = 0;
+  late final Future<Set<String>> _assets = AssetManifest.loadFromAssetBundle(
+    rootBundle,
+  ).then((manifest) => manifest.listAssets().toSet());
+
+  /// 每秒节拍音（assets/audio/rhythm_tick.wav），失败时静默降级。
+  final RhythmTick _rhythmTick = RhythmTick();
 
   /// 当前步骤是否有演示媒体：视频/图片用全屏演示 + 下方信息条，
   /// 无媒体时用动作图标占位。
@@ -56,6 +66,7 @@ class _CoursePageState extends State<CoursePage> with WidgetsBindingObserver {
   AssistCourse get _course => widget.course;
 
   CourseStep get _step => _course.steps[_index];
+  bool get _showStretchPoster => identical(_course, stretchCourse);
 
   int get _elapsedSeconds =>
       _course.steps.take(_index).fold(0, (sum, s) => sum + s.seconds) +
@@ -83,11 +94,19 @@ class _CoursePageState extends State<CoursePage> with WidgetsBindingObserver {
 
   @override
   void dispose() {
-    _ticker?.cancel();
+    _leave();
     _mediaRequest++;
+    unawaited(_rhythmTick.dispose());
     WidgetsBinding.instance.removeObserver(this);
-    if (Prefs.instance.voiceEnabled) unawaited(TtsService.stop());
     super.dispose();
+  }
+
+  void _leave() {
+    if (_left) return;
+    _left = true;
+    _ticker?.cancel();
+    _rhythmTick.silence();
+    if (Prefs.instance.voiceEnabled) unawaited(TtsService.stop());
   }
 
   @override
@@ -101,26 +120,38 @@ class _CoursePageState extends State<CoursePage> with WidgetsBindingObserver {
   void _setPaused(bool paused, {bool announce = true}) {
     setState(() => _paused = paused);
     if (paused) {
+      _rhythmTick.silence();
       _spokenCurrentStep = false;
       _ticker?.cancel();
       if (Prefs.instance.voiceEnabled) unawaited(TtsService.stop());
+      if (announce) _speak('已暂停'.tr);
     } else {
       _startTicker();
-      _speakStep();
+      if (announce) _speak('继续课程'.tr);
+      _speakStep(resuming: true);
     }
-    if (announce) _speak(paused ? '已暂停'.tr : '继续课程'.tr);
   }
 
   void _startTicker() {
     _ticker?.cancel();
     if (_paused || _finished) return;
-    _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+    var lastTick = 0;
+    _ticker = Timer.periodic(const Duration(seconds: 1), (timer) {
+      final elapsed = timer.tick - lastTick;
+      lastTick = timer.tick;
+      _tick(elapsed);
+    });
   }
 
-  void _tick() {
+  void _tick(int elapsed) {
     if (_paused || _finished) return;
-    if (_remaining > 1) {
-      setState(() => _remaining--);
+    // 每秒节拍：轻点击声 + 轻微触感，与倒计时圆环同步——课程进行的
+    // 每一秒都有可感知的节奏（Keep 式全程节拍），不依赖语音开关。
+    // 节拍触感不走 RunFeedbackDiagnostics：每秒落盘会挤掉有用的诊断日志。
+    unawaited(_rhythmTick.beat());
+    unawaited(HapticFeedback.selectionClick().catchError((Object _) {}));
+    if (_remaining > elapsed) {
+      setState(() => _remaining -= elapsed);
       // 整点播报：换边 / 时间过半 / 倒计时（决策在纯函数里，便于测试）。
       final announcement = courseAnnouncement(
         remaining: _remaining,
@@ -137,31 +168,38 @@ class _CoursePageState extends State<CoursePage> with WidgetsBindingObserver {
         HapticFeedback.mediumImpact,
       ),
     );
-    if (_index + 1 < _course.steps.length) {
-      _goTo(_index + 1);
-    } else {
+    var overdue = elapsed - _remaining;
+    var next = _index + 1;
+    while (next < _course.steps.length &&
+        overdue >= _course.steps[next].seconds) {
+      overdue -= _course.steps[next++].seconds;
+    }
+    if (next == _course.steps.length) {
       _finish();
+    } else {
+      _goTo(next, elapsed: overdue, restartTimer: false);
     }
   }
 
-  void _goTo(int index) {
+  void _goTo(int index, {int elapsed = 0, bool restartTimer = true}) {
     if (_finished || index < 0 || index >= _course.steps.length) return;
     if (Prefs.instance.voiceEnabled) unawaited(TtsService.stop());
     setState(() {
       _index = index;
-      _remaining = _course.steps[index].seconds;
+      _remaining = _course.steps[index].seconds - elapsed;
       _spokenCurrentStep = false;
       _hasVideo = false;
       _hasImage = false;
     });
     _probeImage();
-    _startTicker();
+    if (restartTimer) _startTicker();
     _speakStep();
   }
 
   void _finish() {
     if (_finished) return;
     _ticker?.cancel();
+    _rhythmTick.silence();
     _mediaRequest++;
     if (Prefs.instance.voiceEnabled) unawaited(TtsService.stop());
     unawaited(
@@ -182,15 +220,11 @@ class _CoursePageState extends State<CoursePage> with WidgetsBindingObserver {
     var video = false;
     var image = false;
     try {
-      await rootBundle.load(anim.videoAsset);
-      video = true;
+      final assets = await _assets;
+      video = assets.contains(anim.videoAsset);
+      image = assets.contains(anim.assetName);
     } on Object {
-      try {
-        await rootBundle.load(anim.assetName);
-        image = true;
-      } on Object {
-        // 都没有：用动作图标占位。
-      }
+      // Without a manifest, keep the text guidance available.
     }
     if (mounted && !_finished && request == _mediaRequest) {
       setState(() {
@@ -202,12 +236,16 @@ class _CoursePageState extends State<CoursePage> with WidgetsBindingObserver {
 
   /// 每节开始口播动作名 + 动作要点；第一节带"第一个动作"引导，
   /// 之后带"下一个动作"预告（排队接续，不打断上一条）。
-  void _speakStep() {
+  void _speakStep({bool resuming = false}) {
     if (_spokenCurrentStep || !mounted || _paused) return;
     _spokenCurrentStep = true;
     if (!Prefs.instance.voiceEnabled) return;
-    final lead = (_index == 0 ? '第一个动作' : '下一个动作').tr;
-    unawaited(TtsService.speak('$lead，${_step.name.tr}，${_step.tip.tr}'));
+    final parts = [
+      if (!resuming) (_index == 0 ? '第一个动作' : '下一个动作').tr,
+      _step.name.tr,
+      _step.tip.tr,
+    ];
+    _speak(parts.join(LocaleController.instance.isEnglish ? '. ' : '，'));
   }
 
   /// 语音播报统一入口（尊重语音开关）。
@@ -260,96 +298,148 @@ class _CoursePageState extends State<CoursePage> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    if (_finished) return _buildFinished(c);
     return PopScope(
-      canPop: false,
+      canPop: _finished,
       // Supported by the HarmonyOS Flutter 3.22 fork too.
       // ignore: deprecated_member_use
       onPopInvoked: (didPop) {
-        if (!didPop) unawaited(_confirmQuit());
+        if (didPop) {
+          _leave();
+        } else {
+          unawaited(_confirmQuit());
+        }
       },
-      child: Scaffold(
-        backgroundColor: c.bg,
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          leading: IconButton(
-            icon: const Icon(Icons.close),
-            tooltip: '结束课程？'.tr,
-            onPressed: _confirmQuit,
-          ),
-          title: Text(
-            _course.title.tr,
-            style: TextStyle(fontSize: 16, color: c.textPrimary),
-          ),
-          centerTitle: true,
-        ),
-        body: SafeArea(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final compact =
-                  constraints.maxHeight < 560 ||
-                  MediaQuery.textScalerOf(context).scale(1) > 1.3;
-              final content = Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: Row(
+      child: _finished
+          ? _buildFinished(c)
+          : Scaffold(
+              backgroundColor: c.bg,
+              appBar: AppBar(
+                backgroundColor: Colors.transparent,
+                elevation: 0,
+                leading: IconButton(
+                  icon: const Icon(Icons.close),
+                  tooltip: '结束课程？'.tr,
+                  onPressed: _confirmQuit,
+                ),
+                title: Text(
+                  _course.title.tr,
+                  style: TextStyle(fontSize: 16, color: c.textPrimary),
+                ),
+                centerTitle: true,
+              ),
+              body: SafeArea(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final compact =
+                        constraints.maxHeight < 560 ||
+                        MediaQuery.textScalerOf(context).scale(1) > 1.3;
+                    final content = Column(
                       children: [
-                        Expanded(
-                          child: Text(
-                            '${_index + 1}/${_course.steps.length} · ${_step.name.tr}',
-                            key: const Key('course-step-heading'),
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: c.textSecondary,
-                            ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 24),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  '${_index + 1}/${_course.steps.length} · ${_step.name.tr}',
+                                  key: const Key('course-step-heading'),
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: c.textSecondary,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Text(
+                                LocaleController.instance.isEnglish
+                                    ? 'about ${_course.total.inMinutes} min'
+                                    : '全程约${_course.total.inMinutes}分钟',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: c.textMuted,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(width: 12),
-                        Text(
-                          LocaleController.instance.isEnglish
-                              ? 'about ${_course.total.inMinutes} min'
-                              : '全程约${_course.total.inMinutes}分钟',
-                          style: TextStyle(fontSize: 12, color: c.textMuted),
+                        const SizedBox(height: 10),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 24),
+                          child: GradientProgress(
+                            value: _elapsedSeconds / _course.total.inSeconds,
+                          ),
                         ),
+                        ..._fullscreenStage(c, compact: compact),
+                        // Expanded 媒体区占满剩余空间，信息条自然贴底。
+                        _controls(c),
+                        const SizedBox(height: 12),
+                        if (_paused)
+                          Text(
+                            '已暂停'.tr,
+                            style: TextStyle(fontSize: 12, color: c.textMuted),
+                          ),
+                        const SizedBox(height: 18),
                       ],
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: GradientProgress(
-                      value: _elapsedSeconds / _course.total.inSeconds,
-                    ),
-                  ),
-                  ..._fullscreenStage(c, compact: compact),
-                  // Expanded 媒体区占满剩余空间，信息条自然贴底。
-                  _controls(c),
-                  const SizedBox(height: 12),
-                  if (_paused)
-                    Text(
-                      '已暂停'.tr,
-                      style: TextStyle(fontSize: 12, color: c.textMuted),
-                    ),
-                  const SizedBox(height: 18),
-                ],
-              );
-              return compact ? SingleChildScrollView(child: content) : content;
-            },
-          ),
-        ),
-      ),
+                    );
+                    return compact
+                        ? SingleChildScrollView(child: content)
+                        : content;
+                  },
+                ),
+              ),
+            ),
     );
   }
 
-  /// 全屏演示布局（Keep 式）：真人视频/示意图铺满可用区域（cover 按宽填充），
-  /// 名称、要点、倒计时在媒体下方独立信息条（左对齐），不遮挡演示画面。
-  Widget _mediaStage(AppPalette c) => _hasVideo && _step.anim != null
-      ? ExerciseVideo(anim: _step.anim!, fallbackImage: _fallbackImage(c))
-      : _hasImage
-      ? _fallbackImage(c)
-      : _mediaPlaceholder(c);
+  /// 动作画面完整呈现，名称、要点和倒计时在媒体下方。
+  /// 单侧动作在左上角常驻侧别角标，视频/示意图/占位任一状态都能看到练哪一侧。
+  Widget _mediaStage(AppPalette c) => Stack(
+    fit: StackFit.expand,
+    children: [
+      _hasVideo && _step.anim != null
+          ? ExerciseVideo(
+              anim: _step.anim!,
+              paused: _paused,
+              fallbackImage: _fallbackImage(c),
+              loading: _mediaLoading(c),
+            )
+          : _hasImage || _showStretchPoster
+          ? _fallbackImage(c)
+          : _mediaPlaceholder(c),
+      if (_step.side != null)
+        Positioned(top: 10, left: 12, child: _sideBadge(c)),
+    ],
+  );
+
+  /// 跑后拉伸首帧就绪前在实拍预览上显示加载状态。
+  Widget _mediaLoading(AppPalette c) => Container(
+    key: const Key('course-media-loading'),
+    color: _showStretchPoster ? null : c.surface,
+    alignment: _showStretchPoster ? Alignment.bottomRight : Alignment.center,
+    padding: _showStretchPoster ? const EdgeInsets.all(12) : null,
+    child: SizedBox(
+      width: 28,
+      height: 28,
+      child: CircularProgressIndicator(strokeWidth: 2.5, color: c.accent),
+    ),
+  );
+
+  Widget _sideBadge(AppPalette c) => Container(
+    key: const Key('course-side'),
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+    decoration: BoxDecoration(
+      color: c.accent,
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Text(
+      (_step.side == CourseSide.left ? '左侧动作' : '右侧动作').tr,
+      style: TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.bold,
+        color: c.onAccent,
+      ),
+    ),
+  );
 
   List<Widget> _fullscreenStage(AppPalette c, {required bool compact}) => [
     if (compact)
@@ -383,39 +473,26 @@ class _CoursePageState extends State<CoursePage> with WidgetsBindingObserver {
                 ],
               ),
             ),
-            const SizedBox(width: 16),
-            Text(
-              '$_remaining',
-              key: const Key('course-remaining'),
-              semanticsLabel: LocaleController.instance.isEnglish
-                  ? '$_remaining seconds remaining'
-                  : '剩余$_remaining秒',
-              style: TextStyle(
-                fontSize: 42,
-                fontWeight: FontWeight.bold,
-                color: c.accent,
-                height: 1,
-              ),
+            const SizedBox(width: 12),
+            // Keep 式倒计时圆环：进度随秒平滑递减，与每秒节拍声/触感同步。
+            _CountdownRing(
+              remaining: _remaining,
+              seconds: _step.seconds,
+              color: c.actionForeground,
+              track: c.surface,
             ),
           ],
         ),
       ),
     ),
-    Align(
-      alignment: Alignment.centerLeft,
-      child: Padding(
-        padding: const EdgeInsets.only(left: 20),
-        child: _muscleLegend(c),
-      ),
-    ),
   ];
 
-  /// 示意图（视频缺失/失败时的回退画面），再缺失则用动作图标占位。
+  /// 跑后拉伸使用全身实拍预览，其余课程使用动作示意图。
   Widget _fallbackImage(AppPalette c) => _step.anim == null
       ? _mediaPlaceholder(c)
       : Image.asset(
           _step.anim!.assetName,
-          fit: BoxFit.cover,
+          fit: _showStretchPoster ? BoxFit.contain : BoxFit.cover,
           errorBuilder: (_, e, st) => _mediaPlaceholder(c),
         );
 
@@ -437,23 +514,16 @@ class _CoursePageState extends State<CoursePage> with WidgetsBindingObserver {
             )
           else
             Icon(_step.icon, size: 64, color: c.textMuted),
+          if (_step.primaryMuscles.isNotEmpty) _muscleLegend(c),
           const SizedBox(height: 8),
-          if (_step.side != null)
-            Text(
-              (_step.side == CourseSide.left ? '左侧动作' : '右侧动作').tr,
-              key: const Key('course-side'),
-              style: TextStyle(
-                color: c.textPrimary,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
           Text(
             '肌群参考 · 非动作演示'.tr,
             style: TextStyle(fontSize: 12, color: c.textSecondary),
           ),
           const SizedBox(height: 8),
           Text(
-            '暂无匹配演示视频，请按文字指引练习'.tr,
+            // 有演示视频的步骤走到这里只可能是加载/解码失败，不能说"没有视频"。
+            (_step.anim == null ? '暂无匹配演示视频，请按文字指引练习' : '演示视频暂不可用，请按文字指引练习').tr,
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 13, color: c.textSecondary),
           ),
@@ -473,17 +543,22 @@ class _CoursePageState extends State<CoursePage> with WidgetsBindingObserver {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        CircleBtn(
-          _index == 0 ? Icons.first_page : Icons.skip_previous,
-          size: 46,
-          onTap: _index == 0 ? null : () => _goTo(_index - 1),
+        Semantics(
+          button: true,
+          enabled: _index != 0,
+          label: '上一个动作'.tr,
+          child: CircleBtn(
+            _index == 0 ? Icons.first_page : Icons.skip_previous,
+            size: 48,
+            onTap: _index == 0 ? null : () => _goTo(_index - 1),
+          ),
         ),
         const SizedBox(width: 26),
         Container(
           decoration: BoxDecoration(shape: BoxShape.circle, color: c.accent),
           child: IconButton(
             iconSize: 34,
-            tooltip: (_paused ? '继续课程' : '已暂停').tr,
+            tooltip: (_paused ? '继续课程' : '暂停').tr,
             color: c.onAccent,
             onPressed: () {
               _setPaused(!_paused);
@@ -492,16 +567,20 @@ class _CoursePageState extends State<CoursePage> with WidgetsBindingObserver {
           ),
         ),
         const SizedBox(width: 26),
-        CircleBtn(
-          Icons.skip_next,
-          size: 46,
-          onTap: () {
-            if (_index + 1 < _course.steps.length) {
-              _goTo(_index + 1);
-            } else {
-              _finish();
-            }
-          },
+        Semantics(
+          button: true,
+          label: (_index + 1 == _course.steps.length ? '完成' : '下一个动作').tr,
+          child: CircleBtn(
+            Icons.skip_next,
+            size: 48,
+            onTap: () {
+              if (_index + 1 < _course.steps.length) {
+                _goTo(_index + 1);
+              } else {
+                _finish();
+              }
+            },
+          ),
         ),
       ],
     );
@@ -519,7 +598,7 @@ class _CoursePageState extends State<CoursePage> with WidgetsBindingObserver {
           decoration: BoxDecoration(color: c.danger, shape: BoxShape.circle),
         ),
         const SizedBox(width: 3),
-        Text('主发力'.tr, style: TextStyle(fontSize: 9, color: c.textSecondary)),
+        Text('主发力'.tr, style: TextStyle(fontSize: 12, color: c.textSecondary)),
         const SizedBox(width: 8),
         Container(
           width: 6,
@@ -527,7 +606,7 @@ class _CoursePageState extends State<CoursePage> with WidgetsBindingObserver {
           decoration: BoxDecoration(color: secColor, shape: BoxShape.circle),
         ),
         const SizedBox(width: 3),
-        Text('辅助'.tr, style: TextStyle(fontSize: 9, color: c.textSecondary)),
+        Text('辅助'.tr, style: TextStyle(fontSize: 12, color: c.textSecondary)),
       ],
     );
   }
@@ -583,4 +662,104 @@ class _CoursePageState extends State<CoursePage> with WidgetsBindingObserver {
       ),
     );
   }
+}
+
+/// 倒计时圆环：剩余秒数居中，环形进度按秒平滑递减（视觉节奏）。
+/// TweenAnimationBuilder 以旧值为起点动画到新值，换步时自动重置。
+class _CountdownRing extends StatelessWidget {
+  const _CountdownRing({
+    required this.remaining,
+    required this.seconds,
+    required this.color,
+    required this.track,
+  });
+
+  final int remaining;
+  final int seconds;
+  final Color color;
+  final Color track;
+
+  @override
+  Widget build(BuildContext context) {
+    const size = 68.0;
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          TweenAnimationBuilder<double>(
+            key: const Key('course-countdown-ring'),
+            tween: Tween(end: remaining / seconds),
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 300),
+            curve: Curves.easeOut,
+            builder: (context, value, _) => CustomPaint(
+              painter: _CountdownRingPainter(
+                progress: value.clamp(0.0, 1.0),
+                color: color,
+                track: track,
+              ),
+              size: const Size.square(size),
+            ),
+          ),
+          Text(
+            '$remaining',
+            key: const Key('course-remaining'),
+            semanticsLabel: LocaleController.instance.isEnglish
+                ? '$remaining seconds remaining'
+                : '剩余$remaining秒',
+            style: TextStyle(
+              fontSize: 30,
+              fontWeight: FontWeight.bold,
+              color: color,
+              height: 1,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CountdownRingPainter extends CustomPainter {
+  const _CountdownRingPainter({
+    required this.progress,
+    required this.color,
+    required this.track,
+  });
+
+  final double progress;
+  final Color color;
+  final Color track;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    final radius = size.shortestSide / 2 - 3;
+    final trackPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 5
+      ..color = track;
+    canvas.drawCircle(center, radius, trackPaint);
+    final arcPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 5
+      ..strokeCap = StrokeCap.round
+      ..color = color;
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      -pi / 2,
+      2 * pi * progress,
+      false,
+      arcPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_CountdownRingPainter oldDelegate) =>
+      oldDelegate.progress != progress ||
+      oldDelegate.color != color ||
+      oldDelegate.track != track;
 }

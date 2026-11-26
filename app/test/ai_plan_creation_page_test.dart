@@ -129,6 +129,54 @@ void main() {
     expect(calls, 0);
     expect(find.text('请输入赛事名称'), findsOneWidget);
   });
+  testWidgets('impossible distance is shown on the ability step', (
+    tester,
+  ) async {
+    await showPage(tester);
+    await fillRace(tester);
+    await tester.enterText(find.byKey(const Key('plan-weekly')), '20');
+    await tester.enterText(find.byKey(const Key('plan-longest')), '25');
+    await tapKey(tester, 'plan-next');
+    expect(find.byKey(const Key('plan-longest')), findsOneWidget);
+    expect(find.textContaining('不超过平均周跑量'), findsOneWidget);
+    await tester.pumpAndSettle(const Duration(seconds: 5));
+  });
+  testWidgets(
+    'a whole-hour goal can leave minutes blank and back cannot interrupt saving',
+    (tester) async {
+      final save = Completer<void>();
+      GenericTrainingRequest? request;
+      await showPage(
+        tester,
+        generate: (input, _) async {
+          request = input;
+          return draft;
+        },
+        save: (_) => save.future,
+      );
+      await tester.enterText(find.byKey(const Key('plan-name')), '整点目标');
+      await tester.tap(find.text('设置目标成绩'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('plan-goal-hours')), '4');
+      await tapKey(tester, 'plan-race-date');
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      await tapKey(tester, 'plan-next');
+      await fillAbility(tester);
+      await tapKey(tester, 'plan-generate');
+      await tester.tap(find.text('同意发送并生成'));
+      await tester.pumpAndSettle();
+      expect(request?.goalMinutes, 240);
+      await tester.tap(find.byKey(const Key('plan-save')));
+      await tester.pump();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('保存中…'), findsOneWidget);
+      save.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('打开'), findsOneWidget);
+    },
+  );
   testWidgets(
     'consent names provider and health fields; cancel sends nothing',
     (tester) async {

@@ -581,7 +581,11 @@ void main() {
     final models = FakeModelTransport();
     await mountSettings(tester, store: store, models: models);
     await chooseProvider(tester, 'minimax');
+    await enterKey(tester, 'fake-standard-key');
+    await tapTarget(tester, find.byTooltip('显示输入的密钥'));
     await choose(tester, 'ai-mode-', 'Token Plan / 订阅套餐');
+    await reveal(tester, find.byKey(const Key('ai-key')));
+    expect(find.byTooltip('显示输入的密钥'), findsOneWidget);
     await enterKey(tester, 'fake-plan-key-only');
     await tapTarget(tester, find.text('获取模型'));
     expect(find.textContaining('Token Plan / M Plan'), findsOneWidget);

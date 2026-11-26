@@ -39,7 +39,18 @@ void main() {
 
     expect(find.text('跑迹 RunTrail'), findsOneWidget);
     expect(find.text('本周活动'), findsOneWidget);
-    // 空库时显示最近跑步空态文案。
-    expect(find.textContaining('还没有跑步记录'), findsOneWidget);
+    final logWeight = find.text('记录体重');
+    expect(logWeight.hitTestable(), findsOneWidget);
+    // 最近跑步在首页列表靠下，先滚动到空库提示再回到快捷入口。
+    final noRuns = find.textContaining('还没有跑步记录');
+    await tester.scrollUntilVisible(noRuns, 150);
+    expect(noRuns, findsOneWidget);
+    await tester.scrollUntilVisible(logWeight.hitTestable(), -150);
+    await Scrollable.ensureVisible(tester.element(logWeight), alignment: 0.5);
+    await tester.pumpAndSettle();
+    expect(logWeight.hitTestable(), findsOneWidget);
+    await tester.tap(logWeight);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('weight-kg')), findsOneWidget);
   });
 }

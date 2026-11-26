@@ -182,6 +182,15 @@ Future<void> pumpReview(
 }
 
 void main() {
+  test('pace preview preserves partial targets and distinguishes strength from rest', () {
+    expect(
+      AiPlanAdjustmentPage.pace({'type': 'STRENGTH', 'km': 0}),
+      contains('无跑步配速'),
+    );
+    expect(AiPlanAdjustmentPage.pace({'type': 'REST', 'km': 0}), '休息与恢复');
+    expect(AiPlanAdjustmentPage.pace({'km': 5, 'easyPace': 390}), '6:30 /km');
+    expect(AiPlanAdjustmentPage.pace({'km': 5, 'slowPace': 420}), '7:00 /km');
+  });
   testWidgets(
     'unchanged adaptive proposal shows evidence but cannot be applied',
     (tester) async {

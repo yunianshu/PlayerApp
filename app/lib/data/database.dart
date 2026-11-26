@@ -279,13 +279,32 @@ class RunDatabase {
     return km;
   }
 
-  /// 本周里程、时长、次数（首页英雄卡）。
-  Future<(double km, int seconds, int count)> weekStats({DateTime? now}) async {
+  /// 本周汇总使用记录中已保存的消耗，含导入记录。
+  Future<(double km, int seconds, int count, int calories)> weekSummary({
+    DateTime? now,
+  }) async {
     final monday = Calendar.monday(now ?? DateTime.now());
-    final (km, secs, count, _, _) = await rangeStats(
-      monday,
-      Calendar.addDays(monday, 7),
+    final d = await db;
+    final rows = await d.rawQuery(
+      'SELECT COALESCE(SUM(distance_m),0) AS meters, COALESCE(SUM(duration_s),0) AS seconds, '
+      'COUNT(*) AS runs, COALESCE(SUM(calories),0) AS calories '
+      'FROM runs WHERE start_ms >= ? AND start_ms < ?',
+      [
+        monday.millisecondsSinceEpoch,
+        Calendar.addDays(monday, 7).millisecondsSinceEpoch,
+      ],
     );
+    final row = rows.single;
+    return (
+      (row['meters'] as num).toDouble() / 1000,
+      row['seconds'] as int,
+      row['runs'] as int,
+      row['calories'] as int,
+    );
+  }
+
+  Future<(double km, int seconds, int count)> weekStats({DateTime? now}) async {
+    final (km, secs, count, _) = await weekSummary(now: now);
     return (km, secs, count);
   }
 

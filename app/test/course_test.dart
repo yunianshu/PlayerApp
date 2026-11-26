@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -8,6 +9,7 @@ import 'package:runtrail/core/theme_controller.dart';
 import 'package:runtrail/pages/course_page.dart';
 import 'package:runtrail/services/courses.dart';
 import 'package:runtrail/widgets/exercise_video.dart';
+import 'package:runtrail/widgets/rhythm_tick.dart';
 
 Widget wrap(Widget child) => ChangeNotifierProvider(
   create: (_) => ThemeController(),
@@ -96,8 +98,36 @@ void main() {
         isTrue,
       );
       expect(stretchCourse.total.inSeconds, 240);
-      expect(stretchCourse.steps.every((s) => s.anim == null), isTrue);
+      // 每个拉伸动作都有专属侧别演示视频（assets/videos 内打包）。
+      expect(stretchCourse.steps.every((s) => s.anim != null), isTrue);
+      expect(
+        stretchCourse.steps.map((s) => s.anim!.videoAsset).toSet(),
+        hasLength(10),
+        reason: '左右侧各配独立演示视频，不共用素材',
+      );
       expect(stretchCourse.steps.every((s) => !s.twoSided), isTrue);
+    });
+
+    test('拉伸演示视频、实拍预览和节拍音都打包进了资产库', () async {
+      for (final step in stretchCourse.steps) {
+        final data = await rootBundle.load(step.anim!.videoAsset);
+        expect(data.lengthInBytes, greaterThan(10000),
+            reason: '${step.anim!.videoAsset} 应为真实视频文件');
+        final poster = await rootBundle.load(step.anim!.assetName);
+        expect(poster.getUint32(0), 0x89504e47,
+            reason: '${step.anim!.assetName} 应为 PNG 实拍预览');
+      }
+      final tick = await rootBundle.load('assets/audio/rhythm_tick.wav');
+      expect(tick.lengthInBytes, greaterThan(1000));
+    });
+
+    test('节拍音在无音频插件时静默降级，不会卡住后续节拍', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      final tick = RhythmTick();
+      await tick.beat().timeout(const Duration(seconds: 5));
+      await tick.beat().timeout(const Duration(seconds: 5));
+      expect(tick.ready, isFalse);
+      await tick.dispose().timeout(const Duration(seconds: 5));
     });
   });
 

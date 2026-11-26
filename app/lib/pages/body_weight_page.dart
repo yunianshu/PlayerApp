@@ -2,14 +2,24 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../core/calendar.dart';
 import '../services/body_weight_service.dart';
 import '../widgets/ai_plan_design.dart';
 import '../widgets/app_toast.dart';
 
+String _formatKg(double kg) =>
+    kg.toStringAsFixed((kg * 100).round() % 10 == 0 ? 1 : 2);
+
 class BodyWeightPage extends StatefulWidget {
-  const BodyWeightPage({super.key, this.service, this.now});
+  const BodyWeightPage({
+    super.key,
+    this.service,
+    this.now,
+    this.openToday = false,
+  });
   final BodyWeightService? service;
   final DateTime? now;
+  final bool openToday;
   @override
   State<BodyWeightPage> createState() => _BodyWeightPageState();
 }
@@ -23,17 +33,23 @@ class _BodyWeightPageState extends State<BodyWeightPage> {
   @override
   void initState() {
     super.initState();
-    _load();
+    _load(openToday: widget.openToday);
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool openToday = false}) async {
     try {
       final result = await _service.snapshot();
-      if (mounted) {
-        setState(() {
-          _records = result.records;
-          _loading = false;
-          _error = null;
+      if (!mounted) return;
+      setState(() {
+        _records = result.records;
+        _loading = false;
+        _error = null;
+      });
+      if (openToday) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+          final today = BodyWeightRecord.dateKey(widget.now ?? DateTime.now());
+          _edit(_records.where((record) => record.date == today).firstOrNull);
         });
       }
     } catch (_) {
@@ -72,7 +88,7 @@ class _BodyWeightPageState extends State<BodyWeightPage> {
         child: AlertDialog(
           title: const Text('删除这条体重记录？'),
           content: Text(
-            '${record.date} · ${record.kg.toStringAsFixed(1)} kg\n删除后无法撤销，不会改变训练计划。',
+            '${record.date} · ${_formatKg(record.kg)} kg\n删除后无法撤销，不会改变训练计划。',
           ),
           actions: [
             TextButton(
@@ -88,17 +104,22 @@ class _BodyWeightPageState extends State<BodyWeightPage> {
       ),
     );
     if (confirm == true && mounted) {
-      await _mutate(() => _service.delete(record.date));
+      await _mutate(() => _service.delete(record.date), deleting: true);
     }
   }
 
-  Future<void> _mutate(Future<void> Function() action) async {
+  Future<void> _mutate(
+    Future<void> Function() action, {
+    bool deleting = false,
+  }) async {
     setState(() => _busy = true);
     try {
       await action();
       await _load();
     } catch (_) {
-      if (mounted) showAppToast(context, '保存失败，原记录保持不变，请重试');
+      if (mounted) {
+        showAppToast(context, deleting ? '删除失败，请重试' : '保存失败，原记录保持不变，请重试');
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -115,9 +136,7 @@ class _BodyWeightPageState extends State<BodyWeightPage> {
               (r) =>
                   r.date.compareTo(
                     BodyWeightRecord.dateKey(
-                      (widget.now ?? DateTime.now()).subtract(
-                        const Duration(days: 89),
-                      ),
+                      Calendar.addDays(widget.now ?? DateTime.now(), -89),
                     ),
                   ) >=
                   0,
@@ -150,14 +169,42 @@ class _BodyWeightPageState extends State<BodyWeightPage> {
                       const Center(child: CircularProgressIndicator())
                     else if (_error != null) ...[
                       Text(_error!),
-                      TextButton(onPressed: _load, child: const Text('重试')),
+                      TextButton(
+                        onPressed: () {
+                          setState(() => _loading = true);
+                          _load(openToday: widget.openToday);
+                        },
+                        child: const Text('重试'),
+                      ),
                     ] else ...[
+                      FilledButton.icon(
+                        key: const Key('weight-add'),
+                        onPressed: _busy ? null : () => _edit(),
+                        icon: const Icon(Icons.add),
+                        label: const Text('记录体重'),
+                      ),
+                      const SizedBox(height: 20),
                       if (_records.isNotEmpty) ...[
-                        Text(
-                          '${_records.last.kg.toStringAsFixed(1)} kg',
-                          style: const TextStyle(
-                            fontSize: 36,
-                            fontWeight: FontWeight.bold,
+                        AnimatedSwitcher(
+                          duration: MediaQuery.disableAnimationsOf(context)
+                              ? Duration.zero
+                              : const Duration(milliseconds: 180),
+                          layoutBuilder: (current, previous) => Stack(
+                            alignment: Alignment.centerLeft,
+                            children: current == null
+                                ? previous
+                                : [...previous, current],
+                          ),
+                          child: Text(
+                            '${_formatKg(_records.last.kg)} kg',
+                            key: ValueKey((
+                              _records.last.date,
+                              _records.last.kg,
+                            )),
+                            style: const TextStyle(
+                              fontSize: 36,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
                         Text(
@@ -170,7 +217,8 @@ class _BodyWeightPageState extends State<BodyWeightPage> {
                         const Text('近 90 天实测记录'),
                         const SizedBox(height: 12),
                         Semantics(
-                          label: '体重曲线图，横轴为真实日期，数值标在实测点上方，未记录的日期不推算。完整数值见下方记录列表。',
+                          label:
+                              '体重曲线图，横轴为真实日期，数值标在实测点上方，未记录的日期不推算。完整数值见下方记录列表。',
                           child: SizedBox(
                             height: 150,
                             child: CustomPaint(
@@ -183,11 +231,14 @@ class _BodyWeightPageState extends State<BodyWeightPage> {
                             ),
                           ),
                         ),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        Wrap(
+                          alignment: recent.length == 1
+                              ? WrapAlignment.center
+                              : WrapAlignment.spaceBetween,
+                          spacing: 8,
                           children: [
                             Text(recent.first.date),
-                            Text(recent.last.date),
+                            if (recent.length > 1) Text(recent.last.date),
                           ],
                         ),
                         const SizedBox(height: 8),
@@ -197,13 +248,6 @@ class _BodyWeightPageState extends State<BodyWeightPage> {
                         ),
                         const SizedBox(height: 24),
                       ],
-                      FilledButton.icon(
-                        key: const Key('weight-add'),
-                        onPressed: _busy ? null : () => _edit(),
-                        icon: const Icon(Icons.add),
-                        label: const Text('记录体重'),
-                      ),
-                      const SizedBox(height: 20),
                       if (_records.isEmpty)
                         const Padding(
                           padding: EdgeInsets.all(24),
@@ -212,7 +256,7 @@ class _BodyWeightPageState extends State<BodyWeightPage> {
                       for (final record in _records.reversed)
                         ListTile(
                           contentPadding: EdgeInsets.zero,
-                          title: Text('${record.kg.toStringAsFixed(1)} kg'),
+                          title: Text('${_formatKg(record.kg)} kg'),
                           subtitle: Text(record.date),
                           onTap: _busy ? null : () => _edit(record),
                           trailing: IconButton(
@@ -251,10 +295,10 @@ class WeightTrendPainter extends CustomPainter {
     BodyWeightRecord last,
   ) {
     final start = DateTime.parse(first.date);
-    final span = DateTime.parse(last.date).difference(start).inDays;
+    final span = Calendar.daysBetween(start, DateTime.parse(last.date));
     return span == 0
         ? .5
-        : DateTime.parse(record.date).difference(start).inDays / span;
+        : Calendar.daysBetween(start, DateTime.parse(record.date)) / span;
   }
 
   /// Monotone cubic sampling: passes exactly through every input point and
@@ -329,10 +373,9 @@ class WeightTrendPainter extends CustomPainter {
       high == low
           ? (labelRoom + size.height - bottom) / 2
           : labelRoom +
-                (high - record.kg) / (high - low) * (size.height -
-                    bottom -
-                    labelRoom -
-                    2),
+                (high - record.kg) /
+                    (high - low) *
+                    (size.height - bottom - labelRoom - 2),
     );
 
     final points = records.map(position).toList();
@@ -352,6 +395,10 @@ class WeightTrendPainter extends CustomPainter {
           ..isAntiAlias = true,
       );
     }
+    final marker = Paint()..color = color;
+    for (final point in points) {
+      canvas.drawCircle(point, 2.5, marker);
+    }
     _paintLabels(canvas, size, points);
   }
 
@@ -360,17 +407,17 @@ class WeightTrendPainter extends CustomPainter {
   void _paintLabels(Canvas canvas, Size size, List<Offset> points) {
     final painters = [
       for (final record in records)
-          TextPainter(
-            text: TextSpan(
-              text: record.kg.toStringAsFixed(1),
-              style: TextStyle(
-                color: labelColor,
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-              ),
+        TextPainter(
+          text: TextSpan(
+            text: _formatKg(record.kg),
+            style: TextStyle(
+              color: labelColor,
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
             ),
-            textDirection: TextDirection.ltr,
-          )..layout(),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout(),
     ];
     double? lastEnd;
     final lastStart = points.last.dx - painters.last.width / 2;
@@ -390,6 +437,7 @@ class WeightTrendPainter extends CustomPainter {
         );
         lastEnd = end;
       }
+      painters[i].dispose();
     }
   }
 

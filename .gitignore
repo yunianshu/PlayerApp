@@ -11,6 +11,18 @@
 app/assets/exercises/*.png
 !app/assets/exercises/.gitkeep
 
+# 跑后拉伸的实拍预览帧由内置视频生成，随课程发布。
+!app/assets/exercises/bend_left_hamstring_stretch.png
+!app/assets/exercises/bend_right_hamstring_stretch.png
+!app/assets/exercises/left_quad_stretch.png
+!app/assets/exercises/right_quad_stretch.png
+!app/assets/exercises/wall_left_glute_stretch.png
+!app/assets/exercises/wall_right_glute_stretch.png
+!app/assets/exercises/upper_back_stretch.png
+!app/assets/exercises/lower_back_stretch.png
+!app/assets/exercises/wall_left_calf_stretch.png
+!app/assets/exercises/wall_right_calf_stretch.png
+
 # Remotion 启动动画工具（源码保留，依赖与产物不入库）
 app/tool/splash-remotion/node_modules/
 app/tool/splash-remotion/out/

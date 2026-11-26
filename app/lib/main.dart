@@ -21,6 +21,7 @@ import 'pages/running_page.dart';
 import 'pages/stats_page.dart';
 import 'services/run_tracker.dart';
 import 'services/run_draft.dart';
+import 'services/live_pacing_coach.dart';
 import 'services/app_data.dart';
 import 'services/courses.dart';
 import 'services/diagnostics.dart';
@@ -144,7 +145,7 @@ class RunTrailApp extends StatelessWidget {
   }
 }
 
-/// 底部导航壳：首页 / 历史 / 统计 / 我的 + 中央开始按钮。
+/// 首页、课程、统计、我的和中央开跑入口。
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
@@ -243,6 +244,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       }
       if (!mounted) return;
       // 首次提示热身，明确选择后持久保存；取消不算已提醒。
+      if (Prefs.instance.voiceEnabled) {
+        unawaited(TtsService.ensureInitialized());
+      }
       final choice = await showRunStartConfirmation(context);
       if (!mounted) return;
       if (choice == RunStartChoice.warmup) {
@@ -254,9 +258,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         // 对话框被系统返回关闭：不开始跑步。
         return;
       }
-      // 在倒计时开始前预热引擎，避免异步初始化吞掉开头的数字。
-      if (Prefs.instance.voiceEnabled) await TtsService.ensureInitialized();
-      if (!mounted) return;
       final ready = await Navigator.of(context).push<bool>(
         MaterialPageRoute(
           fullscreenDialog: true,
@@ -265,8 +266,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         ),
       );
       if (ready != true || !mounted) return;
+      final pacingGoal = await PacingGoalStore.instance.resolveActiveGoal();
+      if (!mounted) return;
       // start 可能因权限/服务在倒计时期间变化而失败，失败则不进入跑步页。
-      final started = await tracker.start();
+      final started = await tracker.start(goal: pacingGoal);
       if (!started || !mounted) {
         if (mounted) {
           showAppToast(context, '无法开始跑步：定位不可用'.tr);
@@ -371,37 +374,47 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final inactive = c.isEditorial
         ? Color.lerp(c.onInverse, c.inverseSurface, 0.45)!
         : c.textMuted;
-    return InkWell(
-      onTap: () {
-        AppData.instance.refreshForDate();
-        setState(() => _index = index);
-      },
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      child: SizedBox(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AnimatedScale(
-              scale: active ? 1.15 : 1.0,
-              duration: const Duration(milliseconds: 180),
-              curve: Curves.easeOutBack,
-              child: Icon(
-                active ? filled : outline,
-                size: 21,
-                color: active ? c.accent : inactive,
+    final duration = MediaQuery.of(context).disableAnimations
+        ? Duration.zero
+        : const Duration(milliseconds: 180);
+    return Semantics(
+      button: true,
+      selected: active,
+      child: InkWell(
+        onTap: () {
+          AppData.instance.refreshForDate();
+          setState(() => _index = index);
+        },
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AnimatedScale(
+                scale: active ? 1.15 : 1.0,
+                duration: duration,
+                curve: Curves.easeOutBack,
+                child: Icon(
+                  active ? filled : outline,
+                  size: 21,
+                  color: active ? c.accent : inactive,
+                ),
               ),
-            ),
-            const SizedBox(height: 3),
-            AnimatedDefaultTextStyle(
-              duration: const Duration(milliseconds: 180),
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-                color: active ? c.accent : inactive,
+              const SizedBox(height: 3),
+              AnimatedDefaultTextStyle(
+                duration: duration,
+                style: TextStyle(
+                  fontFamilyFallback: const ['Noto Sans SC'],
+                  fontSize: 12,
+                  fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                  color: active ? c.accent : inactive,
+                ),
+                child: Text(label),
               ),
-              child: Text(label),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -410,24 +423,40 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   Widget _startButton(AppPalette c) {
     // 白天：渐变圆钮；夜间/编辑风：实心圆钮（与原型一致）。
     final solid = identical(c, AppPalette.dark) || c.isEditorial;
-    return GestureDetector(
-      onTap: _starting ? null : _startRun,
-      child: Container(
-        width: 58,
-        height: 58,
-        decoration: BoxDecoration(
-          gradient: solid ? null : accentGradient(c),
-          color: solid ? c.accent : null,
-          shape: BoxShape.circle,
-          boxShadow: [
-            BoxShadow(
-              color: c.glow,
-              blurRadius: 18,
-              offset: const Offset(0, 6),
-            ),
-          ],
+    final label = (_starting ? '正在准备跑步' : '开始跑步').tr;
+    return Semantics(
+      label: label,
+      button: true,
+      enabled: !_starting,
+      child: GestureDetector(
+        onTap: _starting ? null : _startRun,
+        child: Container(
+          width: 58,
+          height: 58,
+          decoration: BoxDecoration(
+            gradient: solid ? null : accentGradient(c),
+            color: solid ? c.accent : null,
+            shape: BoxShape.circle,
+            boxShadow: [
+              BoxShadow(
+                color: c.glow,
+                blurRadius: 18,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Center(
+            child: _starting
+                ? SizedBox.square(
+                    dimension: 24,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      color: c.onAccent,
+                    ),
+                  )
+                : Icon(Icons.play_arrow_rounded, size: 30, color: c.onAccent),
+          ),
         ),
-        child: Icon(Icons.play_arrow_rounded, size: 30, color: c.onAccent),
       ),
     );
   }
@@ -445,25 +474,67 @@ class _LazyIndexedStack extends StatefulWidget {
   State<_LazyIndexedStack> createState() => _LazyIndexedStackState();
 }
 
-class _LazyIndexedStackState extends State<_LazyIndexedStack> {
+class _LazyIndexedStackState extends State<_LazyIndexedStack>
+    with SingleTickerProviderStateMixin {
   final Set<int> _visited = {0};
+  late final AnimationController _arrival = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 200),
+    value: 1,
+  );
+  late final Animation<double> _ease = _arrival.drive(
+    CurveTween(curve: Curves.easeOutCubic),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.of(context).disableAnimations) _arrival.value = 1;
+  }
+
+  @override
+  void didUpdateWidget(_LazyIndexedStack oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.index == widget.index) return;
+    if (MediaQuery.of(context).disableAnimations) {
+      _arrival.value = 1;
+    } else {
+      _arrival.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _arrival.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     _visited.add(widget.index);
-    return IndexedStack(
+    final pages = IndexedStack(
       index: widget.index,
       children: [
         for (var i = 0; i < widget.children.length; i++)
           _visited.contains(i)
-              // 切换到某页时淡入；IndexedStack 只绘制当前页，状态保持不变。
-              ? AnimatedOpacity(
-                  opacity: i == widget.index ? 1 : 0,
-                  duration: const Duration(milliseconds: 160),
-                  child: widget.children[i],
+              ? TickerMode(
+                  enabled: i == widget.index,
+                  child: ExcludeFocus(
+                    excluding: i != widget.index,
+                    child: widget.children[i],
+                  ),
                 )
               : const SizedBox.shrink(),
       ],
+    );
+    return FadeTransition(
+      opacity: _ease.drive(Tween(begin: 0.82, end: 1.0)),
+      child: SlideTransition(
+        position: _ease.drive(
+          Tween(begin: const Offset(0, 0.012), end: Offset.zero),
+        ),
+        child: pages,
+      ),
     );
   }
 }

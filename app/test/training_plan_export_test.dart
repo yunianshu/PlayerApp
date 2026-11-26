@@ -511,26 +511,27 @@ void main() {
       expect(temp.listSync().whereType<Directory>(), hasLength(1));
       await tester.tap(find.byType(SwitchListTile));
       await tester.pump();
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
-      );
-      await tester.pump();
+      // Both the existence check and the delete complete on the real filesystem.
+      for (var i = 0; i < 50 && temp.listSync().isNotEmpty; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 20));
+      }
       expect(find.byKey(const Key('training-export-preview')), findsNothing);
-      expect(
-        tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
-        isNull,
-      );
+      expect(find.widgetWithText(FilledButton, '生成完整长图'), findsOneWidget);
+      expect(find.text('确认预览并分享长图'), findsNothing);
       expect(temp.listSync(), isEmpty);
       await tester.tap(find.text('生成完整长图'));
       await tester.pump();
       await waitForPreview(tester);
       expect(temp.listSync().whereType<Directory>(), hasLength(1));
       await tester.pumpWidget(const SizedBox());
-      for (var i = 0; i < 10 && temp.listSync().isNotEmpty; i++) {
+      for (var i = 0; i < 50 && temp.listSync().isNotEmpty; i++) {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 20)),
         );
-        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 20));
       }
       expect(temp.listSync(), isEmpty);
     },

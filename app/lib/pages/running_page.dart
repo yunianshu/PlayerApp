@@ -11,6 +11,7 @@ import '../core/i18n.dart';
 import '../core/prefs.dart';
 import '../core/theme.dart';
 import '../services/background_service.dart';
+import '../services/live_pacing_coach.dart';
 import '../services/run_prs.dart';
 import '../services/run_storage.dart';
 import '../services/run_tracker.dart';
@@ -39,6 +40,7 @@ class RunningPage extends StatefulWidget {
 class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
   bool _locked = false;
   bool _ending = false;
+  bool _manuallyResuming = false;
 
   /// 长按结束后的全屏结束动画：展示期间拦截交互，进总结页时随页面移除。
   bool _finishing = false;
@@ -73,12 +75,18 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
     _tracker.onInterval = _announceInterval;
     _tracker.onAutoPause = _onAutoPause;
     _tracker.onGpsStatus = _onGpsStatus;
+    _tracker.onCoachVoice = _onCoachVoice;
     if (Prefs.instance.voiceEnabled) {
-      unawaited(TtsService.ensureInitialized());
-      unawaited(_loadPersonalRecords());
+      if (_tracker.state == RunState.running) {
+        unawaited(TtsService.speak(_startRunSpeech(), flush: true));
+      } else {
+        unawaited(TtsService.ensureInitialized());
+      }
     }
+    unawaited(_loadPersonalRecords());
     unawaited(_checkNotificationPermission());
-    if (Prefs.instance.paceTargetSecPerKm > 0) {
+    // 启用本次智能领跑目标时由 LivePacingCoach 统一接管配速监控，避免双通道重复提醒。
+    if (!_tracker.pacingGoal.isActive && Prefs.instance.paceTargetSecPerKm > 0) {
       _paceEvaluator = PaceTargetEvaluator(
         targetSecPerKm: Prefs.instance.paceTargetSecPerKm,
       );
@@ -87,6 +95,22 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
         (_) => _feedPaceTarget(),
       );
     }
+  }
+
+  String _startRunSpeech() {
+    final goal = _tracker.pacingGoal;
+    if (!goal.isActive) return '开始跑步！'.tr;
+    final en = LocaleController.instance.isEnglish;
+    final km = (goal.targetKm - goal.targetKm.roundToDouble()).abs() < 0.05
+        ? goal.targetKm.round().toString()
+        : goal.targetKm.toStringAsFixed(1);
+    final firstIdeal = goal.phaseTargetAtKm(0).idealSec;
+    final m = firstIdeal.round() ~/ 60;
+    final s = firstIdeal.round() % 60;
+    if (en) {
+      return 'Start running! Goal $km kilometers, opener target $m minutes $s seconds per kilometer.';
+    }
+    return '开始跑步！本次目标$km公里，首段建议配速$m分${s.toString().padLeft(2, '0')}秒。';
   }
 
   @override
@@ -105,6 +129,10 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
     _tracker.onInterval = null;
     _tracker.onAutoPause = null;
     _tracker.onGpsStatus = null;
+    _tracker.onCoachVoice = null;
+    if (!_finishing && Prefs.instance.voiceEnabled) {
+      unawaited(TtsService.stop());
+    }
     super.dispose();
   }
 
@@ -146,7 +174,7 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
     int km,
     int? kmSplitSeconds,
   ) {
-    if (!mounted) return;
+    if (!mounted || _ending) return;
     RunFeedbackDiagnostics.event('distance_milestone', 'reached', {
       'voiceEnabled': Prefs.instance.voiceEnabled,
       'explicitHaptic': false,
@@ -182,9 +210,55 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
     _showRecordBanner(result, en);
     // 语音关闭时横幅仍显示，只有口播被跳过。
     if (!Prefs.instance.voiceEnabled) return;
+    // 启用每 1 公里智能领跑时，整公里点由 _onCoachVoice 播报完整趋势分析与建议，
+    // 这里仅追加破纪录/半全马里程碑祝贺，避免整公里重复报两遍距离与配速。
+    if (_tracker.pacingGoal.isActive && km > 0) {
+      final milestoneOnly = kmAnnouncementText(
+        english: en,
+        sayDistance: false,
+        sayTime: false,
+        sayPace: false,
+        unitIndex: unitIndex,
+        intervalM: intervalM,
+        splitSeconds: splitSeconds,
+        totalSeconds: totalSeconds,
+        km: km,
+        kmSplitSeconds: kmSplitSeconds,
+        best1kmSec: result.newBest1km && kmSplitSeconds != null
+            ? (kmSplitSeconds + 1).toDouble()
+            : null,
+        longestDistanceM: result.newLongest ? 1 : null,
+        currentDistanceM: _tracker.distanceM,
+        longestAlreadyAnnounced: !result.newLongest,
+        halfMarathonAnnounced: !result.newHalf,
+        fullMarathonAnnounced: !result.newFull,
+      );
+      if (milestoneOnly.text != null) {
+        unawaited(TtsService.speak(milestoneOnly.text!));
+      }
+      return;
+    }
     if (result.text != null) {
       unawaited(TtsService.speak(result.text!));
     }
+  }
+
+  void _onCoachVoice(CoachVoiceEvent event) {
+    if (!mounted || _ending) return;
+    RunFeedbackDiagnostics.event('live_pacing_coach', event.kind.name, {
+      'voiceEnabled': Prefs.instance.voiceEnabled,
+      if (event.kmIndex != null) 'km': event.kmIndex,
+    });
+    if (event.kind != CoachVoiceKind.kilometerReview) {
+      unawaited(
+        RunFeedbackDiagnostics.haptic(
+          'coach_pace_alert',
+          HapticFeedback.heavyImpact,
+        ),
+      );
+    }
+    if (!Prefs.instance.voiceEnabled) return;
+    unawaited(TtsService.speak(event.text));
   }
 
   /// 破纪录/里程碑横幅（Keep 同款 trophy 反馈）：4 秒后自动消失。
@@ -243,6 +317,7 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
   }
 
   void _onAutoPause(bool paused) {
+    if (_manuallyResuming && !paused) return;
     // 短周期内的第二次翻转（判据抖动）静默处理：状态照常切换，
     // 只是震一遍+播一遍的打扰频率被限制在 45 秒至多一次。
     final now = DateTime.now();
@@ -277,13 +352,19 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
   /// 手动暂停/继续与自动暂停一样播报语音，并申请音频焦点压低其他应用音量。
   void _togglePause(RunTracker t) {
     final resuming = t.state == RunState.paused;
+    if (t.state == RunState.idle || _ending) return;
     unawaited(
       RunFeedbackDiagnostics.haptic(
         resuming ? 'manual_resume' : 'manual_pause',
         HapticFeedback.mediumImpact,
       ),
     );
-    resuming ? t.resume() : t.pause();
+    if (resuming) {
+      _manuallyResuming = true;
+      unawaited(t.resume().whenComplete(() => _manuallyResuming = false));
+    } else {
+      t.pause();
+    }
     if (!mounted || !Prefs.instance.voiceEnabled) return;
     // flush 立即播（同上）。
     unawaited(
@@ -339,132 +420,163 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
     final c = context.colors;
     final t = context.watch<RunTracker>();
     return PopScope(
-      canPop: t.state == RunState.idle,
+      canPop: !_finishing && t.state == RunState.idle,
       child: Scaffold(
         body: Stack(
           children: [
             Positioned.fill(child: _mapBackground(c, t)),
-            SafeArea(
-              child: Column(
-                children: [
-                  const SizedBox(height: 8),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        if (c.isEditorial)
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('RUN', style: kickerStyle(c)),
-                              const SizedBox(height: 2),
-                              Text(
-                                '跑步中'.tr,
-                                style: TextStyle(
-                                  fontFamily: 'Playfair Display',
-                                  fontFamilyFallback: const ['Noto Sans SC'],
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.bold,
-                                  color: c.textPrimary,
-                                ),
-                              ),
-                            ],
-                          )
-                        else
-                          const Spacer(),
-                        Flexible(child: _gpsChip(c, t)),
-                      ],
-                    ),
-                  ),
-                  if (t.autoPaused)
-                    _banner(
-                      c,
-                      Icons.pause_circle_outline,
-                      '已自动暂停 · 跑动后会自动继续'.tr,
-                      c.textSecondary,
-                    ),
-                  if (_recordBanner != null)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 240),
-                        transitionBuilder: (child, anim) => SlideTransition(
-                          position:
-                              Tween<Offset>(
-                                begin: const Offset(0, -0.6),
-                                end: Offset.zero,
-                              ).animate(
-                                CurvedAnimation(
-                                  parent: anim,
-                                  curve: Curves.easeOutCubic,
-                                ),
-                              ),
-                          child: FadeTransition(opacity: anim, child: child),
-                        ),
-                        child: Container(
-                          key: ValueKey(_recordBanner),
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 9,
-                          ),
-                          decoration: BoxDecoration(
-                            color: c.chipBg,
-                            borderRadius: BorderRadius.circular(AppRadius.md),
-                            border: Border.all(color: c.accent),
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.emoji_events_rounded,
-                                size: 15,
-                                color: c.accent,
-                              ),
-                              const SizedBox(width: 6),
-                              Flexible(
-                                child: Text(
-                                  _recordBanner!,
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
-                                    color: c.textPrimary,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  if (_paceDeviation != null && !t.autoPaused)
-                    _paceDiffBanner(c, t),
-                  if (t.backgroundError || t.storageError)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 8,
-                      ),
-                      child: Text(
-                        t.storageError
-                            ? '草稿保存失败，请检查存储并及时保存记录'.tr
-                            : '后台定位启动失败，请保持应用在前台记录'.tr,
-                        style: TextStyle(color: c.danger, fontSize: 12),
-                      ),
-                    ),
-                  Expanded(
-                    child: Column(
+            ExcludeSemantics(
+              excluding: _locked || _finishing,
+              child: SafeArea(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final compact =
+                        constraints.maxHeight < 510 ||
+                        MediaQuery.textScalerOf(context).scale(1) > 1.45;
+                    final metrics = Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         _distance(c, t),
                         const SizedBox(height: 16),
                         _metrics(c, t),
                       ],
-                    ),
-                  ),
-                  _controls(c, t),
-                  const SizedBox(height: 10),
-                ],
+                    );
+                    final content = Column(
+                      children: [
+                        const SizedBox(height: 8),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              if (c.isEditorial)
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('RUN', style: kickerStyle(c)),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      '跑步中'.tr,
+                                      style: TextStyle(
+                                        fontFamily: 'Playfair Display',
+                                        fontFamilyFallback: const [
+                                          'Noto Sans SC',
+                                        ],
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.bold,
+                                        color: c.textPrimary,
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              else
+                                const Spacer(),
+                              Flexible(child: _gpsChip(c, t)),
+                            ],
+                          ),
+                        ),
+                        if (t.autoPaused)
+                          _banner(
+                            c,
+                            Icons.pause_circle_outline,
+                            '已自动暂停 · 跑动后会自动继续'.tr,
+                            c.textSecondary,
+                          ),
+                        AnimatedSwitcher(
+                          duration: MediaQuery.disableAnimationsOf(context)
+                              ? Duration.zero
+                              : const Duration(milliseconds: 220),
+                          transitionBuilder: (child, anim) => SlideTransition(
+                            position:
+                                Tween<Offset>(
+                                  begin: const Offset(0, -0.12),
+                                  end: Offset.zero,
+                                ).animate(
+                                  CurvedAnimation(
+                                    parent: anim,
+                                    curve: Curves.easeOutCubic,
+                                  ),
+                                ),
+                            child: FadeTransition(opacity: anim, child: child),
+                          ),
+                          child: _recordBanner == null
+                              ? const SizedBox.shrink()
+                              : Container(
+                                  key: ValueKey(_recordBanner),
+                                  margin: const EdgeInsets.fromLTRB(
+                                    16,
+                                    8,
+                                    16,
+                                    0,
+                                  ),
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 9,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: c.chipBg,
+                                    borderRadius: BorderRadius.circular(
+                                      AppRadius.md,
+                                    ),
+                                    border: Border.all(color: c.accent),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        Icons.emoji_events_rounded,
+                                        size: 15,
+                                        color: c.accent,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Flexible(
+                                        child: Text(
+                                          _recordBanner!,
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w600,
+                                            color: c.textPrimary,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                        ),
+                        if (t.pacingGoal.isActive && t.coachSnapshot != null)
+                          _smartPacerCard(c, t, t.coachSnapshot!, compact)
+                        else if (_paceDeviation != null &&
+                            t.state == RunState.running)
+                          _paceDiffBanner(c, t),
+                        if (t.backgroundError || t.storageError)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 8,
+                            ),
+                            child: Text(
+                              t.storageError
+                                  ? '草稿保存失败，请检查存储并及时保存记录'.tr
+                                  : '后台定位启动失败，请保持应用在前台记录'.tr,
+                              style: TextStyle(color: c.danger, fontSize: 12),
+                            ),
+                          ),
+                        if (compact)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 24),
+                            child: metrics,
+                          )
+                        else
+                          Expanded(child: metrics),
+                        _controls(c, t),
+                        const SizedBox(height: 10),
+                      ],
+                    );
+                    return compact
+                        ? SingleChildScrollView(child: content)
+                        : content;
+                  },
+                ),
               ),
             ),
             if (_locked) _lockOverlay(c),
@@ -472,6 +584,186 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
           ],
         ),
       ),
+    );
+  }
+
+  /// 智能领跑实时状态卡：进度 + 预计完赛/时间盈亏 + 一句话调整建议 + 最近 5 公里速度变化柱图。
+  Widget _smartPacerCard(
+    AppPalette c,
+    RunTracker t,
+    LivePacingSnapshot snap,
+    bool compact,
+  ) {
+    final en = LocaleController.instance.isEnglish;
+    final phaseName = switch (snap.phaseKey) {
+      'warmup' => '蓄力段'.tr,
+      'cruise' => '巡航段'.tr,
+      'kick' => '提速段'.tr,
+      'zone' => '区间跑'.tr,
+      _ => '匀速段'.tr,
+    };
+    final kmGoal =
+        (snap.goal.targetKm - snap.goal.targetKm.roundToDouble()).abs() < 0.05
+        ? snap.goal.targetKm.round().toString()
+        : snap.goal.targetKm.toStringAsFixed(1);
+
+    String bankLabel = '准点'.tr;
+    Color bankColor = c.actionForeground;
+    final bank = snap.timeBankSec;
+    if (bank != null) {
+      final sec = bank.round();
+      if (sec >= 10) {
+        bankLabel = en ? '+${sec}s' : '快$sec秒';
+        bankColor = snap.liveDeviation == PaceDeviation.tooFast
+            ? c.danger
+            : c.actionForeground;
+      } else if (sec <= -10) {
+        bankLabel = en ? '${sec}s' : '慢${-sec}秒';
+        bankColor = c.danger;
+      }
+    }
+    final etaText = snap.projectedFinishSec != null
+        ? '${'预计完赛'.tr} ${LivePacingCoach.formatClock(snap.projectedFinishSec!)}'
+        : '${'目标'.tr} ${LivePacingCoach.formatClock(snap.goal.targetDurationSec)}';
+
+    final recentSplits = snap.splits.length > 5
+        ? snap.splits.sublist(snap.splits.length - 5)
+        : snap.splits;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Container(
+        key: const ValueKey('running-smart-pacer-card'),
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: c.chipBg,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(color: c.stroke),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                Text(
+                  '${'目标'.tr} $kmGoal km · $phaseName',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: c.textPrimary,
+                  ),
+                ),
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: etaText,
+                        style: TextStyle(fontSize: 12, color: c.textSecondary),
+                      ),
+                      TextSpan(
+                        text: '  $bankLabel',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: bankColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            GradientProgress(
+              value: snap.progress,
+              height: 5,
+              trackColor: c.surface2,
+              fillColor: c.accent,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              snap.adviceText,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: snap.liveDeviation != null ? c.danger : c.textPrimary,
+              ),
+            ),
+            if (!compact && recentSplits.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              _splitTrendBars(c, recentSplits),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// 最近 5 公里分段速度变化微缩柱图：柱越高代表配速越快，一眼看出提速/掉速走势。
+  Widget _splitTrendBars(AppPalette c, List<KmSplitStat> splits) {
+    var slowest = 1;
+    var fastest = 99999;
+    for (final s in splits) {
+      if (s.splitSeconds > slowest) slowest = s.splitSeconds;
+      if (s.splitSeconds < fastest) fastest = s.splitSeconds;
+    }
+    final span = (slowest - fastest).clamp(20, 300);
+    return Row(
+      children: [
+        for (var i = 0; i < splits.length; i++) ...[
+          if (i > 0) const SizedBox(width: 6),
+          Expanded(
+            child: Builder(
+              builder: (_) {
+                final s = splits[i];
+                // 秒数越小速度越快 → 柱越高（12..26 px）。
+                final speedRatio = ((slowest - s.splitSeconds) / span).clamp(
+                  0.0,
+                  1.0,
+                );
+                final barH = 11.0 + speedRatio * 13.0;
+                final barColor = switch (s.status) {
+                  SplitPaceStatus.onTarget => c.accent,
+                  SplitPaceStatus.tooFast => c.ringB,
+                  SplitPaceStatus.tooSlow => c.danger,
+                };
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      height: 24,
+                      child: Align(
+                        alignment: Alignment.bottomCenter,
+                        child: Container(
+                          height: barH,
+                          decoration: BoxDecoration(
+                            color: barColor,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'K${s.kmIndex} ${formatPaceInput(s.splitSeconds.toDouble())}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 10, color: c.textSecondary),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
+      ],
     );
   }
 
@@ -596,7 +888,12 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
     };
     final color = t.gpsError ? c.danger : c.accent;
     // 搜索中：卫星图标呼吸脉冲，降低等待焦虑（Keep 同款交互）。
-    final searching = !t.gpsError && !t.poorAccuracy && !t.hasFix;
+    final searching =
+        t.state != RunState.paused &&
+        !t.gpsError &&
+        !t.poorAccuracy &&
+        !t.hasFix &&
+        !MediaQuery.disableAnimationsOf(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
@@ -689,6 +986,7 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
           color: c.isEditorial ? Colors.transparent : c.surface,
           border: c.isEditorial ? Border.all(color: c.stroke) : null,
           icon: Icons.lock_open_rounded,
+          label: '锁定屏幕'.tr,
           iconColor: c.textSecondary,
           onTap: () {
             unawaited(
@@ -707,6 +1005,7 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
           // 编辑风：荧光绿实心圆（无论暂停与否）；其余主题维持原逻辑。
           color: c.isEditorial ? c.accent : (paused ? c.accent : c.textPrimary),
           icon: paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+          label: (paused ? '继续跑' : '暂停').tr,
           iconColor: c.isEditorial ? c.onAccent : (paused ? c.onAccent : c.bg),
           onTap: () => _togglePause(t),
         ),
@@ -717,6 +1016,7 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
           color: c.isEditorial ? Colors.transparent : c.dangerSoft,
           border: Border.all(color: c.dangerStroke),
           icon: Icons.stop_rounded,
+          label: '长按按钮结束并保存'.tr,
           iconColor: c.danger,
           // 长按结束并自动保存（与应用内"长按解锁"同一手势习惯）；
           // 轻点只提示，防误触。
@@ -734,30 +1034,35 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
     required double size,
     required Color color,
     required IconData icon,
+    required String label,
     required Color iconColor,
     Border? border,
     VoidCallback? onTap,
     VoidCallback? onLongPress,
   }) {
-    return GestureDetector(
-      onTap: onTap,
-      onLongPress: onLongPress,
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          color: color,
-          shape: BoxShape.circle,
-          border: border,
-          boxShadow: [
-            BoxShadow(
-              color: c.cardShadow,
-              blurRadius: 16,
-              offset: const Offset(0, 6),
-            ),
-          ],
+    return Semantics(
+      button: true,
+      label: label,
+      child: GestureDetector(
+        onTap: onTap,
+        onLongPress: onLongPress,
+        child: Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: color,
+            shape: BoxShape.circle,
+            border: border,
+            boxShadow: [
+              BoxShadow(
+                color: c.cardShadow,
+                blurRadius: 16,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Icon(icon, size: size * 0.38, color: iconColor),
         ),
-        child: Icon(icon, size: size * 0.38, color: iconColor),
       ),
     );
   }
@@ -837,6 +1142,8 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
   Future<void> _endRun(RunTracker t) async {
     if (_ending) return;
     _ending = true;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (Prefs.instance.voiceEnabled) unawaited(TtsService.stop());
     try {
       unawaited(
         RunFeedbackDiagnostics.haptic(
@@ -866,7 +1173,9 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
         }
       }
       // 保存再快也让动画完整播一遍，避免对勾没落笔就切页。
-      const minShow = Duration(milliseconds: 1600);
+      final minShow = reduceMotion
+          ? Duration.zero
+          : const Duration(milliseconds: 1600);
       final shown = DateTime.now().difference(animStart);
       if (shown < minShow) await Future<void>.delayed(minShow - shown);
       if (!mounted) return;

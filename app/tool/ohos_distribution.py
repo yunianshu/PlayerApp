@@ -242,17 +242,25 @@ def upload_cert(hap: Path, build_key: str) -> None:
         raise RuntimeError("PGYER_API_KEY 未设置；请通过 fastlane pgyer_hap 调用")
     boundary = "runtrail-" + uuid.uuid4().hex
     body = bytearray()
-    for name, value in {"_api_key": api_key, "buildKey": build_key,
-                        "password": config["password"]}.items():
+    # The release P12 uses the same password for the store and the private key.
+    # Pgyer can return 3016 when the private-key password is omitted.
+    fields = {
+        "_api_key": api_key, "buildKey": build_key, "password": config["password"],
+        "keyAlias": config["keyAlias"], "keyPassword": config["password"],
+    }
+    for name, value in fields.items():
         body.extend(f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'.encode())
     body.extend(f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="runtrail-release.p12"\r\nContent-Type: application/x-pkcs12\r\n\r\n'.encode())
     body.extend(Path(config["keystore"]).read_bytes())
     body.extend(f'\r\n--{boundary}--\r\n'.encode())
     request = urllib.request.Request("https://upload.pgyer.com/apiv2/app/uploadHarmonyCert",
         data=bytes(body), headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})
-    result = json.load(urllib.request.urlopen(request, timeout=60))
+    with urllib.request.urlopen(request, timeout=60) as response:
+        result = json.load(response)
     if result.get("code") != 0:
         raise RuntimeError(f"蒲公英发布证书上传失败，错误码：{result.get('code')}")
+    if result.get("message"):
+        raise RuntimeError("蒲公英已保存 P12，但报告证书与 HAP 签名不匹配")
     print("已同步与 HAP 匹配的 P12，供蒲公英签署安装清单。")
 
 

@@ -40,6 +40,9 @@ class _DetailPageState extends State<DetailPage> {
   List<double> _elevations = const [];
   bool _loading = true;
   bool _loadError = false;
+  bool _missing = false;
+  bool _exporting = false;
+  final _exportKey = GlobalKey();
 
   @override
   void initState() {
@@ -54,14 +57,22 @@ class _DetailPageState extends State<DetailPage> {
     });
     try {
       final fresh = await RunDatabase.instance.getRun(_record.id!);
-      final pts = fresh != null && !fresh.isManual
+      if (!mounted) return;
+      if (fresh == null) {
+        setState(() {
+          _missing = true;
+          _loading = false;
+        });
+        return;
+      }
+      final pts = !fresh.isManual
           ? await RunDatabase.instance.getPoints(_record.id!)
           : const <RunPoint>[];
       if (!mounted) return;
       // 派生数据只在加载时算一次，避免每次 build 重复遍历全部轨迹点。
       // 绘制用抽稀后的轨迹：长距离详情页与海报不再整段重绘卡顿。
       setState(() {
-        if (fresh != null) _record = fresh;
+        _record = fresh;
         _points = pts;
         _displayPoints = simplifyTrack(pts);
         _splits = splitsOf(pts);
@@ -101,10 +112,12 @@ class _DetailPageState extends State<DetailPage> {
       showRunShareSheet(context, record: _record, points: _displayPoints);
 
   Future<void> _exportGpx() async {
-    if (_record.isManual || _points.isEmpty) {
-      showAppToast(context, '手动记录没有轨迹，无法导出 GPX'.tr);
-      return;
-    }
+    if (_exporting || _points.isEmpty) return;
+    final button = _exportKey.currentContext?.findRenderObject() as RenderBox?;
+    final origin = button == null
+        ? null
+        : button.localToGlobal(Offset.zero) & button.size;
+    setState(() => _exporting = true);
     try {
       final gpx = buildGpx(_record, _points);
       final dir = await getTemporaryDirectory();
@@ -112,22 +125,31 @@ class _DetailPageState extends State<DetailPage> {
         '${dir.path}/runtrail_${_record.start.millisecondsSinceEpoch}.gpx',
       );
       await file.writeAsString(gpx, flush: true);
-      await ShareService.file(file.path, subject: 'RunTrail GPX');
+      if (!mounted) return;
+      await ShareService.file(
+        file.path,
+        subject: 'RunTrail GPX',
+        mimeType: 'application/gpx+xml',
+        sharePositionOrigin: origin,
+      );
       if (!mounted) return;
       showAppToast(context, 'GPX 已生成，选择保存位置'.tr);
     } catch (_) {
       if (!mounted) return;
       showAppToast(context, '导出失败，请重试'.tr);
+    } finally {
+      if (mounted) setState(() => _exporting = false);
     }
   }
 
   Future<void> _editMeta() async {
     final c = context.readColors;
-    final titleCtrl = TextEditingController(text: _record.title);
-    final notesCtrl = TextEditingController(text: _record.notes);
+    var title = _record.title;
+    var notes = _record.notes;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         backgroundColor: c.surface,
         title: Text(
           '编辑标题与备注'.tr,
@@ -136,8 +158,9 @@ class _DetailPageState extends State<DetailPage> {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(
-              controller: titleCtrl,
+            TextFormField(
+              initialValue: title,
+              onChanged: (value) => title = value,
               maxLength: 40,
               style: TextStyle(fontSize: 14, color: c.textPrimary),
               decoration: InputDecoration(
@@ -146,8 +169,9 @@ class _DetailPageState extends State<DetailPage> {
               ),
             ),
             const SizedBox(height: 8),
-            TextField(
-              controller: notesCtrl,
+            TextFormField(
+              initialValue: notes,
+              onChanged: (value) => notes = value,
               maxLines: 3,
               maxLength: 200,
               style: TextStyle(fontSize: 14, color: c.textPrimary),
@@ -174,11 +198,11 @@ class _DetailPageState extends State<DetailPage> {
     try {
       await RunDatabase.instance.updateMeta(
         _record.id!,
-        title: titleCtrl.text.trim(),
-        notes: notesCtrl.text.trim(),
+        title: title.trim(),
+        notes: notes.trim(),
       );
       AppData.instance.bump();
-      await _load();
+      if (mounted) await _load();
     } catch (_) {
       if (!mounted) return;
       showAppToast(context, '保存失败，请重试'.tr);
@@ -227,6 +251,12 @@ class _DetailPageState extends State<DetailPage> {
   @override
   Widget build(BuildContext context) {
     if (_loadError) return LoadErrorPage(onRetry: _load, showBack: true);
+    if (_missing) {
+      return Scaffold(
+        appBar: AppBar(title: Text('跑步详情'.tr)),
+        body: Center(child: Text('这条记录已不存在'.tr)),
+      );
+    }
     final c = context.colors;
     final r = _record;
     final splits = _splits;
@@ -247,45 +277,51 @@ class _DetailPageState extends State<DetailPage> {
                   20,
                   MediaQuery.of(context).padding.top + 8,
                   20,
-                  24,
+                  MediaQuery.paddingOf(context).bottom + 24,
                 ),
                 children: [
                   Row(
                     children: [
                       CircleBtn(
                         Icons.chevron_left_rounded,
+                        tooltip: MaterialLocalizations.of(context)
+                            .backButtonTooltip,
                         onTap: () => Navigator.of(context).pop(),
                       ),
-                      const Spacer(),
-                      Column(
-                        children: [
-                          Text(
-                            '跑步详情'.tr,
-                            style: TextStyle(
-                              fontFamily: c.isEditorial
-                                  ? 'Playfair Display'
-                                  : null,
-                              fontFamilyFallback: c.isEditorial
-                                  ? const ['Noto Sans SC']
-                                  : null,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                              color: c.textPrimary,
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Column(
+                          children: [
+                            Text(
+                              '跑步详情'.tr,
+                              style: TextStyle(
+                                fontFamily: c.isEditorial
+                                    ? 'Playfair Display'
+                                    : null,
+                                fontFamilyFallback: c.isEditorial
+                                    ? const ['Noto Sans SC']
+                                    : null,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                color: c.textPrimary,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 1),
-                          Text(
-                            formatRunTime(r.start),
-                            style: TextStyle(
-                              fontSize: 10,
-                              color: c.textSecondary,
+                            const SizedBox(height: 1),
+                            Text(
+                              formatRunTime(r.start),
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 10,
+                                color: c.textSecondary,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                      const Spacer(),
+                      const SizedBox(width: 6),
                       CircleBtn(
                         Icons.ios_share,
+                        tooltip: '分享成绩海报'.tr,
                         onTap: _loading ? null : _share,
                       ),
                     ],
@@ -301,53 +337,64 @@ class _DetailPageState extends State<DetailPage> {
                     _routeCard(c, r),
                   ],
                   const SizedBox(height: 16),
-                  GridView.count(
-                    crossAxisCount: 3,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 10,
-                    crossAxisSpacing: 10,
-                    childAspectRatio: 1.15,
-                    children: [
-                      _grid(
-                        c,
-                        Icons.route_outlined,
-                        '距离'.tr,
-                        '${r.distanceKm.toStringAsFixed(2)} km',
-                      ),
-                      _grid(
-                        c,
-                        Icons.timer_outlined,
-                        '时长'.tr,
-                        formatDuration(Duration(seconds: r.durationS)),
-                      ),
-                      _grid(
-                        c,
-                        Icons.speed_outlined,
-                        '平均配速'.tr,
-                        formatPace(r.avgPaceSecPerKm),
-                      ),
-                      _grid(
-                        c,
-                        Icons.local_fire_department_outlined,
-                        '卡路里'.tr,
-                        '${r.calories}',
-                      ),
-                      _grid(
-                        c,
-                        Icons.speed_outlined,
-                        '平均速度'.tr,
-                        r.durationS > 0
-                            ? '${(r.distanceKm / (r.durationS / 3600)).toStringAsFixed(1)} km/h'
-                            : '—',
-                      ),
-                      _grid(
-                        c,
-                        Icons.terrain_outlined,
-                        '累计爬升'.tr,
-                        '${r.climbM.round()} m',
-                      ),
-                    ],
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final textSize = MediaQuery.textScalerOf(context)
+                          .scale(14);
+                      final columns = (constraints.maxWidth / (textSize * 7))
+                          .floor()
+                          .clamp(1, 3);
+                      return GridView(
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: columns,
+                          mainAxisSpacing: 10,
+                          crossAxisSpacing: 10,
+                          mainAxisExtent: 40 + textSize * 3.3,
+                        ),
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        children: [
+                          _grid(
+                            c,
+                            Icons.route_outlined,
+                            '距离'.tr,
+                            '${r.distanceKm.toStringAsFixed(2)} km',
+                          ),
+                          _grid(
+                            c,
+                            Icons.timer_outlined,
+                            '时长'.tr,
+                            formatDuration(Duration(seconds: r.durationS)),
+                          ),
+                          _grid(
+                            c,
+                            Icons.speed_outlined,
+                            '平均配速'.tr,
+                            formatPace(r.avgPaceSecPerKm),
+                          ),
+                          _grid(
+                            c,
+                            Icons.local_fire_department_outlined,
+                            '卡路里'.tr,
+                            '${r.calories}',
+                          ),
+                          _grid(
+                            c,
+                            Icons.speed_outlined,
+                            '平均速度'.tr,
+                            r.durationS > 0
+                                ? '${(r.distanceKm / (r.durationS / 3600)).toStringAsFixed(1)} km/h'
+                                : '—',
+                          ),
+                          _grid(
+                            c,
+                            Icons.terrain_outlined,
+                            '累计爬升'.tr,
+                            '${r.climbM.round()} m',
+                          ),
+                        ],
+                      );
+                    },
                   ),
                   if (splits.isNotEmpty) ...[
                     const SizedBox(height: 12),
@@ -358,25 +405,26 @@ class _DetailPageState extends State<DetailPage> {
                     _elevationCard(c, elevations),
                   ],
                   const SizedBox(height: 16),
-                  if (!r.isManual) ...[
+                  if (_points.isNotEmpty) ...[
                     GhostButton(
                       '导出 GPX'.tr,
+                      key: _exportKey,
                       icon: Icons.route_outlined,
-                      onTap: _loading ? null : _exportGpx,
+                      onTap: _loading || _exporting ? null : _exportGpx,
                     ),
                     const SizedBox(height: 10),
                   ],
                   GhostButton(
                     '编辑标题与备注'.tr,
                     icon: Icons.edit_outlined,
-                    onTap: _editMeta,
+                    onTap: _loading ? null : _editMeta,
                   ),
                   const SizedBox(height: 10),
                   GhostButton(
                     '删除这条记录'.tr,
                     color: c.danger,
                     icon: Icons.delete_outline,
-                    onTap: _delete,
+                    onTap: _loading ? null : _delete,
                   ),
                 ],
               ),
@@ -462,6 +510,13 @@ class _DetailPageState extends State<DetailPage> {
   }
 
   Widget _routeCard(AppPalette c, RunRecord r) {
+    if (!_loading && _displayPoints.length < 2) {
+      return AppCard(
+        child: Center(
+          child: Text('暂无可显示的轨迹'.tr, style: TextStyle(color: c.textSecondary)),
+        ),
+      );
+    }
     return Container(
       height: 220,
       decoration: BoxDecoration(
@@ -581,14 +636,14 @@ class _DetailPageState extends State<DetailPage> {
               if (fastest != null)
                 Text(
                   '${'最快'.tr} ${formatPace(fastest)}',
-                  style: TextStyle(fontSize: 11, color: c.accent),
+                  style: TextStyle(fontSize: 12, color: c.actionForeground),
                 ),
             ],
           ),
           const SizedBox(height: 14),
           // 长距离（20km+）柱子数量会超出屏宽：横向滚动兜底防溢出。
           SizedBox(
-            height: 110,
+            height: 84 + MediaQuery.textScalerOf(context).scale(26),
             child: LayoutBuilder(
               builder: (context, constraints) => SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
@@ -627,7 +682,7 @@ class _DetailPageState extends State<DetailPage> {
             formatPace(secs),
             style: TextStyle(
               fontSize: 9,
-              color: secs == fastest ? c.accent : c.textSecondary,
+              color: secs == fastest ? c.actionForeground : c.textSecondary,
             ),
           ),
           const SizedBox(height: 5),
@@ -636,7 +691,9 @@ class _DetailPageState extends State<DetailPage> {
               begin: 0,
               end: (secs / maxPace * 66).clamp(12, 66).toDouble(),
             ),
-            duration: const Duration(milliseconds: 450),
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 450),
             curve: Curves.easeOutCubic,
             builder: (_, h, child) => Container(
               width: 22,

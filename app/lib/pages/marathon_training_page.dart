@@ -158,6 +158,9 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
     setState(() => _planBusy = true);
     try {
       final plans = await TrainingPlanCatalog.plans();
+      final hasBundledUpdate =
+          _planId == TrainingPlanCatalog.builtInId &&
+          await TrainingPlanCatalog.hasBundledUpdate();
       if (!mounted) return;
       final choice = await showModalBottomSheet<String>(
         context: context,
@@ -174,6 +177,13 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
                     title: Text('我的训练计划'),
                     subtitle: Text('同一时间只启用一份计划的提醒，切换不会删除记录。'),
                   ),
+                  if (hasBundledUpdate)
+                    ListTile(
+                      leading: const Icon(Icons.update),
+                      title: const Text('应用新版厦门计划'),
+                      subtitle: const Text('更新 11 月 23 日起的未完成安排，原计划存入历史记录。'),
+                      onTap: () => Navigator.pop(ctx, '__bundled_update__'),
+                    ),
                   ListTile(
                     leading: const Icon(Icons.add),
                     title: const Text('添加赛事 · AI 生成计划'),
@@ -205,6 +215,11 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
         if (mounted && saved == true) {
           showAppToast(context, '已保存的计划可在“我的训练计划”中选择启用');
         }
+      } else if (choice == '__bundled_update__') {
+        await TrainingPlanCatalog.applyBundledUpdate();
+        _adjustmentRequest = null;
+        _adjustmentPlanId = null;
+        await _reloadSavedPlan('已应用新版厦门计划');
       } else if (choice != _planId) {
         // Cancel old alarms before switching so two plans never remain scheduled.
         final wasEnabled = await TrainingReminderService.enabled();
@@ -216,6 +231,7 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
             _tasks = _loadPlan();
             _reminderEnabled = false;
           });
+          await _tasks;
         }
         if (wasEnabled) {
           try {
@@ -238,6 +254,29 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
       }
     } finally {
       if (mounted) setState(() => _planBusy = false);
+    }
+  }
+
+  Future<void> _reloadSavedPlan([String? successMessage]) async {
+    if (mounted) {
+      setState(() => _tasks = _loadPlan());
+      await _tasks;
+    }
+    if (await TrainingReminderService.enabled()) {
+      final time = await TrainingReminderService.time();
+      try {
+        await TrainingReminderService.configure(
+          enabled: true,
+          hour: time.$1,
+          minute: time.$2,
+        );
+      } catch (error) {
+        if (mounted) showAppToast(context, '计划已保存，但提醒同步失败，请重新设置：$error');
+        return;
+      }
+    }
+    if (mounted && successMessage != null) {
+      showAppToast(context, successMessage);
     }
   }
 
@@ -411,6 +450,13 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
         throw StateError('训练或恢复数据已变化，请重新确认发送');
       }
       if (!mounted || request != _aiRequest) return;
+      final confirmedSettings = await AiCoachSettingsStore.instance.load();
+      if (confirmedSettings.config?.endpoint != config.endpoint ||
+          confirmedSettings.config?.model != config.model ||
+          confirmedSettings.apiKey != settings.apiKey) {
+        throw StateError('AI 服务设置已变化，请重新确认发送');
+      }
+      if (!mounted || request != _aiRequest) return;
       setState(() => _aiWaiting = true);
       final draft = await AiPlanGenerator.generateAdjustment(
         existingPlan: source,
@@ -516,21 +562,7 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
       );
       _adjustmentRequest = null;
       _adjustmentPlanId = null;
-      if (mounted) setState(() => _tasks = _loadPlan());
-      if (await TrainingReminderService.enabled()) {
-        final time = await TrainingReminderService.time();
-        try {
-          await TrainingReminderService.configure(
-            enabled: true,
-            hour: time.$1,
-            minute: time.$2,
-          );
-        } catch (error) {
-          if (mounted) showAppToast(context, '计划已保存，但提醒同步失败，请重新设置：$error');
-          return;
-        }
-      }
-      if (mounted) showAppToast(context, '已保存 AI 调整方案');
+      await _reloadSavedPlan('已保存 AI 调整方案');
     } catch (error) {
       if (mounted && request == _aiRequest) {
         showAppToast(context, 'AI 调整未完成：$error');
@@ -620,19 +652,7 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
           throw StateError('跑步记录已变化，请重新生成建议');
         }
         await AdaptiveTrainingService.apply(proposal);
-        if (mounted) setState(() => _tasks = _loadPlan());
-        if (await TrainingReminderService.enabled()) {
-          final time = await TrainingReminderService.time();
-          try {
-            await TrainingReminderService.configure(
-              enabled: true,
-              hour: time.$1,
-              minute: time.$2,
-            );
-          } catch (error) {
-            if (mounted) showAppToast(context, '计划已保存，但提醒同步失败，请重新设置：$error');
-          }
-        }
+        await _reloadSavedPlan();
       } catch (e) {
         if (mounted) {
           showAppToast(context, '调整失败：$e');
@@ -654,6 +674,7 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
     final submitted = await _showPlanDialog<bool>(
       builder: (dialogContext) => StatefulBuilder(
         builder: (ctx, refresh) => AlertDialog(
+          scrollable: true,
           title: Text('${task.date} 训练反馈'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -735,17 +756,23 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
 
   @override
   Widget build(BuildContext context) {
+    final compact =
+        MediaQuery.sizeOf(context).width < 440 ||
+        MediaQuery.textScalerOf(context).scale(16) >= 24;
+    final reminderUnavailable = _reminderBusy || _planBusy || _aiBusy;
     return Scaffold(
       appBar: AppBar(
         title: const Text('训练计划'),
         actions: [
-          IconButton(
-            tooltip: '分享完整训练计划',
-            icon: const Icon(Icons.ios_share),
-            onPressed: _shareBusy || _planBusy || _aiBusy ? null : _sharePlan,
-          ),
+          if (!_aiWaiting)
+            IconButton(
+              tooltip: '分享完整训练计划',
+              icon: const Icon(Icons.ios_share),
+              onPressed: _shareBusy || _planBusy || _aiBusy ? null : _sharePlan,
+            ),
           if (_aiWaiting)
-            TextButton(
+            IconButton(
+              tooltip: '取消等待',
               onPressed: () {
                 setState(() {
                   ++_aiRequest;
@@ -754,7 +781,7 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
                 });
                 showAppToast(context, '已取消等待，迟到结果不会保存；已发出的服务请求可能仍计费');
               },
-              child: const Text('取消等待'),
+              icon: const Icon(Icons.close),
             ),
           IconButton(
             tooltip: '我的训练计划 · 添加赛事',
@@ -763,16 +790,38 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
                 ? null
                 : _managePlans,
           ),
-          IconButton(
-            tooltip: 'AI 服务设置',
-            icon: const Icon(Icons.tune_rounded),
-            onPressed: _aiBusy ? null : _openAiSettings,
-          ),
-          IconButton(
-            tooltip: '设置每日提醒时间',
-            icon: const Icon(Icons.notifications_outlined),
-            onPressed: _reminderBusy ? null : _settings,
-          ),
+          if (compact)
+            PopupMenuButton<String>(
+              tooltip: '更多训练设置',
+              enabled: !_aiBusy,
+              onSelected: (choice) {
+                if (choice == 'ai') {
+                  _openAiSettings();
+                } else {
+                  _settings();
+                }
+              },
+              itemBuilder: (_) => [
+                const PopupMenuItem(value: 'ai', child: Text('AI 服务设置')),
+                PopupMenuItem(
+                  value: 'reminder',
+                  enabled: !reminderUnavailable,
+                  child: const Text('设置每日提醒时间'),
+                ),
+              ],
+            )
+          else ...[
+            IconButton(
+              tooltip: 'AI 服务设置',
+              icon: const Icon(Icons.tune_rounded),
+              onPressed: _aiBusy ? null : _openAiSettings,
+            ),
+            IconButton(
+              tooltip: '设置每日提醒时间',
+              icon: const Icon(Icons.notifications_outlined),
+              onPressed: reminderUnavailable ? null : _settings,
+            ),
+          ],
         ],
       ),
       body: SafeArea(
@@ -789,6 +838,9 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
             child: FutureBuilder<List<TrainingTask>>(
               future: _tasks,
               builder: (context, snapshot) {
+                if (snapshot.connectionState != ConnectionState.done) {
+                  return const Center(child: CircularProgressIndicator());
+                }
                 if (snapshot.hasError) {
                   return Center(
                     child: Padding(

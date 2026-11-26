@@ -21,7 +21,17 @@ class _RunFinishOverlayState extends State<RunFinishOverlay>
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1500),
-  )..forward();
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.value = 1;
+    } else if (_controller.isDismissed && !_controller.isAnimating) {
+      _controller.forward();
+    }
+  }
 
   @override
   void dispose() {

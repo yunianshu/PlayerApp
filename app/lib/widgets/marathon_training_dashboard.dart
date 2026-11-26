@@ -185,6 +185,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
               Expanded(
                 child: TextButton.icon(
                   key: const ValueKey('training-date-picker'),
+                  style: TextButton.styleFrom(foregroundColor: p.actionForeground),
                   icon: const Icon(Icons.calendar_month_outlined),
                   label: Text('$selectedDate ${_weekday(_day(selectedDate))}'),
                   onPressed: () async {
@@ -203,6 +204,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
               if (todayTask != null)
                 TextButton(
                   key: const ValueKey('training-return-today'),
+                  style: TextButton.styleFrom(foregroundColor: p.actionForeground),
                   onPressed: () => _select(todayTask),
                   child: const Text('今天'),
                 ),

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../core/calendar.dart';
 import '../core/theme.dart';
 import '../widgets/ai_plan_design.dart';
 
 import '../services/ai_coach_settings.dart';
 import '../services/ai_plan_generator.dart';
+import '../services/ai_training_coach.dart';
 import '../services/training_plan_catalog.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/weight_ai_consent.dart';
@@ -92,9 +94,9 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
   Future<void> _pickRace() async {
     final date = await showDatePicker(
       context: context,
-      initialDate: _race ?? _start.add(const Duration(days: 112)),
-      firstDate: _start.add(const Duration(days: 28)),
-      lastDate: _start.add(const Duration(days: 365)),
+      initialDate: _race ?? Calendar.addDays(_start, 112),
+      firstDate: Calendar.addDays(_start, 28),
+      lastDate: Calendar.addDays(_start, 365),
       helpText: '选择马拉松比赛日期',
       builder: (ctx, child) =>
           Theme(data: PlanDesign.theme(context), child: child!),
@@ -401,6 +403,19 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
         return;
       }
     }
+    if (_step == 1) {
+      try {
+        GenericTrainingRequest.validateTrainingBase(
+          weeklyKm: double.parse(_weekly.text),
+          longestRunKm: double.parse(_longest.text),
+          recent10kMinutes: double.tryParse(_tenKm.text),
+          recovery: _recovery,
+        );
+      } on AiCoachException catch (error) {
+        showAppToast(context, error.message);
+        return;
+      }
+    }
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() => _step++);
     _scrollToTop();
@@ -541,8 +556,13 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
           ? Padding(
               padding: const EdgeInsets.only(top: 16),
               child: _responsivePair(
-                _field('plan-goal-hours', '目标小时', _goalHours),
-                _field('plan-goal-minutes', '剩余分钟', _goalMinutes),
+                _field('plan-goal-hours', '目标小时', _goalHours, optional: true),
+                _field(
+                  'plan-goal-minutes',
+                  '剩余分钟',
+                  _goalMinutes,
+                  optional: true,
+                ),
               ),
             )
           : const SizedBox(height: 10),
@@ -969,7 +989,7 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
   Widget build(BuildContext context) => Theme(
     data: PlanDesign.theme(context),
     child: PopScope(
-      canPop: _busy || _draft != null || _step == 0,
+      canPop: !_saving && (_busy || _draft != null || _step == 0),
       // ignore: deprecated_member_use
       onPopInvoked: (didPop) {
         if (!didPop && !_busy && _draft == null && _step > 0) _previousStep();
@@ -1089,7 +1109,22 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
                       padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
                       keyboardDismissBehavior:
                           ScrollViewKeyboardDismissBehavior.onDrag,
-                      children: [_draft == null ? _inputs() : _preview()],
+                      children: [
+                        TweenAnimationBuilder<double>(
+                          key: ValueKey(_draft == null ? _step : 3),
+                          tween: Tween(begin: 0, end: 1),
+                          duration: _motion,
+                          curve: Curves.easeOutCubic,
+                          builder: (_, value, child) => Opacity(
+                            opacity: value,
+                            child: Transform.translate(
+                              offset: Offset(0, 8 * (1 - value)),
+                              child: child,
+                            ),
+                          ),
+                          child: _draft == null ? _inputs() : _preview(),
+                        ),
+                      ],
                     ),
                   ),
                 ),

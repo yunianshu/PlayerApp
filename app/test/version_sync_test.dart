@@ -28,17 +28,17 @@ List<String> _assetEntries(String pubspec) {
 }
 
 void main() {
-  test('Diagnostics.appVersion 与 pubspec.yaml version 一致', () {
-    final pubspec = File('pubspec.yaml').readAsStringSync();
-    final match = RegExp(r'^version:\s*(\S+)', multiLine: true)
-        .firstMatch(pubspec);
-    expect(match, isNotNull, reason: 'pubspec.yaml 缺少 version 字段');
-    expect(
-      Diagnostics.appVersion,
-      match!.group(1),
-      reason: 'Diagnostics.appVersion 与 pubspec 版本不一致——'
-          '升版本时两处都要改（显示完整版本依赖此常量）',
-    );
+  test('诊断版本与主工程、鸿蒙工程的版本一致', () {
+    final versionField = RegExp(r'^version:\s*(\S+)', multiLine: true);
+    for (final manifest in ['pubspec.yaml', 'pubspec_ohos.yaml']) {
+      final match = versionField.firstMatch(File(manifest).readAsStringSync());
+      expect(match, isNotNull, reason: '$manifest 缺少 version 字段');
+      expect(
+        match!.group(1),
+        Diagnostics.appVersion,
+        reason: '$manifest 的版本应与关于页和诊断日志一致',
+      );
+    }
   });
 
   test('pubspec_ohos 资源声明与主 pubspec 一致', () {
@@ -50,7 +50,8 @@ void main() {
     expect(
       ohosAssets.toSet().containsAll(mainAssets),
       isTrue,
-      reason: 'pubspec_ohos.yaml 缺少资源声明：'
+      reason:
+          'pubspec_ohos.yaml 缺少资源声明：'
           '${mainAssets.where((a) => !ohosAssets.contains(a)).join(', ')}'
           '——鸿蒙包会漏掉这些文件（曾导致课程页视频缺失）',
     );

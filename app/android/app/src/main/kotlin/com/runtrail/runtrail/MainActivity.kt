@@ -39,7 +39,8 @@ class MainActivity : FlutterActivity() {
     private var audioManager: AudioManager? = null
     private var audioFocusRequest: AudioFocusRequest? = null
     private val legacyFocusListener = AudioManager.OnAudioFocusChangeListener { }
-    private var ttsFocusUtterances = 0
+    private val ttsFocusUtterances = mutableSetOf<String>()
+    private var ttsRequestNumber = 0L
 
     private var filePickResult: MethodChannel.Result? = null
 
@@ -123,7 +124,7 @@ class MainActivity : FlutterActivity() {
                         val flush = call.argument<Boolean>("flush") == true
                         val engine = tts
                         if (!text.isNullOrBlank() && ttsReady && engine != null) {
-                            val id = "runtrail-${System.currentTimeMillis()}"
+                            val id = "runtrail-${++ttsRequestNumber}"
                             val queue = if (flush) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
                             // 播报音量跟随媒体音量，但设上下限：KEY_PARAM_VOLUME
                             // 是相对音量（与媒体音量相乘），纯按比例缩放会让实际
@@ -143,7 +144,10 @@ class MainActivity : FlutterActivity() {
                             }
                             val status = engine.speak(text, queue, params, id)
                             if (status == TextToSpeech.SUCCESS) {
-                                if (ttsFocusUtterances++ == 0) requestSpeechAudioFocus()
+                                val alreadySpeaking = ttsFocusUtterances.isNotEmpty()
+                                if (flush) ttsFocusUtterances.clear()
+                                ttsFocusUtterances.add(id)
+                                if (!alreadySpeaking) requestSpeechAudioFocus()
                                 result.success(true)
                             } else {
                                 releaseTts()
@@ -229,7 +233,12 @@ class MainActivity : FlutterActivity() {
                             override fun onDone(utteranceId: String?) {
                                 ttsHandler.post {
                                     if (generation != ttsGeneration) return@post
-                                    finishSpeechUtterance()
+                                    finishSpeechUtterance(utteranceId)
+                                }
+                            }
+                            override fun onStop(utteranceId: String?, interrupted: Boolean) {
+                                ttsHandler.post {
+                                    if (generation == ttsGeneration) finishSpeechUtterance(utteranceId)
                                 }
                             }
                             @Deprecated("Android compatibility callback")
@@ -238,7 +247,7 @@ class MainActivity : FlutterActivity() {
                             }
                             override fun onError(utteranceId: String?, errorCode: Int) {
                                 ttsHandler.post {
-                                    if (generation != ttsGeneration) return@post
+                                    if (generation != ttsGeneration || utteranceId !in ttsFocusUtterances) return@post
                                     releaseTts()
                                     ttsChannel.invokeMethod("error", mapOf(
                                         "utteranceId" to utteranceId,
@@ -349,14 +358,13 @@ class MainActivity : FlutterActivity() {
     }
 
     /** 一条播报播完：所有队列清空后归还焦点，其他应用恢复音量。 */
-    private fun finishSpeechUtterance() {
-        if (ttsFocusUtterances == 0) return
-        ttsFocusUtterances--
-        if (ttsFocusUtterances == 0) abandonSpeechAudioFocus()
+    private fun finishSpeechUtterance(id: String?) {
+        if (!ttsFocusUtterances.remove(id)) return
+        if (ttsFocusUtterances.isEmpty()) abandonSpeechAudioFocus()
     }
 
     private fun abandonSpeechAudioFocus() {
-        ttsFocusUtterances = 0
+        ttsFocusUtterances.clear()
         val manager = audioManager ?: return
         if (Build.VERSION.SDK_INT >= 26) {
             audioFocusRequest?.let { manager.abandonAudioFocusRequest(it) }

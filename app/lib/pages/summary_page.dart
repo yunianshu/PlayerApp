@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
 import '../widgets/app_toast.dart';
 
 import '../widgets/run_share_sheet.dart';
@@ -17,6 +18,7 @@ import '../services/run_math.dart';
 import '../services/tts_service.dart';
 import '../widgets/common.dart';
 import '../widgets/route_painter.dart';
+import 'home_page.dart' show formatRunTime;
 
 /// 每公里分段配速（秒/公里），由轨迹点计算。
 List<(int, double)> splitsOf(List<RunPoint> pts) {
@@ -116,9 +118,8 @@ class _SummaryPageState extends State<SummaryPage> {
       ),
     );
     if (go == true && mounted) {
-      await Navigator.of(context).push(
-        CoursePage.route(stretchCourse, '拉伸完成！'),
-      );
+      await Navigator.of(context)
+          .push(CoursePage.route(stretchCourse, '拉伸完成！'));
     }
   }
 
@@ -157,9 +158,6 @@ class _SummaryPageState extends State<SummaryPage> {
     }
     if (!mounted) return;
     setState(() => _saved = true);
-    await Future.delayed(const Duration(milliseconds: 600));
-    if (!mounted) return;
-    Navigator.of(context).popUntil((r) => r.isFirst);
   }
 
   Future<void> _share() =>
@@ -213,6 +211,7 @@ class _SummaryPageState extends State<SummaryPage> {
   Widget build(BuildContext context) {
     final c = context.colors;
     final r = widget.record;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final splits = _splits;
     final fastest = splits.isEmpty
         ? null
@@ -230,159 +229,201 @@ class _SummaryPageState extends State<SummaryPage> {
         body: Stack(
           children: [
             Backdrop(
-          child: SafeArea(
-            top: false,
-            bottom: false,
-            child: ListView(
-              physics: dampedPhysics,
-              padding: EdgeInsets.fromLTRB(
-                20,
-                MediaQuery.of(context).padding.top + 12,
-                20,
-                24,
-              ),
-              children: [
-                const SizedBox(height: 8),
-                // 入场：奖杯缩放淡入。
-                TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0, end: 1),
-                  duration: const Duration(milliseconds: 420),
-                  curve: Curves.easeOutBack,
-                  builder: (_, v, child) => Transform.scale(
-                    scale: v,
-                    child: Opacity(opacity: v.clamp(0, 1), child: child),
+              child: SafeArea(
+                top: false,
+                bottom: false,
+                child: ListView(
+                  physics: dampedPhysics,
+                  padding: EdgeInsets.fromLTRB(
+                    20,
+                    MediaQuery.of(context).padding.top + 12,
+                    20,
+                    MediaQuery.paddingOf(context).bottom + 24,
                   ),
-                  child: Center(
-                    child: Container(
-                      width: 64,
-                      height: 64,
-                      decoration: BoxDecoration(
-                        // 编辑风：荧光绿实心圆；其余主题：渐变 + 辉光。
-                        gradient: c.isEditorial ? null : accentGradient(c),
-                        color: c.isEditorial ? c.accent : null,
-                        shape: BoxShape.circle,
-                        boxShadow: c.isEditorial
-                            ? null
-                            : [
-                                BoxShadow(
-                                  color: c.glow,
-                                  blurRadius: 20,
-                                  offset: const Offset(0, 6),
-                                ),
-                              ],
+                  children: [
+                    const SizedBox(height: 8),
+                    // 入场：奖杯缩放淡入。
+                    TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0, end: 1),
+                      duration: reduceMotion
+                          ? Duration.zero
+                          : const Duration(milliseconds: 420),
+                      curve: Curves.easeOutBack,
+                      builder: (_, v, child) => Transform.scale(
+                        scale: v,
+                        child: Opacity(opacity: v.clamp(0, 1), child: child),
                       ),
-                      child: Icon(
-                        Icons.emoji_events_rounded,
-                        size: 30,
-                        color: c.onAccent,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Center(
-                  child: Column(
-                    children: [
-                      if (c.isEditorial) ...[
-                        Text('DONE', style: kickerStyle(c)),
-                        const SizedBox(height: 2),
-                      ],
-                      Text(
-                        '跑步完成！'.tr,
-                        style: TextStyle(
-                          fontFamily: c.isEditorial ? 'Playfair Display' : null,
-                          fontFamilyFallback: c.isEditorial
-                              ? const ['Noto Sans SC']
-                              : null,
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                          color: c.textPrimary,
+                      child: Center(
+                        child: Container(
+                          width: 64,
+                          height: 64,
+                          decoration: BoxDecoration(
+                            // 编辑风：荧光绿实心圆；其余主题：渐变 + 辉光。
+                            gradient: c.isEditorial ? null : accentGradient(c),
+                            color: c.isEditorial ? c.accent : null,
+                            shape: BoxShape.circle,
+                            boxShadow: c.isEditorial
+                                ? null
+                                : [
+                                    BoxShadow(
+                                      color: c.glow,
+                                      blurRadius: 20,
+                                      offset: const Offset(0, 6),
+                                    ),
+                                  ],
+                          ),
+                          child: Icon(
+                            Icons.emoji_events_rounded,
+                            size: 30,
+                            color: c.onAccent,
+                          ),
                         ),
                       ),
+                    ),
+                    const SizedBox(height: 12),
+                    Center(
+                      child: Column(
+                        children: [
+                          if (c.isEditorial) ...[
+                            Text('DONE', style: kickerStyle(c)),
+                            const SizedBox(height: 2),
+                          ],
+                          Text(
+                            '跑步完成！'.tr,
+                            style: TextStyle(
+                              fontFamily: c.isEditorial
+                                  ? 'Playfair Display'
+                                  : null,
+                              fontFamilyFallback: c.isEditorial
+                                  ? const ['Noto Sans SC']
+                                  : null,
+                              fontSize: 24,
+                              fontWeight: FontWeight.bold,
+                              color: c.textPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Center(
+                      child: Text(
+                        '${formatRunTime(r.start)} · ${_runKind(r.start).tr}',
+                        style: TextStyle(fontSize: 12, color: c.textSecondary),
+                      ),
+                    ),
+                    if (_saved)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Center(
+                          child: Text(
+                            '已保存 ✓'.tr,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: c.actionForeground,
+                            ),
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: 16),
+                    if (_displayPoints.length >= 2)
+                      Container(
+                        height: 190,
+                        decoration: BoxDecoration(
+                          gradient: mapGradient(c),
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                        ),
+                        child: CustomPaint(
+                          painter: RoutePainter(
+                            _displayPoints,
+                            strokeWidth: 3.5,
+                            palette: c,
+                          ),
+                        ),
+                      )
+                    else
+                      AppCard(
+                        child: Center(
+                          child: Text(
+                            '暂无可显示的轨迹'.tr,
+                            style: TextStyle(color: c.textSecondary),
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: 16),
+                    _distanceCard(c, r),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        MetricTile(
+                          icon: Icons.timer_outlined,
+                          label: '时长'.tr,
+                          value: formatDuration(Duration(seconds: r.durationS)),
+                        ),
+                        const SizedBox(width: 10),
+                        MetricTile(
+                          icon: Icons.speed_outlined,
+                          label: '平均配速'.tr,
+                          value: formatPace(r.avgPaceSecPerKm),
+                        ),
+                        const SizedBox(width: 10),
+                        MetricTile(
+                          icon: Icons.local_fire_department_outlined,
+                          label: '卡路里'.tr,
+                          value: '${r.calories}',
+                        ),
+                      ],
+                    ),
+                    if (splits.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      _splitsCard(c, splits, fastest),
                     ],
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Center(
-                  child: Text(
-                    '${'今天'.tr} ${_hhmm(r.start)} · ${_runKind(r.start).tr}',
-                    style: TextStyle(fontSize: 12, color: c.textSecondary),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Container(
-                  height: 190,
-                  decoration: BoxDecoration(
-                    gradient: mapGradient(c),
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                  ),
-                  child: CustomPaint(
-                    painter: RoutePainter(
-                      _displayPoints,
-                      strokeWidth: 3.5,
-                      palette: c,
+                    const SizedBox(height: 18),
+                    PrimaryButton(
+                      label: _saved
+                          ? '完成'.tr
+                          : _saving
+                          ? '保存中…'.tr
+                          : '保存记录'.tr,
+                      onTap: _saved
+                          ? () =>
+                                Navigator.of(context)
+                                    .popUntil((route) => route.isFirst)
+                          : _saving
+                          ? null
+                          : _save,
                     ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                _distanceCard(c, r),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    MetricTile(
-                      icon: Icons.timer_outlined,
-                      label: '时长'.tr,
-                      value: formatDuration(Duration(seconds: r.durationS)),
+                    const SizedBox(height: 10),
+                    GhostButton(
+                      '分享成绩海报'.tr,
+                      icon: Icons.ios_share,
+                      onTap: _share,
                     ),
-                    const SizedBox(width: 10),
-                    MetricTile(
-                      icon: Icons.speed_outlined,
-                      label: '平均配速'.tr,
-                      value: formatPace(r.avgPaceSecPerKm),
+                    const SizedBox(height: 10),
+                    GhostButton(
+                      '跑后拉伸'.tr,
+                      icon: Icons.self_improvement,
+                      onTap: () =>
+                          Navigator.of(context)
+                              .push(CoursePage.route(stretchCourse, '拉伸完成！')),
                     ),
-                    const SizedBox(width: 10),
-                    MetricTile(
-                      icon: Icons.local_fire_department_outlined,
-                      label: '卡路里'.tr,
-                      value: '${r.calories}',
-                    ),
+                    if (!_saved) ...[
+                      const SizedBox(height: 10),
+                      GhostButton(
+                        '放弃这条记录'.tr,
+                        color: c.danger,
+                        onTap: _saving ? null : _confirmDiscard,
+                      ),
+                    ],
                   ],
                 ),
-                if (splits.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  _splitsCard(c, splits, fastest),
-                ],
-                const SizedBox(height: 18),
-                PrimaryButton(
-                  label: _saved
-                      ? '已保存 ✓'.tr
-                      : _saving
-                      ? '保存中…'.tr
-                      : '保存记录'.tr,
-                  onTap: _saved || _saving ? null : _save,
-                ),
-                const SizedBox(height: 10),
-                GhostButton('分享成绩海报'.tr, icon: Icons.ios_share, onTap: _share),
-                const SizedBox(height: 10),
-                GhostButton(
-                  '跑后拉伸'.tr,
-                  icon: Icons.self_improvement,
-                  onTap: () => Navigator.of(context).push(
-                    CoursePage.route(stretchCourse, '拉伸完成！'),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                GhostButton(
-                  '放弃这条记录'.tr,
-                  color: c.danger,
-                  onTap: _saving || _saved ? null : _confirmDiscard,
-                ),
-              ],
-            ),
-          ),
+              ),
             ),
             // 完赛庆祝纸屑（一次性，不挡交互；Keep 完赛撒花同款交互）。
-            const Positioned.fill(child: IgnorePointer(child: ConfettiBurst())),
+            if (!reduceMotion)
+              const Positioned.fill(
+                child: IgnorePointer(child: ConfettiBurst()),
+              ),
           ],
         ),
       ),
@@ -395,43 +436,49 @@ class _SummaryPageState extends State<SummaryPage> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    r.distanceKm.toStringAsFixed(2),
-                    style: TextStyle(
-                      fontFamily: c.isEditorial ? 'Playfair Display' : null,
-                      fontSize: 42,
-                      fontWeight: FontWeight.bold,
-                      // 编辑风荧光绿在米底对比不足，大数字用墨色。
-                      color: c.isEditorial ? c.textPrimary : c.accent,
-                      height: 1,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Text(
-                      '公里'.tr,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: c.textSecondary,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        r.distanceKm.toStringAsFixed(2),
+                        style: TextStyle(
+                          fontFamily: c.isEditorial ? 'Playfair Display' : null,
+                          fontSize: 42,
+                          fontWeight: FontWeight.bold,
+                          // 编辑风荧光绿在米底对比不足，大数字用墨色。
+                          color: c.isEditorial ? c.textPrimary : c.accent,
+                          height: 1,
+                        ),
                       ),
-                    ),
+                      const SizedBox(width: 6),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Text(
+                          '公里'.tr,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: c.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                '跑步距离'.tr,
-                style: TextStyle(fontSize: 11, color: c.textSecondary),
-              ),
-            ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '跑步距离'.tr,
+                  style: TextStyle(fontSize: 11, color: c.textSecondary),
+                ),
+              ],
+            ),
           ),
           Icon(Icons.route_outlined, size: 24, color: c.textMuted),
         ],
@@ -449,8 +496,10 @@ class _SummaryPageState extends State<SummaryPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
             children: [
               Text(
                 '分段配速'.tr,
@@ -463,7 +512,7 @@ class _SummaryPageState extends State<SummaryPage> {
               if (fastest != null)
                 Text(
                   '${'最快'.tr} ${formatPace(fastest)}',
-                  style: TextStyle(fontSize: 11, color: c.accent),
+                  style: TextStyle(fontSize: 12, color: c.actionForeground),
                 ),
             ],
           ),
@@ -521,9 +570,6 @@ class _SummaryPageState extends State<SummaryPage> {
     );
   }
 }
-
-String _hhmm(DateTime t) =>
-    '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
 String _runKind(DateTime t) {
   final h = t.hour;

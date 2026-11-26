@@ -54,6 +54,54 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+  testWidgets('home shortcut opens today’s existing measurement for editing', (
+    tester,
+  ) async {
+    final service = BodyWeightService();
+    final today = DateTime(2026, 11, 24);
+    await service.save(
+      const BodyWeightRecord(date: '2026-11-24', kg: 65.3),
+      now: today,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: BodyWeightPage(service: service, now: today, openToday: true),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('编辑体重'), findsOneWidget);
+    expect(find.text('65.3'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('weight-kg')), '65.1');
+    await tester.tap(find.text('保存'));
+    await tester.pumpAndSettle();
+    expect((await service.snapshot()).records.single.kg, 65.1);
+  });
+  testWidgets(
+    'one measurement has a single axis label and retains saved precision',
+    (tester) async {
+      final service = BodyWeightService();
+      final today = DateTime(2026, 11, 24);
+      await service.save(
+        const BodyWeightRecord(date: '2026-11-24', kg: 65.14),
+        now: today,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: BodyWeightPage(service: service, now: today),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final axis = find.byWidgetPredicate(
+        (widget) => widget is Wrap && widget.alignment == WrapAlignment.center,
+      );
+      expect(
+        find.descendant(of: axis, matching: find.text('2026-11-24')),
+        findsOneWidget,
+      );
+      expect(find.text('65.14 kg'), findsWidgets);
+      expect(tester.takeException(), isNull);
+    },
+  );
   testWidgets('AI consent is explicit optional and discloses minimized data', (
     tester,
   ) async {

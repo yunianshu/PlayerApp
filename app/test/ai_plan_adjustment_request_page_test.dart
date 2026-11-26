@@ -186,6 +186,20 @@ void main() {
     expect(result?.userRequest, '增加跑量');
     expect(tester.takeException(), isNull);
   });
+  testWidgets('blank untouched ideas on a long form scroll back to the error', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    bool returned = false;
+    await open(tester, scale: 1.6, onResult: (_) => returned = true);
+    await submit(tester);
+    expect(returned, isFalse);
+    expect(find.text('请先写下你希望怎样调整计划').hitTestable(), findsOneWidget);
+  });
+
   testWidgets('system back discards request', (tester) async {
     var returned = false;
     AiPlanAdjustmentRequest? result;

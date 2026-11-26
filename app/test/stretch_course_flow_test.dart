@@ -88,16 +88,17 @@ void main() {
   );
 
   testWidgets(
-    'all ten exact boundaries finish after 240 seconds without old media',
+    'all ten exact boundaries finish after 240 seconds with side-matched media',
     (tester) async {
       await tester.pumpWidget(_wrap(_page));
+      await tester.pump();
       for (var i = 0; i < stretchCourse.steps.length; i++) {
         final step = stretchCourse.steps[i];
         expect(find.text(step.name), findsOneWidget);
         expect(_remaining(tester), step.seconds);
-        expect(find.byType(ExerciseVideo), findsNothing);
-        expect(find.byType(Image), findsNothing);
-        expect(find.text('暂无匹配演示视频，请按文字指引练习'), findsOneWidget);
+        // 每步都走全屏演示视频（测试环境无视频插件，内部自动回退示意图）。
+        expect(find.byType(ExerciseVideo), findsOneWidget);
+        expect(find.text('暂无匹配演示视频，请按文字指引练习'), findsNothing);
         await tester.pump(Duration(seconds: step.seconds - 1));
         expect(_remaining(tester), 1);
         expect(find.text(step.name), findsOneWidget);
@@ -120,6 +121,7 @@ void main() {
     expect(_remaining(tester), 13);
     await tester.tap(find.byIcon(Icons.pause));
     await tester.pump(const Duration(seconds: 60));
+    expect(tester.widget<ExerciseVideo>(find.byType(ExerciseVideo)).paused, isTrue);
     expect(_remaining(tester), 13);
     await tester.tap(find.byIcon(Icons.skip_next));
     await tester.pump();
@@ -132,7 +134,85 @@ void main() {
     expect(find.text('左侧动作'), findsOneWidget);
     await tester.tap(find.byIcon(Icons.play_arrow));
     await tester.pump(const Duration(seconds: 1));
+    expect(tester.widget<ExerciseVideo>(find.byType(ExerciseVideo)).paused, isFalse);
     expect(_remaining(tester), 19);
+    await _clean(tester);
+  });
+
+  testWidgets('every running second beats once; pause stops the rhythm', (
+    tester,
+  ) async {
+    var beats = 0;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'HapticFeedback.vibrate' &&
+            call.arguments == 'HapticFeedbackType.selectionClick') {
+          beats++;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await tester.pumpWidget(_wrap(_page));
+    // 跨过第 1→2 步的边界：边界那一秒同样有节拍，不留空拍。
+    for (var second = 1; second <= 25; second++) {
+      await tester.pump(const Duration(seconds: 1));
+      expect(beats, second, reason: '第 $second 秒应恰好一次节拍');
+    }
+    expect(find.text(stretchCourse.steps[1].name), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.pause));
+    await tester.pump(const Duration(seconds: 10));
+    expect(beats, 25, reason: '暂停后不再打拍');
+    await tester.tap(find.byIcon(Icons.play_arrow));
+    await tester.pump(const Duration(seconds: 3));
+    expect(beats, 28);
+    await _clean(tester);
+  });
+
+  testWidgets('countdown ring shrinks each second and resets per step', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_wrap(_page));
+    final ring = find.byKey(const Key('course-countdown-ring'));
+    double progress() =>
+        (tester.widget<TweenAnimationBuilder<double>>(ring).tween.end)!;
+    expect(progress(), 1.0);
+    await tester.pump(const Duration(seconds: 5));
+    expect(progress(), closeTo(15 / 20, 1e-9));
+    await tester.pump(const Duration(seconds: 15));
+    expect(_remaining(tester), 20);
+    expect(progress(), 1.0);
+    await _clean(tester);
+  });
+
+  testWidgets('failed video leaves the matching live-action still', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_wrap(_page));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    // 测试宿主无视频插件：初始化失败后加载层必须让位，转圈不能卡住。
+    final loading = find.ancestor(
+      of: find.byKey(const Key('course-media-loading')),
+      matching: find.byType(Opacity),
+    );
+    expect(tester.widget<Opacity>(loading.first).opacity, 0);
+    await tester.pumpAndSettle();
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is Image &&
+            widget.image is AssetImage &&
+            (widget.image as AssetImage).assetName ==
+                stretchCourse.steps.first.anim!.assetName,
+      ),
+      findsOneWidget,
+    );
     await _clean(tester);
   });
 
@@ -275,6 +355,8 @@ void main() {
       await tester.tap(find.byIcon(Icons.play_arrow));
       await tester.pump();
       expect(speech.where((s) => s.contains('俯身左腿后侧拉伸')).length, before + 1);
+      expect(speech[speech.length - 2], '继续课程');
+      expect(speech.last, contains('俯身左腿后侧拉伸'));
       await _clean(tester);
     },
   );

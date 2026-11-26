@@ -35,7 +35,7 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
   bool _loading = true;
   bool _loadFailed = false;
   bool _busy = false;
-  bool _confirmingModels = false;
+  bool _confirming = false;
   bool _fetchingModels = false;
   String? _modelStatus;
   bool _modelStatusIsError = false;
@@ -78,6 +78,7 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
     setState(() {
       _loading = true;
       _loadFailed = false;
+      _status = null;
     });
     try {
       final saved = await _store.load();
@@ -97,6 +98,7 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
         _models = _model == null ? [] : [_model!];
         _modelSource = _model == null ? null : '当前已保存模型 · 尚未重新获取';
         _key.clear();
+        _obscure = true;
         _modelStatus = null;
         _persistKey = saved.secureStorageAvailable && !saved.sessionOnly;
         _loading = false;
@@ -132,6 +134,7 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
     setState(() {
       _mode = mode;
       _key.clear();
+      _obscure = true;
       _model = null;
       _models = [];
       _modelSource = null;
@@ -187,28 +190,34 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
     return unchanged;
   }
 
-  Future<bool> _confirm(String title, String text, String action) async =>
-      await showDialog<bool>(
-        context: context,
-        builder: (ctx) => Theme(
-          data: PlanDesign.theme(context),
-          child: AlertDialog(
-            title: Text(title),
-            content: SingleChildScrollView(child: Text(text)),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('取消'),
+  Future<bool> _confirm(String title, String text, String action) async {
+    setState(() => _confirming = true);
+    try {
+      return await showDialog<bool>(
+            context: context,
+            builder: (ctx) => Theme(
+              data: PlanDesign.theme(context),
+              child: AlertDialog(
+                title: Text(title),
+                content: SingleChildScrollView(child: Text(text)),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(ctx, false),
+                    child: const Text('取消'),
+                  ),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(ctx, true),
+                    child: Text(action),
+                  ),
+                ],
               ),
-              FilledButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                child: Text(action),
-              ),
-            ],
-          ),
-        ),
-      ) ==
-      true;
+            ),
+          ) ==
+          true;
+    } finally {
+      if (mounted) setState(() => _confirming = false);
+    }
+  }
 
   void _showModelFeedback(String message, {bool error = false}) {
     if (!mounted) return;
@@ -230,10 +239,7 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
     final mode = _mode;
     // Lock before opening confirmation: repeated taps must not open multiple
     // dialogs or send the same credential in concurrent requests.
-    setState(() {
-      _busy = true;
-      _confirmingModels = provider.modelsEndpoint != null;
-    });
+    setState(() => _busy = true);
     try {
       if (provider.modelsEndpoint != null) {
         final approved = await _confirm(
@@ -247,7 +253,6 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
         if (!approved || !mounted) return;
       }
       setState(() {
-        _confirmingModels = false;
         _fetchingModels = true;
         _status = null;
         _modelStatus = null;
@@ -280,7 +285,6 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _confirmingModels = false;
           _fetchingModels = false;
         });
       }
@@ -326,19 +330,17 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
     if (_busy) return;
     final input = _input();
     if (input == null) return;
-    final approved = await _confirm(
-      '测试模型连接',
-      '目标地址：${input.$1.endpoint}\n模型：${input.$1.model}\n\n'
-          '将发送 API Key 和一句固定测试文本，不发送跑步记录、恢复评分或 GPS。'
-          '密钥泄露可能导致额度被他人使用。服务商可能收取少量调用费用，Token Plan 可能消耗套餐额度。测试不会保存设置。',
-      '发送测试',
-    );
-    if (!approved || !mounted) return;
-    setState(() {
-      _busy = true;
-      _status = '正在测试连接…';
-    });
+    setState(() => _busy = true);
     try {
+      final approved = await _confirm(
+        '测试模型连接',
+        '目标地址：${input.$1.endpoint}\n模型：${input.$1.model}\n\n'
+            '将发送 API Key 和一句固定测试文本，不发送跑步记录、恢复评分或 GPS。'
+            '密钥泄露可能导致额度被他人使用。服务商可能收取少量调用费用，Token Plan 可能消耗套餐额度。测试不会保存设置。',
+        '发送测试',
+      );
+      if (!approved || !mounted) return;
+      setState(() => _status = '正在测试连接…');
       if (!await _unchanged() || !mounted) return;
       await AiTrainingCoach.testConnection(
         endpoint: input.$1.uri,
@@ -359,16 +361,14 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
 
   Future<void> _clear() async {
     if (_busy) return;
-    if (!await _confirm(
-          '清除 AI 设置？',
-          '将删除本机保存的服务地址、模型和 API Key。不会删除训练记录。',
-          '确认清除',
-        ) ||
-        !mounted) {
-      return;
-    }
     setState(() => _busy = true);
     try {
+      final approved = await _confirm(
+        '清除 AI 设置？',
+        '将删除本机保存的服务地址、模型和 API Key。不会删除训练记录。',
+        '确认清除',
+      );
+      if (!approved || !mounted) return;
       if (!await _unchanged() || !mounted) return;
       await _store.clear();
       if (!mounted) return;
@@ -750,7 +750,7 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
                               ),
                             ),
                           ),
-                        if (_busy && !_confirmingModels && !_fetchingModels)
+                        if (_busy && !_confirming && !_fetchingModels)
                           const LinearProgressIndicator(),
                         const SizedBox(height: 16),
                         FilledButton.icon(
@@ -767,10 +767,11 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
                           onPressed: _busy ? null : _load,
                           child: const Text('重新读取已保存设置'),
                         ),
-                        TextButton(
-                          onPressed: _busy ? null : _clear,
-                          child: const Text('清除设置和密钥'),
-                        ),
+                        if (_saved?.config != null || _saved?.apiKey != null)
+                          TextButton(
+                            onPressed: _busy ? null : _clear,
+                            child: const Text('清除设置和密钥'),
+                          ),
                       ],
                     ),
                   ),

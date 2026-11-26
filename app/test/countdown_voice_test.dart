@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -210,6 +212,16 @@ void main() {
     expect(speaks, contains('3'));
     expect(speaks, contains('2'));
     expect(speaks, contains('1'));
+    expect(speaks, isNot(contains('开始跑步！')));
+    final tracker = RunTracker()..state = RunState.running;
+    addTearDown(tracker.dispose);
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: tracker,
+        child: wrap(const RunningPage()),
+      ),
+    );
+    await tester.pump();
     expect(speaks, contains('开始跑步！'));
     // 播报顺序：3 → 2 → 1 → 开始跑步。
     expect(speaks.indexOf('3'), lessThan(speaks.indexOf('2')));
@@ -241,6 +253,111 @@ void main() {
 
     expect(speaks, isEmpty);
   });
+
+  testWidgets('reduced motion still counts three full foreground seconds', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    var starts = 0;
+    await tester.pumpWidget(wrap(CountdownPage(onComplete: () => starts++)));
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.text('3'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 750));
+    expect(find.text('2'), findsOneWidget);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump(const Duration(minutes: 2));
+    expect(starts, 0);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('1'), findsOneWidget);
+    expect(starts, 0);
+    await tester.pump(const Duration(seconds: 1));
+    expect(starts, 1);
+    await tester.pump(const Duration(seconds: 1));
+    expect(starts, 1);
+  });
+
+  testWidgets('every countdown digit actually paints inside the ring', (
+    tester,
+  ) async {
+    const capture = Key('countdown-render');
+    await tester.pumpWidget(
+      wrap(
+        RepaintBoundary(
+          key: capture,
+          child: CountdownPage(onComplete: () {}),
+        ),
+      ),
+    );
+    for (final digit in [3, 2, 1]) {
+      if (digit < 3) {
+        await tester.pump(const Duration(milliseconds: 800));
+      }
+      await tester.pump(const Duration(milliseconds: 200));
+      final number = find.byKey(ValueKey<int>(digit));
+      final color = tester.widget<Text>(number).style!.color!;
+      // ignore: deprecated_member_use
+      final rgb = color.value & 0xffffff;
+      final origin = tester.getTopLeft(find.byKey(capture));
+      final rect = tester.getRect(number).shift(-origin);
+      final boundary = tester.renderObject<RenderRepaintBoundary>(
+        find.byKey(capture),
+      );
+      final painted = await tester.runAsync(() async {
+        final image = await boundary.toImage();
+        try {
+          final data = (await image.toByteData(
+            format: ui.ImageByteFormat.rawRgba,
+          ))!;
+          var count = 0;
+          for (int y = rect.top.ceil(); y < rect.bottom.floor(); y++) {
+            for (int x = rect.left.ceil(); x < rect.right.floor(); x++) {
+              final pixel = data.getUint32(4 * (y * image.width + x));
+              if (pixel >> 8 == rgb && (pixel & 255) > 240) count++;
+            }
+          }
+          return count;
+        } finally {
+          image.dispose();
+        }
+      });
+      expect(
+        painted,
+        greaterThan(20),
+        reason: 'Digit $digit must be visible after its transition',
+      );
+    }
+  });
+
+  testWidgets('cancelling just before zero cannot pop the underlying page', (
+    tester,
+  ) async {
+    var starts = 0;
+    await tester.pumpWidget(
+      wrap(
+        Builder(
+          builder: (context) => TextButton(
+            child: const Text('start'),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<bool>(
+                builder: (_) => CountdownPage(onComplete: () => starts++),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('start'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 2950));
+    await tester.tap(find.byTooltip('取消'));
+    await tester.pumpAndSettle();
+    expect(starts, 0);
+    expect(find.text('start'), findsOneWidget);
+  });
   testWidgets('手动暂停/继续立即播报（flush 不排队）', (tester) async {
     final speaks = <(String, bool)>[];
     const channel = MethodChannel('runtrail/tts');
@@ -268,6 +385,7 @@ void main() {
     );
     await tester.pump();
 
+    tracker.state = RunState.running;
     // 点暂停按钮：立即播报且 flush=true。
     await tester.tap(find.byIcon(Icons.pause_rounded).first);
     await tester.pump();
@@ -275,5 +393,4 @@ void main() {
     expect(paused, isNotEmpty);
     expect(paused.last.$2, isTrue, reason: '暂停播报必须 flush 立即播');
   });
-
 }

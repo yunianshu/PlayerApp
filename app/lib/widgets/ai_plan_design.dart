@@ -172,8 +172,14 @@ class PlanDesign {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.sm),
         ),
-        labelStyle: appTextStyle(p, fontSize: 13),
-        secondaryLabelStyle: appTextStyle(p, fontSize: 13),
+        labelStyle: appTextStyle(
+          p,
+          fontSize: 13,
+        ).copyWith(fontFamily: 'Noto Sans SC'),
+        secondaryLabelStyle: appTextStyle(
+          p,
+          fontSize: 13,
+        ).copyWith(fontFamily: 'Noto Sans SC'),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
       ),
       switchTheme: SwitchThemeData(

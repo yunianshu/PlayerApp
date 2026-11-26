@@ -12,6 +12,7 @@ import '../models/run_record.dart';
 import 'app_data.dart';
 import 'background_service.dart';
 import 'diagnostics.dart';
+import 'live_pacing_coach.dart';
 import 'run_feedback_diagnostics.dart';
 import 'run_draft.dart';
 import 'run_math.dart';
@@ -85,6 +86,20 @@ class RunTracker extends ChangeNotifier {
 
   /// 自动暂停/恢复事件（true=暂停，false=恢复）。
   void Function(bool paused)? onAutoPause;
+
+  /// 本地智能领跑教练语音事件（起跑防冲 / 段间偏离 / 每 1 公里趋势复盘）。
+  void Function(CoachVoiceEvent event)? onCoachVoice;
+
+  /// 本次跑步生效的目标设定。
+  RunPacingGoal pacingGoal = const RunPacingGoal.free();
+  LivePacingCoach? _coach;
+
+  /// 当前智能领跑分析快照（自由跑时为 null）。
+  LivePacingSnapshot? get coachSnapshot => _coach?.snapshot(
+    distanceM: distanceM,
+    elapsedSeconds: elapsed.inSeconds,
+    english: LocaleController.instance.isEnglish,
+  );
 
   bool _starting = false;
   bool _stopping = false;
@@ -168,7 +183,7 @@ class RunTracker extends ChangeNotifier {
 
   Future<bool> isServiceEnabled() => Geolocator.isLocationServiceEnabled();
 
-  Future<bool> start() async {
+  Future<bool> start({RunPacingGoal? goal}) async {
     if (isBusy || _disposed) return false;
     _starting = true;
     final epoch = ++_startEpoch;
@@ -202,6 +217,10 @@ class RunTracker extends ChangeNotifier {
       _intervalM = Prefs.instance.voiceIntervalM;
       _announcedUnits = 0;
       _lastUnitElapsedSec = 0;
+      pacingGoal = (goal != null && goal.isActive)
+          ? goal
+          : const RunPacingGoal.free();
+      _coach = pacingGoal.isActive ? LivePacingCoach(goal: pacingGoal) : null;
       _lastLiveText = null;
       _lastLiveUpdateAt = null;
       _lastLiveUpdateDist = 0;
@@ -216,6 +235,7 @@ class RunTracker extends ChangeNotifier {
       RunFeedbackDiagnostics.event('settings', 'snapshot', {
         'autoPauseEnabled': Prefs.instance.autoPauseEnabled,
         'keepScreenOn': Prefs.instance.keepScreenOn,
+        'pacingGoalActive': pacingGoal.isActive,
       });
       _watchService();
       await _listen();
@@ -224,6 +244,17 @@ class RunTracker extends ChangeNotifier {
       }
       _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
         if (state == RunState.running) {
+          final coachEvent = _coach?.feedRealtime(
+            distanceM: distanceM,
+            elapsedSeconds: elapsed.inSeconds,
+            currentPaceSecPerKm: currentPace,
+            totalClimbM: climbM,
+            dtSeconds: 1,
+            english: LocaleController.instance.isEnglish,
+          );
+          if (coachEvent != null) {
+            onCoachVoice?.call(coachEvent);
+          }
           _maybeSaveDraft();
           _notify();
         } else if (state == RunState.paused && _autoPaused) {
@@ -394,6 +425,15 @@ class RunTracker extends ChangeNotifier {
         final cutoff = _now().subtract(_paceWindow);
         _paceSegments.removeWhere((segment) => !segment.$2.isAfter(cutoff));
         _checkUnit();
+        final coachEvent = _coach?.onDistanceUpdated(
+          distanceM: distanceM,
+          elapsedSeconds: elapsed.inSeconds,
+          totalClimbM: climbM,
+          english: LocaleController.instance.isEnglish,
+        );
+        if (coachEvent != null) {
+          onCoachVoice?.call(coachEvent);
+        }
       }
       // 无论位移是否达到最小段距，都参与自动暂停的移动判定。
       _feedAutoPause(distance, dt / 1000, p);
@@ -633,6 +673,8 @@ class RunTracker extends ChangeNotifier {
     _pauseTime = null;
     _autoPaused = false;
     _autoAnchor = null;
+    _coach = null;
+    pacingGoal = const RunPacingGoal.free();
     _cancelPositionStream();
     unawaited(_serviceSub?.cancel());
     _serviceSub = null;

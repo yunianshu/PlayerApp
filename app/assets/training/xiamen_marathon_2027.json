@@ -3,7 +3,7 @@
   "name": "2027厦门马拉松",
   "raceDate": "2027-01-10",
   "timezone": "Asia/Shanghai",
-  "goal": "05:15:00",
+  "goal": "4:45–4:50（备选 5:00）",
   "tasks": [
     {
       "date": "2026-10-23",
@@ -252,42 +252,44 @@
     },
     {
       "date": "2026-11-23",
-      "type": "REST",
-      "title": "休息恢复",
-      "km": 0,
-      "notes": "保证睡眠，散步或休息；不补跑遗漏的训练。"
+      "type": "EASY",
+      "title": "本周计入的跑步",
+      "km": 11,
+      "notes": "周一的 11 km 计入本周计划总量。",
+      "easyPace": 410,
+      "slowPace": 435
     },
     {
       "date": "2026-11-24",
-      "type": "EASY",
-      "title": "轻松跑",
-      "km": 6,
-      "notes": "能完整说话，保持轻松。",
-      "easyPace": 480,
-      "slowPace": 525
-    },
-    {
-      "date": "2026-11-25",
-      "type": "STRENGTH",
-      "title": "力量训练",
-      "km": 0,
-      "notes": "深蹲、臀桥、台阶上步、提踵、鸟狗和平板支撑；避免力竭。"
-    },
-    {
-      "date": "2026-11-26",
-      "type": "STEADY",
-      "title": "稳定跑练习",
-      "km": 8,
-      "notes": "仅短时间稳定跑，其余保持轻松，热身放松计入总距离。",
-      "easyPace": 480,
-      "slowPace": 525
-    },
-    {
-      "date": "2026-11-27",
       "type": "REST",
       "title": "休息恢复",
       "km": 0,
       "notes": "保证睡眠，散步或休息；不补跑遗漏的训练。"
+    },
+    {
+      "date": "2026-11-25",
+      "type": "EASY",
+      "title": "轻松跑",
+      "km": 5,
+      "notes": "全程轻松跑。",
+      "easyPace": 410,
+      "slowPace": 435
+    },
+    {
+      "date": "2026-11-26",
+      "type": "REST",
+      "title": "休息恢复",
+      "km": 0,
+      "notes": "保证睡眠，散步或休息；不补跑遗漏的训练。"
+    },
+    {
+      "date": "2026-11-27",
+      "type": "EASY",
+      "title": "轻松跑",
+      "km": 5,
+      "notes": "全程轻松跑。",
+      "easyPace": 410,
+      "slowPace": 435
     },
     {
       "date": "2026-11-28",
@@ -299,11 +301,11 @@
     {
       "date": "2026-11-29",
       "type": "LONG",
-      "title": "长距离慢跑",
-      "km": 15,
-      "notes": "以体感轻松为原则；单次不超过约3小时；持续疼痛即停止。",
-      "easyPace": 480,
-      "slowPace": 540
+      "title": "长距离跑",
+      "km": 13,
+      "notes": "后半程可加入 5–8 km 目标配速（6:45–6:50/km）。",
+      "easyPace": 410,
+      "slowPace": 430
     },
     {
       "date": "2026-11-30",
@@ -316,26 +318,26 @@
       "date": "2026-12-01",
       "type": "EASY",
       "title": "轻松跑",
-      "km": 7,
-      "notes": "能完整说话，保持轻松。",
-      "easyPace": 480,
-      "slowPace": 525
+      "km": 5,
+      "notes": "全程轻松跑。",
+      "easyPace": 410,
+      "slowPace": 435
     },
     {
       "date": "2026-12-02",
-      "type": "STRENGTH",
-      "title": "力量训练",
+      "type": "REST",
+      "title": "休息恢复",
       "km": 0,
-      "notes": "深蹲、臀桥、台阶上步、提踵、鸟狗和平板支撑；避免力竭。"
+      "notes": "保证睡眠，散步或休息；不补跑遗漏的训练。"
     },
     {
       "date": "2026-12-03",
-      "type": "HILL",
-      "title": "缓坡专项跑",
+      "type": "TEMPO",
+      "title": "比赛配速练习",
       "km": 8,
-      "notes": "包含短缓坡练习，热身和放松计入总距离；不冲刺。",
-      "easyPace": 480,
-      "slowPace": 525
+      "notes": "中间 4 km 按 6:45–6:50/km，前后轻松跑，合计 8 km。",
+      "easyPace": 405,
+      "slowPace": 410
     },
     {
       "date": "2026-12-04",
@@ -346,19 +348,21 @@
     },
     {
       "date": "2026-12-05",
-      "type": "REST",
-      "title": "休息恢复",
-      "km": 0,
-      "notes": "保证睡眠，散步或休息；不补跑遗漏的训练。"
+      "type": "EASY",
+      "title": "轻松跑",
+      "km": 5,
+      "notes": "全程轻松跑。",
+      "easyPace": 410,
+      "slowPace": 435
     },
     {
       "date": "2026-12-06",
       "type": "LONG",
-      "title": "长距离慢跑",
-      "km": 17,
-      "notes": "以体感轻松为原则；单次不超过约3小时；持续疼痛即停止。",
-      "easyPace": 480,
-      "slowPace": 540
+      "title": "长距离跑 · 练补给",
+      "km": 18,
+      "notes": "穿比赛当天的鞋和衣服，每 40–45 分钟练习一次补给。后半程可加入 5–8 km 目标配速（6:45–6:50/km）。",
+      "easyPace": 410,
+      "slowPace": 430
     },
     {
       "date": "2026-12-07",
@@ -372,25 +376,25 @@
       "type": "EASY",
       "title": "轻松跑",
       "km": 6,
-      "notes": "能完整说话，保持轻松。",
-      "easyPace": 480,
-      "slowPace": 525
+      "notes": "全程轻松跑。",
+      "easyPace": 410,
+      "slowPace": 435
     },
     {
       "date": "2026-12-09",
-      "type": "STRENGTH",
-      "title": "力量训练",
+      "type": "REST",
+      "title": "休息恢复",
       "km": 0,
-      "notes": "深蹲、臀桥、台阶上步、提踵、鸟狗和平板支撑；避免力竭。"
+      "notes": "保证睡眠，散步或休息；不补跑遗漏的训练。"
     },
     {
       "date": "2026-12-10",
-      "type": "EASY",
-      "title": "轻松跑",
-      "km": 7,
-      "notes": "全程轻松跑。",
-      "easyPace": 480,
-      "slowPace": 525
+      "type": "TEMPO",
+      "title": "比赛配速练习",
+      "km": 8,
+      "notes": "中间 5 km 按 6:45–6:50/km，前后轻松跑，合计 8 km。",
+      "easyPace": 405,
+      "slowPace": 410
     },
     {
       "date": "2026-12-11",
@@ -401,19 +405,21 @@
     },
     {
       "date": "2026-12-12",
-      "type": "REST",
-      "title": "休息恢复",
-      "km": 0,
-      "notes": "保证睡眠，散步或休息；不补跑遗漏的训练。"
+      "type": "EASY",
+      "title": "轻松跑",
+      "km": 5,
+      "notes": "全程轻松跑。",
+      "easyPace": 410,
+      "slowPace": 435
     },
     {
       "date": "2026-12-13",
       "type": "LONG",
-      "title": "长距离慢跑",
-      "km": 14,
-      "notes": "以体感轻松为原则；单次不超过约3小时；持续疼痛即停止。",
-      "easyPace": 480,
-      "slowPace": 540
+      "title": "长距离跑",
+      "km": 22,
+      "notes": "跑完感觉很轻松时，12 月 20 日可选 29–30 km，最多 30 km。后半程可加入 5–8 km 目标配速（6:45–6:50/km）。",
+      "easyPace": 410,
+      "slowPace": 430
     },
     {
       "date": "2026-12-14",
@@ -426,26 +432,26 @@
       "date": "2026-12-15",
       "type": "EASY",
       "title": "轻松跑",
-      "km": 7,
-      "notes": "能完整说话，保持轻松。",
-      "easyPace": 480,
-      "slowPace": 525
+      "km": 5,
+      "notes": "全程轻松跑。",
+      "easyPace": 410,
+      "slowPace": 435
     },
     {
       "date": "2026-12-16",
-      "type": "STRENGTH",
-      "title": "力量训练",
+      "type": "REST",
+      "title": "休息恢复",
       "km": 0,
-      "notes": "深蹲、臀桥、台阶上步、提踵、鸟狗和平板支撑；避免力竭。"
+      "notes": "保证睡眠，散步或休息；不补跑遗漏的训练。"
     },
     {
       "date": "2026-12-17",
-      "type": "STEADY",
-      "title": "稳定跑练习",
-      "km": 8,
-      "notes": "仅短时间稳定跑，其余保持轻松，热身放松计入总距离。",
-      "easyPace": 480,
-      "slowPace": 525
+      "type": "EASY",
+      "title": "轻松跑",
+      "km": 7,
+      "notes": "全程轻松跑。",
+      "easyPace": 410,
+      "slowPace": 435
     },
     {
       "date": "2026-12-18",
@@ -456,19 +462,21 @@
     },
     {
       "date": "2026-12-19",
-      "type": "REST",
-      "title": "休息恢复",
-      "km": 0,
-      "notes": "保证睡眠，散步或休息；不补跑遗漏的训练。"
+      "type": "EASY",
+      "title": "极轻松跑",
+      "km": 5,
+      "notes": "极轻松跑，给第二天的峰值长跑留出恢复。",
+      "easyPace": 410,
+      "slowPace": 435
     },
     {
       "date": "2026-12-20",
       "type": "LONG",
-      "title": "长距离慢跑",
-      "km": 20,
-      "notes": "以体感轻松为原则；单次不超过约3小时；持续疼痛即停止。",
-      "easyPace": 480,
-      "slowPace": 540
+      "title": "峰值长距离跑",
+      "km": 28,
+      "notes": "赛前最长的一次，睡眠要充足。如膝盖、脚踝或小腿疼痛，先取消周六跑，再缩短周日长跑。后半程可加入 5–8 km 目标配速（6:45–6:50/km）。",
+      "easyPace": 410,
+      "slowPace": 430
     },
     {
       "date": "2026-12-21",
@@ -481,26 +489,26 @@
       "date": "2026-12-22",
       "type": "EASY",
       "title": "轻松跑",
-      "km": 6,
-      "notes": "能完整说话，保持轻松。",
-      "easyPace": 480,
-      "slowPace": 525
+      "km": 5,
+      "notes": "全程轻松跑。",
+      "easyPace": 410,
+      "slowPace": 435
     },
     {
       "date": "2026-12-23",
-      "type": "STRENGTH",
-      "title": "力量训练",
+      "type": "REST",
+      "title": "休息恢复",
       "km": 0,
-      "notes": "深蹲、臀桥、台阶上步、提踵、鸟狗和平板支撑；避免力竭。"
+      "notes": "保证睡眠，散步或休息；不补跑遗漏的训练。"
     },
     {
       "date": "2026-12-24",
-      "type": "STEADY",
-      "title": "稳定跑练习",
+      "type": "EASY",
+      "title": "轻松跑",
       "km": 6,
-      "notes": "仅短时间稳定跑，其余保持轻松，热身放松计入总距离。",
-      "easyPace": 480,
-      "slowPace": 525
+      "notes": "全程轻松跑。",
+      "easyPace": 410,
+      "slowPace": 435
     },
     {
       "date": "2026-12-25",
@@ -511,19 +519,21 @@
     },
     {
       "date": "2026-12-26",
-      "type": "REST",
-      "title": "休息恢复",
-      "km": 0,
-      "notes": "保证睡眠，散步或休息；不补跑遗漏的训练。"
+      "type": "EASY",
+      "title": "轻松跑",
+      "km": 5,
+      "notes": "全程轻松跑。",
+      "easyPace": 410,
+      "slowPace": 435
     },
     {
       "date": "2026-12-27",
       "type": "LONG",
-      "title": "长距离慢跑",
-      "km": 12,
-      "notes": "以体感轻松为原则；单次不超过约3小时；持续疼痛即停止。",
-      "easyPace": 480,
-      "slowPace": 540
+      "title": "长距离跑",
+      "km": 16,
+      "notes": "后半程可加入 5–8 km 目标配速（6:45–6:50/km）。",
+      "easyPace": 410,
+      "slowPace": 430
     },
     {
       "date": "2026-12-28",
@@ -537,25 +547,25 @@
       "type": "EASY",
       "title": "轻松跑",
       "km": 5,
-      "notes": "能完整说话，保持轻松。",
-      "easyPace": 480,
-      "slowPace": 525
+      "notes": "全程轻松跑。",
+      "easyPace": 410,
+      "slowPace": 435
     },
     {
       "date": "2026-12-30",
-      "type": "STRENGTH",
-      "title": "力量训练",
+      "type": "REST",
+      "title": "休息恢复",
       "km": 0,
-      "notes": "深蹲、臀桥、台阶上步、提踵、鸟狗和平板支撑；避免力竭。"
+      "notes": "保证睡眠，散步或休息；不补跑遗漏的训练。"
     },
     {
       "date": "2026-12-31",
-      "type": "EASY",
-      "title": "轻松跑",
-      "km": 5,
-      "notes": "全程轻松跑。",
-      "easyPace": 480,
-      "slowPace": 525
+      "type": "TEMPO",
+      "title": "比赛配速练习",
+      "km": 6,
+      "notes": "中间 3 km 按 6:45–6:50/km，前后轻松跑，合计 6 km。",
+      "easyPace": 405,
+      "slowPace": 410
     },
     {
       "date": "2027-01-01",
@@ -574,11 +584,11 @@
     {
       "date": "2027-01-03",
       "type": "LONG",
-      "title": "长距离慢跑",
-      "km": 6,
-      "notes": "以体感轻松为原则；单次不超过约3小时；持续疼痛即停止。",
-      "easyPace": 480,
-      "slowPace": 540
+      "title": "长距离跑",
+      "km": 12,
+      "notes": "后半程可加入 5–8 km 目标配速（6:45–6:50/km）。",
+      "easyPace": 410,
+      "slowPace": 430
     },
     {
       "date": "2027-01-04",
@@ -592,9 +602,9 @@
       "type": "EASY",
       "title": "轻松跑",
       "km": 5,
-      "notes": "能完整说话，保持轻松。",
-      "easyPace": 480,
-      "slowPace": 525
+      "notes": "全程轻松跑。",
+      "easyPace": 410,
+      "slowPace": 435
     },
     {
       "date": "2027-01-06",
@@ -606,11 +616,11 @@
     {
       "date": "2027-01-07",
       "type": "EASY",
-      "title": "轻松跑",
-      "km": 4,
-      "notes": "全程轻松跑。",
-      "easyPace": 480,
-      "slowPace": 525
+      "title": "轻松跑 · 短加速",
+      "km": 5,
+      "notes": "轻松跑 5 km，加 4 个短加速。",
+      "easyPace": 410,
+      "slowPace": 435
     },
     {
       "date": "2027-01-08",
@@ -631,7 +641,10 @@
       "type": "RACE",
       "title": "厦门马拉松比赛",
       "km": 42.195,
-      "notes": "比赛目标由赛前评估决定；补给和跑走策略均须提前演练。"
+      "notes": "前 5 km 按 6:55–7:00/km，5–32 km 按 6:45–6:50/km，32 km 后按体感维持，状态好再微微加速。",
+      "easyPace": 405,
+      "slowPace": 410
     }
-  ]
+  ],
+  "scheduleFrom": "2026-11-23"
 }

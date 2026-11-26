@@ -7,15 +7,15 @@ class LoadErrorPage extends StatelessWidget {
     super.key,
     required this.onRetry,
     this.showBack = false,
+    this.title,
   });
   final VoidCallback onRetry;
   final bool showBack;
+  final String? title;
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: showBack
-        ? AppBar(title: Text('跑步详情'.tr))
-        : null,
+    appBar: showBack ? AppBar(title: Text(title ?? '跑步详情'.tr)) : null,
     body: SafeArea(
       child: Center(
         child: Padding(
@@ -27,10 +27,7 @@ class LoadErrorPage extends StatelessWidget {
               const SizedBox(height: 12),
               Text('数据加载失败，请重试'.tr),
               const SizedBox(height: 12),
-              FilledButton(
-                onPressed: onRetry,
-                child: Text('重试'.tr),
-              ),
+              FilledButton(onPressed: onRetry, child: Text('重试'.tr)),
             ],
           ),
         ),

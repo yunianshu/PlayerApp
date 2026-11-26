@@ -338,6 +338,7 @@ TextStyle displayNumberStyle(
   if (p.isEditorial) {
     return TextStyle(
       fontFamily: 'Playfair Display',
+      fontFamilyFallback: const ['Noto Sans SC'],
       fontSize: size,
       fontWeight: weight,
       color: color ?? p.textPrimary,
@@ -357,6 +358,7 @@ TextStyle displayNumberStyle(
 TextStyle kickerStyle(AppPalette p, {Color? color, double size = 9}) {
   return TextStyle(
     fontFamily: p.isEditorial ? 'Inter' : null,
+    fontFamilyFallback: p.isEditorial ? const ['Noto Sans SC'] : null,
     fontSize: size,
     fontWeight: FontWeight.w600,
     letterSpacing: 2,

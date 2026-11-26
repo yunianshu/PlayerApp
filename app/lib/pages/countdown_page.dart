@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -11,7 +10,7 @@ import '../services/tts_service.dart';
 import '../services/run_feedback_diagnostics.dart';
 
 /// 运动开始前全屏倒计时：3 -> 2 -> 1 -> GO。
-/// 开启语音播报时逐字口播数字，结束播报「开始跑步」。
+/// 开启语音播报时逐字口播数字；跑步真正开始后由记录页播报开始。
 class CountdownPage extends StatefulWidget {
   final VoidCallback onComplete;
 
@@ -22,40 +21,37 @@ class CountdownPage extends StatefulWidget {
 }
 
 class _CountdownPageState extends State<CountdownPage>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   static const _totalSeconds = 3;
   late final AnimationController _controller;
   late final Animation<double> _progress;
   int _current = _totalSeconds;
   int _spokenNumber = -1;
-  bool _spokenStart = false;
   bool _completed = false;
+  bool _foreground = true;
+  bool _cancelled = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    _foreground = lifecycle == null || lifecycle == AppLifecycleState.resumed;
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(seconds: _totalSeconds),
+      // This duration is the race clock, even when decorative motion is off.
+      animationBehavior: AnimationBehavior.preserve,
     );
     _progress = Tween<double>(begin: 1.0, end: 0.0).animate(_controller);
 
-    _controller.addStatusListener((status) {
-      if (status == AnimationStatus.completed) {
-        _completed = true;
-        unawaited(
-          RunFeedbackDiagnostics.haptic(
-            'countdown_complete',
-            HapticFeedback.heavyImpact,
-          ),
-        );
-        _speakStart();
-        widget.onComplete();
-      }
-    });
-
     _controller.addListener(() {
-      final remaining = ((1 - _controller.value) * _totalSeconds).ceil().clamp(
+      final elapsedMs = (_controller.value * _totalSeconds * 1000).round();
+      if (elapsedMs >= _totalSeconds * 1000) {
+        _complete();
+        return;
+      }
+      final remaining = (_totalSeconds - elapsedMs ~/ 1000).clamp(
         1,
         _totalSeconds,
       );
@@ -78,39 +74,65 @@ class _CountdownPageState extends State<CountdownPage>
       );
     }
 
-    _controller.forward();
+    if (_foreground) _controller.forward();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final foreground = state == AppLifecycleState.resumed;
+    if (_foreground == foreground || _completed || _cancelled) return;
+    _foreground = foreground;
+    if (foreground) {
+      _speakNumber(_current);
+      _controller.forward();
+    } else {
+      _controller.stop();
+      _spokenNumber = -1;
+      if (Prefs.instance.voiceEnabled) unawaited(TtsService.stop());
+    }
+  }
+
+  void _complete() {
+    if (_cancelled ||
+        !_foreground ||
+        _completed ||
+        ModalRoute.of(context)?.isCurrent == false) {
+      return;
+    }
+    _completed = true;
+    unawaited(
+      RunFeedbackDiagnostics.haptic(
+        'countdown_complete',
+        HapticFeedback.heavyImpact,
+      ),
+    );
+    widget.onComplete();
+  }
+
+  void _cancel() {
+    if (_cancelled || _completed) return;
+    _cancelled = true;
+    _controller.stop();
+    if (Prefs.instance.voiceEnabled) unawaited(TtsService.stop());
   }
 
   /// 逐字播报数字；同一数字只播一次，打断式覆盖上一条。
   void _speakNumber(int number) {
-    if (!mounted || _completed) return;
+    if (!mounted || _completed || _cancelled || !_foreground) return;
     if (_spokenNumber == number) return;
     if (!Prefs.instance.voiceEnabled || !TtsService.isReady) return;
     _spokenNumber = number;
     unawaited(TtsService.speak('$number', flush: true));
   }
 
-  void _speakStart() {
-    if (_spokenStart) return;
-    if (!Prefs.instance.voiceEnabled || !TtsService.isReady) return;
-    _spokenStart = true;
-    unawaited(TtsService.speak('开始跑步！'.tr, flush: true));
-  }
-
-  /// 数字切换动画：圆形揭示 + 缩放淡入（Keep 同款 RevealFrameLayout 交互），
-  /// 代替生硬的文本替换。
   Widget _countText(AppPalette c) {
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 260),
-      transitionBuilder: (child, anim) => ClipOval(
-        clipper: _CircleRevealClipper(anim.value),
-        child: ScaleTransition(
-          scale: Tween<double>(
-            begin: 1.25,
-            end: 1.0,
-          ).animate(CurvedAnimation(parent: anim, curve: Curves.easeOutCubic)),
-          child: FadeTransition(opacity: anim, child: child),
-        ),
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 180),
+      transitionBuilder: (child, anim) => ScaleTransition(
+        scale: Tween<double>(begin: 0.92, end: 1.0).animate(anim),
+        child: FadeTransition(opacity: anim, child: child),
       ),
       child: Text(
         '$_current',
@@ -127,6 +149,8 @@ class _CountdownPageState extends State<CountdownPage>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _cancel();
     _controller.dispose();
     super.dispose();
   }
@@ -134,49 +158,53 @@ class _CountdownPageState extends State<CountdownPage>
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Scaffold(
-      backgroundColor: scaleAlpha(c.bg, 0.94),
-      body: Center(
-        child: SizedBox(
-          width: 220,
-          height: 220,
-          child: AnimatedBuilder(
-            animation: _progress,
-            builder: (context, child) {
-              return Stack(
-                fit: StackFit.expand,
-                children: [
-                  CircularProgressIndicator(
-                    value: _progress.value,
-                    strokeWidth: 10,
-                    backgroundColor: c.surface2,
-                    valueColor: AlwaysStoppedAnimation<Color>(c.accent),
+    return PopScope(
+      // ignore: deprecated_member_use
+      onPopInvoked: (didPop) {
+        if (didPop) _cancel();
+      },
+      child: Scaffold(
+        backgroundColor: scaleAlpha(c.bg, 0.94),
+        body: SafeArea(
+          child: Stack(
+            children: [
+              if (Navigator.canPop(context))
+                Align(
+                  alignment: Alignment.topLeft,
+                  child: IconButton(
+                    icon: const Icon(Icons.close),
+                    tooltip: '取消'.tr,
+                    onPressed: () => Navigator.of(context).pop(false),
                   ),
-                  Center(child: child),
-                ],
-              );
-            },
-            child: _countText(c),
+                ),
+              Center(
+                child: SizedBox(
+                  width: 220,
+                  height: 220,
+                  child: AnimatedBuilder(
+                    animation: _progress,
+                    builder: (context, child) {
+                      return Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          CircularProgressIndicator(
+                            value: _progress.value,
+                            strokeWidth: 10,
+                            backgroundColor: c.surface2,
+                            valueColor: AlwaysStoppedAnimation<Color>(c.accent),
+                          ),
+                          Center(child: child),
+                        ],
+                      );
+                    },
+                    child: _countText(c),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
-}
-
-/// 圆形揭示裁剪：半径随进度从 0 扩展到覆盖整个 child。
-class _CircleRevealClipper extends CustomClipper<Rect> {
-  _CircleRevealClipper(this.progress);
-
-  final double progress;
-
-  @override
-  Rect getClip(Size size) {
-    final radius = math.max(size.width, size.height) / 2 * progress;
-    return Rect.fromCircle(center: size.center(Offset.zero), radius: radius);
-  }
-
-  @override
-  bool shouldReclip(_CircleRevealClipper oldClipper) =>
-      oldClipper.progress != progress;
 }

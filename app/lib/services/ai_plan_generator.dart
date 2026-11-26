@@ -48,28 +48,42 @@ class GenericTrainingRequest {
         (now != null && startDate.isBefore(_day(now)))) {
       throw const AiCoachException('开始日期不能早于今天，备赛时间须为 28–365 天');
     }
-    if (!weeklyKm.isFinite ||
-        weeklyKm < 5 ||
-        weeklyKm > 160 ||
-        !longestRunKm.isFinite ||
-        longestRunKm < 1 ||
-        longestRunKm > weeklyKm ||
-        longestRunKm > 60) {
-      throw const AiCoachException('请填写真实近期周跑量（5–160 km）及不超过周跑量的最长跑距离');
-    }
     if (goalMinutes != null && (goalMinutes! < 120 || goalMinutes! > 600)) {
       throw const AiCoachException('目标用时须为 120–600 分钟，或选择以完赛为目标');
     }
-    if (recent10kMinutes != null &&
-        (!recent10kMinutes!.isFinite ||
-            recent10kMinutes! < 25 ||
-            recent10kMinutes! > 150)) {
-      throw const AiCoachException('近期 10 公里用时须为 25–150 分钟');
-    }
+    validateTrainingBase(
+      weeklyKm: weeklyKm,
+      longestRunKm: longestRunKm,
+      recent10kMinutes: recent10kMinutes,
+      recovery: recovery,
+    );
     if (trainingWeekdays.length < 2 ||
         trainingWeekdays.length > 6 ||
         trainingWeekdays.any((d) => d < 1 || d > 7)) {
       throw const AiCoachException('请选择每周 2–6 个可训练日，保留休息日');
+    }
+  }
+
+  static void validateTrainingBase({
+    required double weeklyKm,
+    required double longestRunKm,
+    required double? recent10kMinutes,
+    required String recovery,
+  }) {
+    if (!weeklyKm.isFinite || weeklyKm < 5 || weeklyKm > 160) {
+      throw const AiCoachException('平均周跑量须为 5–160 km');
+    }
+    if (!longestRunKm.isFinite ||
+        longestRunKm < 1 ||
+        longestRunKm > 60 ||
+        longestRunKm > weeklyKm) {
+      throw const AiCoachException('最长单次跑距须为 1–60 km，且不超过平均周跑量');
+    }
+    if (recent10kMinutes != null &&
+        (!recent10kMinutes.isFinite ||
+            recent10kMinutes < 25 ||
+            recent10kMinutes > 150)) {
+      throw const AiCoachException('近期 10 公里用时须为 25–150 分钟');
     }
     if (!{'good', 'tired', 'pain'}.contains(recovery)) {
       throw const AiCoachException('恢复状态无效');
@@ -329,7 +343,11 @@ class AiPlanGenerator {
                 'role': 'user',
                 'content': jsonEncode({
                   'today': today,
-                  'userRequest': ?intent,
+                  // Dart 3.4（鸿蒙工具链）不支持 null-aware 元素 `?expr`，
+                  // 用 collection-if 等价改写：intent 为 null 时整个键值对不出现。
+                  // 主工具链 lint 建议改回 `?`，为鸿蒙编译保留 collection-if。
+                  // ignore: use_null_aware_elements
+                  if (intent != null) 'userRequest': intent,
                   'originalStartDate':
                       (existingPlan['tasks'] as List).first['date'],
                   'raceDate': existingPlan['raceDate'],

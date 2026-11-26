@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
@@ -48,6 +49,7 @@ class _TrainingPlanSharePageState extends State<TrainingPlanSharePage> {
     _layout.dispose();
     setState(() {
       _includeNotes = value;
+      _error = null;
       _result = null;
       _handedOff = false;
       _layout = TrainingPlanExportLayout(
@@ -262,7 +264,9 @@ class _TrainingPlanSharePageState extends State<TrainingPlanSharePage> {
                       const SizedBox(height: 12),
                       Text('正在生成内容 $_progress / ${_layout.pageCount} 段'),
                       TextButton(
-                        onPressed: () => setState(() => _cancelled = true),
+                        onPressed: _cancelled
+                            ? null
+                            : () => setState(() => _cancelled = true),
                         child: Text(_cancelled ? '正在取消…' : '取消生成'),
                       ),
                     ],
@@ -317,11 +321,9 @@ class _TrainingPlanSharePageState extends State<TrainingPlanSharePage> {
                               '第 ${part + 1} 张长图，'
                               '内容 ${index + 1} / ${_result!.previews.length}。'
                               '\n${_layout.pageText(index)}',
-                          excludeSemantics: true,
-                          child: Image.file(
-                            _result!.previews[index],
-                            fit: BoxFit.fitWidth,
-                            cacheWidth: TrainingPlanExportLayout.width,
+                          child: _PreviewImage(
+                            key: ValueKey(_result!.previews[index].path),
+                            file: _result!.previews[index],
                           ),
                         ),
                       ],
@@ -336,40 +338,84 @@ class _TrainingPlanSharePageState extends State<TrainingPlanSharePage> {
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              OutlinedButton(
-                onPressed: _busy || _sharing ? null : _generate,
+          child: SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              key: _shareKey,
+              style: buttonStyle,
+              onPressed: _busy || _sharing
+                  ? null
+                  : _result == null
+                  ? _generate
+                  : _share,
+              icon: Icon(
+                _result == null ? Icons.image_outlined : Icons.ios_share,
+              ),
+              label: AnimatedSize(
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 180),
                 child: Text(
-                  _layout.imageCount == 1
-                      ? '生成完整长图'
-                      : '生成完整长图（${_layout.imageCount} 张）',
+                  _busy
+                      ? '正在生成长图…'
+                      : _result == null
+                      ? (_layout.imageCount == 1
+                            ? '生成完整长图'
+                            : '生成完整长图（${_layout.imageCount} 张）')
+                      : _sharing
+                      ? '正在打开系统分享…'
+                      : _layout.imageCount > 1
+                      ? '确认预览并分享全部 ${_layout.imageCount} 张长图'
+                      : '确认预览并分享长图',
+                  textAlign: TextAlign.center,
                 ),
               ),
-              const SizedBox(height: 4),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  key: _shareKey,
-                  style: buttonStyle,
-                  onPressed: _result == null || _busy || _sharing
-                      ? null
-                      : _share,
-                  icon: const Icon(Icons.ios_share),
-                  label: Text(
-                    _sharing
-                        ? '正在打开系统分享…'
-                        : _layout.imageCount > 1
-                        ? '确认预览并分享全部 ${_layout.imageCount} 张长图'
-                        : '确认预览并分享长图',
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+/// Read visible tiles into memory so the decoder does not retain a mapping
+/// of an export file after the user changes the included notes.
+class _PreviewImage extends StatefulWidget {
+  const _PreviewImage({super.key, required this.file});
+  final File file;
+
+  @override
+  State<_PreviewImage> createState() => _PreviewImageState();
+}
+
+class _PreviewImageState extends State<_PreviewImage> {
+  late Future<Uint8List> _bytes = widget.file.readAsBytes();
+
+  @override
+  Widget build(BuildContext context) => AspectRatio(
+    aspectRatio:
+        TrainingPlanExportLayout.width / TrainingPlanExportLayout.pageHeight,
+    child: FutureBuilder<Uint8List>(
+      future: _bytes,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return Center(
+            child: TextButton(
+              onPressed: () =>
+                  setState(() => _bytes = widget.file.readAsBytes()),
+              child: const Text('预览读取失败，重新加载'),
+            ),
+          );
+        }
+        final bytes = snapshot.data;
+        return bytes == null
+            ? const SizedBox.shrink()
+            : Image.memory(
+                bytes,
+                fit: BoxFit.contain,
+                excludeFromSemantics: true,
+              );
+      },
+    ),
+  );
 }
