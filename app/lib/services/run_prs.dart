@@ -1,3 +1,5 @@
+import 'dart:isolate';
+
 import '../data/database.dart';
 import '../models/run_record.dart';
 import 'run_math.dart';
@@ -19,135 +21,220 @@ class RunPrs {
   });
 }
 
-/// PR 计算服务：按会话缓存单条轨迹的滑窗结果（保存后的记录不可变）。
+/// 按不可变的轨迹行缓存分段。每批读取、计算后只保留秒数。
 class RunPrService {
-  RunPrService._();
-  static final RunPrService instance = RunPrService._();
+  RunPrService({RunDatabase? database})
+    : _database = database ?? RunDatabase.instance;
+  static final RunPrService instance = RunPrService();
 
-  final Map<String, double> _best1 = {};
-  final Map<String, double> _best5 = {};
-  final Map<String, double> _best10 = {};
+  static const _targets = [1000.0, 5000.0, 10000.0];
+  static const _batchSize = 8;
+  final RunDatabase _database;
+  final _splits = <int, Map<double, double?>>{};
+  final _provided = <String, Map<double, double>>{};
+  late Object _rowNamespace = _database.rowNamespace;
+  int _trackEpoch = 0;
+  int _cacheRevision = 0;
+  (int, int)? _cachedVersion;
+  RunPrs? _cached;
+  Future<void>? _pending;
 
-  /// 清空缓存（测试用）。
+  (int, int) get _version => (_database.runsRevision, _cacheRevision);
+
   void clearCache() {
-    _best1.clear();
-    _best5.clear();
-    _best10.clear();
+    _splits.clear();
+    _provided.clear();
+    _trackEpoch = _database.trackEpoch;
+    _rowNamespace = _database.rowNamespace;
+    _cacheRevision++;
+    _cached = null;
+  }
+
+  void _checkEpoch() {
+    if (_rowNamespace != _database.rowNamespace) {
+      clearCache();
+    } else if (_trackEpoch != _database.trackEpoch) {
+      // 无行号的外部提示不能跨删除复用。已经绑定的分段仅剔除消失的行。
+      _provided.clear();
+      _trackEpoch = _database.trackEpoch;
+    }
   }
 
   Future<RunPrs> compute() async {
-    final db = RunDatabase.instance;
-    final runs = await db.listRuns();
+    while (true) {
+      _checkEpoch();
+      final version = _version;
+      final cached = _cached;
+      if (cached != null && version == _cachedVersion) return cached;
+      // 同版本的统计页与开跑共用一次读取。写入、恢复或清缓存后，所有等待者
+      // 都重新检查版本，不能把正在执行的旧读数交给新页面。
+      await (_pending ??= _refresh(version)
+          .whenComplete(() => _pending = null));
+    }
+  }
+
+  Future<void> _refresh((int, int) version) async {
+    final runs = await _database.listRuns();
+    if (version != _version) return;
+
     RunRecord? longest;
     RunRecord? longestDuration;
-    for (final r in runs) {
-      if (longest == null || r.distanceM > longest.distanceM) longest = r;
-      if (longestDuration == null || r.durationS > longestDuration.durationS) {
-        longestDuration = r;
+    final activeIds = <int>{};
+    final missing = <int, List<double>>{};
+    for (final run in runs) {
+      if (longest == null || run.distanceM > longest.distanceM) longest = run;
+      if (longestDuration == null ||
+          run.durationS > longestDuration.durationS) {
+        longestDuration = run;
+      }
+      final provided = _provided.remove(run.sessionKey);
+      final id = run.id;
+      if (id == null || run.isManual || run.distanceM < _targets.first) {
+        continue;
+      }
+      activeIds.add(id);
+      final cached = _splits.putIfAbsent(id, () => {});
+      for (final target in _targets.where((t) => t <= run.distanceM)) {
+        final hint = provided?[target];
+        final previous = cached[target];
+        if (hint != null && (previous == null || hint < previous)) {
+          cached[target] = hint;
+        }
+        if (!cached.containsKey(target)) (missing[id] ??= []).add(target);
       }
     }
-    double? b1 = await _aggregate(runs, 1000, _best1);
-    double? b5 = await _aggregate(runs, 5000, _best5);
-    double? b10 = await _aggregate(runs, 10000, _best10);
-    return RunPrs(
-      best1kmSec: b1,
-      best5kmSec: b5,
-      best10kmSec: b10,
+    _splits.removeWhere((id, _) => !activeIds.contains(id));
+
+    final pending = missing.keys.toList();
+    for (var i = 0; i < pending.length; i += _batchSize) {
+      final ids = pending.skip(i).take(_batchSize).toList();
+      final results = await _calculateBatch(_database, {
+        for (final id in ids) id: missing[id]!,
+      });
+      if (version != _version) return;
+      for (final entry in results.entries) {
+        _splits[entry.key]!.addAll(entry.value);
+      }
+    }
+
+    double? bestOf(double target) {
+      double? best;
+      for (final cached in _splits.values) {
+        final split = cached[target];
+        if (split != null && (best == null || split < best)) best = split;
+      }
+      return best;
+    }
+
+    _cached = RunPrs(
+      best1kmSec: bestOf(1000),
+      best5kmSec: bestOf(5000),
+      best10kmSec: bestOf(10000),
       longestRun: longest,
       longestDurationRun: longestDuration,
     );
-  }
-
-  Future<double?> _aggregate(
-    List<RunRecord> runs,
-    double targetM,
-    Map<String, double> cache,
-  ) async {
-    double? best;
-    for (final r in runs) {
-      // 手动补录没有轨迹；不足目标距离的记录不可能包含目标滑窗。
-      if (r.isManual || r.distanceM < targetM || r.id == null) continue;
-      final cached = cache[r.sessionKey];
-      final value =
-          cached ?? await _bestSplitOfRun(r.id!, r.sessionKey, targetM);
-      if (value == null) continue;
-      cache[r.sessionKey] = value;
-      if (best == null || value < best) best = value;
-    }
-    return best;
-  }
-
-  Future<double?> _bestSplitOfRun(
-    int runId,
-    String sessionKey,
-    double targetM,
-  ) async {
-    final points = await RunDatabase.instance.getPoints(runId);
-    final best = bestSplitSeconds(points, targetM);
-    if (best == null) return null;
-    return best;
+    _cachedVersion = version;
   }
 
   void cacheSplit(String sessionKey, double targetM, double seconds) {
-    final cache = targetM == 1000
-        ? _best1
-        : targetM == 5000
-        ? _best5
-        : _best10;
-    final existing = cache[sessionKey];
-    if (existing == null || seconds < existing) cache[sessionKey] = seconds;
+    _checkEpoch();
+    final target = targetM == 1000 || targetM == 5000 ? targetM : 10000.0;
+    final provided = _provided.putIfAbsent(sessionKey, () => {});
+    final old = provided[target];
+    if (old == null || seconds < old) {
+      provided[target] = seconds;
+      _cacheRevision++;
+    }
   }
 }
+
+Future<Map<int, Map<double, double?>>> _calculateBatch(
+  RunDatabase db,
+  Map<int, List<double>> targets,
+) async {
+  final rows = await db.readPrPointRows(targets.keys.toList());
+  return _inWorker(rows, targets);
+}
+
+// 单独的调用帧避免把 SQLite 连接或页面状态捕获到 isolate 的闭包中。
+Future<Map<int, Map<double, double?>>> _inWorker(
+  List<Map<String, Object?>> rows,
+  Map<int, List<double>> targets,
+) => Isolate.run(() {
+  final result = <int, Map<double, double?>>{
+    for (final entry in targets.entries)
+      entry.key: {for (final t in entry.value) t: null},
+  };
+  var cursor = 0;
+  while (cursor < rows.length) {
+    final id = rows[cursor]['run_id'] as int;
+    final points = <RunPoint>[];
+    do {
+      points.add(RunPoint.fromMap(rows[cursor++]));
+    } while (cursor < rows.length && rows[cursor]['run_id'] == id);
+    result[id] = _bestSplits(points, targets[id]!);
+  }
+  return result;
+});
 
 /// 单条轨迹内覆盖 [targetM] 米的最短用时（秒）。
 /// 分段（暂停边界）内部做双指针滑窗；跨段包含暂停用时，不参与计算。
 /// 旧记录（无 elapsed_ms）回退壁钟时间，暂停会被计入——对旧数据尽力而为。
-double? bestSplitSeconds(List<RunPoint> points, double targetM) {
-  double? best;
-  var segment = <RunPoint>[];
-  void flush() {
-    if (segment.length >= 2) {
-      final value = _bestSplitInSegment(segment, targetM);
-      final currentBest = best;
-      if (value != null && (currentBest == null || value < currentBest)) {
-        best = value;
-      }
-    }
-    segment = <RunPoint>[];
-  }
+double? bestSplitSeconds(List<RunPoint> points, double targetM) =>
+    _bestSplits(points, [targetM])[targetM];
 
-  for (final p in points) {
-    if (p.startsSegment && segment.isNotEmpty) flush();
-    segment.add(p);
+Map<double, double?> _bestSplits(List<RunPoint> points, List<double> targets) {
+  final best = <double, double?>{for (final target in targets) target: null};
+  var start = 0;
+  for (var end = 1; end <= points.length; end++) {
+    if (end < points.length && !points[end].startsSegment) continue;
+    _updateSegment(points, start, end, best);
+    start = end;
   }
-  flush();
   return best;
 }
 
-double? _bestSplitInSegment(List<RunPoint> segment, double targetM) {
-  // 累计距离与累计用时（秒）。
-  final cumDist = List<double>.filled(segment.length, 0);
-  final cumTime = List<double>.filled(segment.length, 0);
-  final hasElapsed = segment.every((p) => p.elapsedMs != null);
-  for (var i = 1; i < segment.length; i++) {
-    final a = segment[i - 1], b = segment[i];
-    final d = RunMath.haversineM(a.lat, a.lng, b.lat, b.lng);
-    final ms = hasElapsed
-        ? (b.elapsedMs! - a.elapsedMs!)
-        : b.time.difference(a.time).inMilliseconds;
-    if (d < 0 || ms < 0) return null;
-    cumDist[i] = cumDist[i - 1] + d;
-    cumTime[i] = cumTime[i - 1] + ms / 1000;
-  }
-  if (cumDist.last < targetM) return null;
-  double? best;
-  var j = 0;
-  for (var i = 1; i < segment.length; i++) {
-    while (j < i && cumDist[i] - cumDist[j] >= targetM) {
-      final seconds = cumTime[i] - cumTime[j];
-      if (seconds > 0 && (best == null || seconds < best)) best = seconds;
-      j++;
+void _updateSegment(
+  List<RunPoint> points,
+  int start,
+  int end,
+  Map<double, double?> best,
+) {
+  final length = end - start;
+  if (length < 2) return;
+  var hasElapsed = true;
+  for (var i = start; i < end; i++) {
+    if (points[i].elapsedMs == null) {
+      hasElapsed = false;
+      break;
     }
   }
-  return best;
+  // 1/5/10 km 共用本段的累计距离与用时，每一对 GPS 坐标只求一次距离。
+  final distances = List<double>.filled(length, 0);
+  final seconds = List<double>.filled(length, 0);
+  for (var i = 1; i < length; i++) {
+    final a = points[start + i - 1], b = points[start + i];
+    final meters = RunMath.haversineM(a.lat, a.lng, b.lat, b.lng);
+    final ms = hasElapsed
+        ? b.elapsedMs! - a.elapsedMs!
+        : b.time.difference(a.time).inMilliseconds;
+    if (meters < 0 || ms < 0) return;
+    distances[i] = distances[i - 1] + meters;
+    seconds[i] = seconds[i - 1] + ms / 1000;
+  }
+  for (final target in best.keys) {
+    if (distances.last < target) continue;
+    var fastest = best[target];
+    var left = 0;
+    for (var right = 1; right < length; right++) {
+      while (left < right && distances[right] - distances[left] >= target) {
+        final elapsed = seconds[right] - seconds[left];
+        if (elapsed > 0 && (fastest == null || elapsed < fastest)) {
+          fastest = elapsed;
+        }
+        left++;
+      }
+    }
+    best[target] = fastest;
+  }
 }

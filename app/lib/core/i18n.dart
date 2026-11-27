@@ -142,8 +142,8 @@ const Map<String, String> _en = {
   '记录体重': 'Log weight',
   '还差': 'to go',
   // ---- 开始跑步 ----
-  '请先保存或放弃首页的未完成记录，再开始新跑步':
-      'Save or discard the unfinished run on Home before starting a new one',
+  '请先保存或放弃统计页的未完成记录，再开始新跑步':
+      'Save or discard the unfinished run on Stats before starting a new one',
   '需要定位权限': 'Location permission required',
   '记录跑步轨迹需要定位权限，请在系统设置中允许"使用期间"访问位置。': 'Recording runs needs location access. Please allow location (While Using) in system settings.',
   '去设置': 'Open settings',
@@ -267,6 +267,8 @@ const Map<String, String> _en = {
   '本月对比': 'Month vs last',
   '上月': 'Last month',
   '暂无足够数据': 'Not enough data yet',
+  '正在计算个人纪录…': 'Calculating personal records…',
+  '重新加载个人纪录': 'Retry loading personal records',
   // ---- 我的 ----
   '累计里程': 'Total distance',
   '总时长': 'Total time',

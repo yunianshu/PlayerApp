@@ -49,7 +49,7 @@ class AiPlanAdjustmentRequestPage extends StatefulWidget {
 class _RequestState extends State<AiPlanAdjustmentRequestPage> {
   final _form = GlobalKey<FormState>();
   final _ideasSection = GlobalKey();
-  final _daysSection = GlobalKey();
+  final _daysErrorAnchor = GlobalKey();
   final _ideas = TextEditingController();
   late final Set<int> _weekdays;
   bool _includeWeight = false;
@@ -61,7 +61,11 @@ class _RequestState extends State<AiPlanAdjustmentRequestPage> {
     _ideas.text = widget.initialRequest?.userRequest ?? '';
     _weekdays = {
       ...(widget.initialRequest?.trainingWeekdays ??
-          AiPlanGenerator.allowedAdjustmentWeekdays(widget.plan)),
+          AiPlanGenerator.allowedAdjustmentWeekdays(
+            widget.plan,
+            now: widget.now,
+            completed: widget.completed,
+          )),
     };
   }
 
@@ -80,12 +84,13 @@ class _RequestState extends State<AiPlanAdjustmentRequestPage> {
           : null,
     );
     if (!valid || _daysError != null) {
-      final section = valid ? _daysSection : _ideasSection;
+      final section = valid ? _daysErrorAnchor : _ideasSection;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final target = section.currentContext;
         if (target != null) {
           Scrollable.ensureVisible(
             target,
+            alignment: valid ? .5 : 0,
             duration: MediaQuery.disableAnimationsOf(target)
                 ? Duration.zero
                 : const Duration(milliseconds: 220),
@@ -218,7 +223,7 @@ class _RequestState extends State<AiPlanAdjustmentRequestPage> {
                       ),
                     ], key: _ideasSection),
                     section('02 · 每周可训练日', [
-                      const Text('已带入当前安排，可按实际时间修改。请选择 2–6 天，保留休息日。'),
+                      Text('已选 ${_weekdays.length} 天。请选择每周 2–6 个可训练日，保留休息日。'),
                       const SizedBox(height: 10),
                       Wrap(
                         spacing: 8,
@@ -244,11 +249,12 @@ class _RequestState extends State<AiPlanAdjustmentRequestPage> {
                       if (_daysError != null)
                         Text(
                           _daysError!,
+                          key: _daysErrorAnchor,
                           style: TextStyle(
                             color: Theme.of(context).colorScheme.error,
                           ),
                         ),
-                    ], key: _daysSection),
+                    ]),
                     section('03 · 将结合这些真实数据', [
                       Text(
                         '${widget.plan['name'] ?? '当前训练计划'}',
@@ -296,7 +302,20 @@ class _RequestState extends State<AiPlanAdjustmentRequestPage> {
                       key: const Key('adjustment-request-submit'),
                       onPressed: _submitted ? null : _submit,
                       icon: const Icon(Icons.auto_awesome_outlined),
-                      label: const Text('同意发送并生成调整预览'),
+                      label: ValueListenableBuilder<TextEditingValue>(
+                        valueListenable: _ideas,
+                        builder: (context, value, child) {
+                          final text = value.text.trim();
+                          if (text.isEmpty) return const Text('先填写调整想法');
+                          if (text.length > 1500) {
+                            return const Text('缩短调整想法后再发送');
+                          }
+                          if (_weekdays.length < 2 || _weekdays.length > 6) {
+                            return const Text('选择 2–6 个训练日后再发送');
+                          }
+                          return const Text('同意发送并生成调整预览');
+                        },
+                      ),
                     ),
                     const SizedBox(height: 8),
                     TextButton(

@@ -199,6 +199,55 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   testWidgets(
+    'phone opens on today’s workout and instructions before progress',
+    (tester) async {
+      await pumpDashboard(tester, height: 700);
+      final session = find.byKey(const ValueKey('training-session-2026-10-26'));
+      expect(
+        find.descendant(of: session, matching: find.text('今日训练')).hitTestable(),
+        findsOneWidget,
+      );
+      expect(find.text('轻松跑与跑后放松').hitTestable(), findsOneWidget);
+      expect(find.text('7:00–7:30').hitTestable(), findsOneWidget);
+      expect(tester.getTopLeft(session).dy, lessThan(150));
+      expect(
+        tester
+            .getTopLeft(
+              find.byKey(const ValueKey('training-full-notes-2026-10-26')),
+            )
+            .dy,
+        lessThan(380),
+      );
+      final progress = find.byKey(const ValueKey('training-countdown-header'));
+      final sessionBottom = tester.getBottomLeft(session).dy;
+      await reveal(tester, progress);
+      final offset = Scrollable.of(tester.element(progress)).position.pixels;
+      expect(
+        tester.getTopLeft(progress).dy + offset,
+        greaterThan(sessionBottom),
+      );
+    },
+  );
+
+  testWidgets(
+    'an unscheduled day inside the plan opens on today and can be revisited',
+    (tester) async {
+      await pumpDashboard(
+        tester,
+        child: DashboardHarness(now: DateTime(2026, 10, 29)),
+      );
+      expect(find.text('今日无训练安排').hitTestable(), findsOneWidget);
+      await tester.tap(find.byTooltip('前一天'));
+      await tester.pumpAndSettle();
+      expect(find.text('轻松跑').hitTestable(), findsOneWidget);
+      expect(find.text('今日训练'), findsNothing);
+      await tester.tap(find.byTooltip('回到今天'));
+      await tester.pumpAndSettle();
+      expect(find.text('今日无训练安排').hitTestable(), findsOneWidget);
+    },
+  );
+
+  testWidgets(
     'custom race and goal replace Xiamen branding in both orientations',
     (tester) async {
       const custom = DashboardHarness(
@@ -354,6 +403,7 @@ void main() {
       lessThan(100),
     );
     expect(find.text('76 天后出发'), findsOneWidget);
+    expect(find.text('今日训练 · 轻松跑与跑后放松  5 km').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

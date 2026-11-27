@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -14,10 +13,8 @@ import '../core/theme.dart';
 import '../data/database.dart';
 import '../models/run_record.dart';
 import '../services/app_data.dart';
-import '../services/badges.dart';
 import '../services/run_draft.dart';
 import '../services/run_storage.dart';
-import '../widgets/badges_card.dart';
 import '../widgets/load_error_page.dart';
 import '../widgets/common.dart';
 import '../widgets/pacing_goal_card.dart';
@@ -27,10 +24,9 @@ import 'marathon_training_page.dart';
 import 'manual_entry_page.dart';
 
 class HomePage extends StatefulWidget {
-  final VoidCallback? onAvatarTap;
   final VoidCallback? onSeeAllTap;
 
-  const HomePage({super.key, this.onAvatarTap, this.onSeeAllTap});
+  const HomePage({super.key, this.onSeeAllTap});
 
   @override
   HomePageState createState() => HomePageState();
@@ -45,30 +41,12 @@ class HomePageState extends State<HomePage> {
   bool _draftBusy = false;
   bool _loadError = false;
   int _loadVersion = 0;
-  bool _unlockCheckBusy = false;
-  bool _unlockCheckPending = false;
-  bool _activeTab = false;
-  ModalRoute<dynamic>? _homeRoute;
-
-  bool get _canShowBadge => _activeTab && (_homeRoute?.isCurrent ?? false);
 
   @override
   void initState() {
     super.initState();
     load();
     AppData.instance.addListener(_onDataChanged);
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // HomeShell mutes its retained, offscreen tabs. ModalRoute.of also
-    // notifies this page when the covering run, summary or dialog is popped.
-    // TickerMode.valuesOf is unavailable on Flutter 3.22 (HarmonyOS).
-    // ignore: deprecated_member_use
-    _activeTab = TickerMode.of(context);
-    _homeRoute = ModalRoute.of(context);
-    unawaited(_checkBadgeUnlocks());
   }
 
   @override
@@ -107,54 +85,8 @@ class HomePageState extends State<HomePage> {
         _weeklyGoal = Prefs.instance.weeklyGoalKm;
         _draft = draft != null && draft.recoverable ? draft : null;
       });
-      // 全部记录用于徽章解锁检测（不阻塞首屏渲染）。
-      _unlockCheckPending = true;
-      unawaited(_checkBadgeUnlocks());
     } catch (_) {
       if (mounted && version == _loadVersion) setState(() => _loadError = true);
-    }
-  }
-
-  /// 徽章解锁检测：新解锁的徽章弹一次庆祝弹窗并持久化。
-  Future<void> _checkBadgeUnlocks() async {
-    if (!_unlockCheckPending || _unlockCheckBusy || !_canShowBadge) return;
-    _unlockCheckPending = false;
-    _unlockCheckBusy = true;
-    try {
-      final all = await RunDatabase.instance.listRuns();
-      if (!mounted) return;
-      final badges = badgeContext(all);
-      final current = unlockedBadges(badges);
-      if (current.isEmpty) return;
-      final stored = await loadStoredUnlocked();
-      final fresh =
-          current
-              .difference(stored)
-              .map(badgeById)
-              .whereType<BadgeDef>()
-              .toList()
-            ..sort(
-              (a, b) => badgeDefs.indexOf(a).compareTo(badgeDefs.indexOf(b)),
-            );
-      if (fresh.isEmpty) return;
-      if (!mounted) return;
-      // Let any navigation or tab switch scheduled during the queries finish.
-      await WidgetsBinding.instance.endOfFrame;
-      if (!mounted) return;
-      if (!_canShowBadge) {
-        _unlockCheckPending = true;
-        return;
-      }
-      final dismissal = showBadgeUnlockDialog(context, fresh);
-      await storeUnlocked({...stored, ...current});
-      await dismissal;
-    } on Object {
-      // 解锁检测失败不影响首页功能。
-    } finally {
-      _unlockCheckBusy = false;
-      if (mounted && _unlockCheckPending && _canShowBadge) {
-        unawaited(_checkBadgeUnlocks());
-      }
     }
   }
 
@@ -210,6 +142,12 @@ class HomePageState extends State<HomePage> {
         .push(MaterialPageRoute(builder: (_) => const ManualEntryPage()));
   }
 
+  Future<void> _openBodyWeight() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const BodyWeightPage(openToday: true)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     context.watch<LocaleController>();
@@ -234,24 +172,6 @@ class HomePageState extends State<HomePage> {
             children: [
               _header(c),
               const SizedBox(height: 8),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: OutlinedButton.icon(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const BodyWeightPage(openToday: true),
-                    ),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: c.actionForeground,
-                    minimumSize: const Size(48, 48),
-                    side: BorderSide(color: c.stroke),
-                  ),
-                  icon: const Icon(Icons.monitor_weight_outlined),
-                  label: Text('记录体重'.tr),
-                ),
-              ),
-              const SizedBox(height: 16),
               if (_draft != null) ...[
                 _draftCard(c),
                 const SizedBox(height: 16),
@@ -400,15 +320,41 @@ class HomePageState extends State<HomePage> {
           ),
         ),
         const SizedBox(width: 8),
-        IconButton(
-          tooltip: '我的'.tr,
-          onPressed: widget.onAvatarTap,
-          style: IconButton.styleFrom(
-            minimumSize: const Size(48, 48),
-            backgroundColor: editorial ? Colors.transparent : c.surface2,
-            side: BorderSide(color: c.stroke),
+        // 右上角入口：记录体重（替代原"我的"头像，进入体重记录页并弹出今日录入）。
+        Semantics(
+          button: true,
+          child: InkWell(
+            onTap: _openBodyWeight,
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 48),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                color: editorial ? Colors.transparent : c.surface2,
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                border: Border.all(color: c.stroke),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.monitor_weight_outlined,
+                    size: 18,
+                    color: c.actionForeground,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    '记录体重'.tr,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: c.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
-          icon: Icon(Icons.person_outline, size: 20, color: c.textSecondary),
         ),
       ],
     );

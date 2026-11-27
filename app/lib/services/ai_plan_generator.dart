@@ -212,13 +212,18 @@ class AiPlanGenerator {
     return parse(response, request: request, model: config.model);
   }
 
-  static Set<int> allowedAdjustmentWeekdays(Map<String, dynamic> plan) =>
-      _allowedWeekdays(
-        plan,
-        (plan['tasks'] as List)
-            .map((t) => Map<String, dynamic>.from(t as Map))
-            .toList(),
-      );
+  static Set<int> allowedAdjustmentWeekdays(
+    Map<String, dynamic> plan, {
+    DateTime? now,
+    Set<String> completed = const {},
+  }) => _allowedWeekdays(
+    plan,
+    (plan['tasks'] as List)
+        .map((t) => Map<String, dynamic>.from(t as Map))
+        .toList(),
+    after: now == null ? null : _date(_day(now)),
+    completed: completed,
+  );
 
   /// Explicit user requests may increase volume; the old no-input automated
   /// pathway remains reduction-only. Both return a draft, never write a plan.
@@ -357,7 +362,11 @@ class AiPlanGenerator {
                       trainingWeekdays != null &&
                       !_sameWeekdays(
                         weekdays,
-                        allowedAdjustmentWeekdays(existingPlan),
+                        allowedAdjustmentWeekdays(
+                          existingPlan,
+                          now: now,
+                          completed: completed,
+                        ),
                       ),
                   if (intent != null)
                     'adjustmentMode': 'user_directed_volume_change',
@@ -1032,8 +1041,10 @@ Map<String, Object?> _adjustmentContext(Map<String, dynamic> plan) {
 
 Set<int> _allowedWeekdays(
   Map<String, dynamic> plan,
-  List<Map<String, dynamic>> tasks,
-) {
+  List<Map<String, dynamic>> tasks, {
+  String? after,
+  Set<String> completed = const {},
+}) {
   final value = plan['inputProfile'] is Map
       ? plan['inputProfile']['trainingWeekdays']
       : null;
@@ -1043,7 +1054,13 @@ Set<int> _allowedWeekdays(
     return value.cast<int>().toSet();
   }
   return tasks
-      .where((t) => t['type'] != 'REST' && t['type'] != 'RACE')
+      .where(
+        (t) =>
+            t['type'] != 'REST' &&
+            t['type'] != 'RACE' &&
+            !completed.contains(t['date']) &&
+            (after == null || (t['date'] as String).compareTo(after) > 0),
+      )
       .map((t) => _calendarDate(t['date'] as String).weekday)
       .toSet();
 }

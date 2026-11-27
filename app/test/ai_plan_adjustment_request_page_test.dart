@@ -220,6 +220,36 @@ void main() {
     expect(result, isNull);
     expect(find.text('open'), findsOneWidget);
   });
+  testWidgets(
+    'invalid weekday selection is visible at the action and can be corrected',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      AiPlanAdjustmentRequest? result;
+      await open(
+        tester,
+        scale: 1.6,
+        onResult: (v) => result = v,
+        initial: AiPlanAdjustmentRequest(
+          userRequest: '周一休息',
+          trainingWeekdays: {1, 2, 3, 4, 5, 6, 7},
+          includeWeight: false,
+        ),
+      );
+      final fix = find.text('选择 2–6 个训练日后再发送');
+      await scrollTo(tester, fix);
+      await tester.tap(fix);
+      await tester.pumpAndSettle();
+      expect(find.text('请选择每周 2–6 个可训练日，保留休息日').hitTestable(), findsOneWidget);
+      final monday = find.byKey(const Key('adjustment-weekday-1'));
+      await scrollTo(tester, monday, up: true);
+      await tester.tap(monday);
+      await tester.pumpAndSettle();
+      await submit(tester);
+      expect(result?.trainingWeekdays, {2, 3, 4, 5, 6, 7});
+    },
+  );
   testWidgets('invalid weekdays and oversized ideas cannot send', (
     tester,
   ) async {

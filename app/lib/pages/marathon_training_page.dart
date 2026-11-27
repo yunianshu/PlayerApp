@@ -3,6 +3,7 @@ import 'ai_plan_adjustment_request_page.dart';
 
 import 'package:flutter/material.dart';
 
+import '../core/training_plan_style.dart';
 import '../services/marathon_training_service.dart';
 import '../services/training_reminder_service.dart';
 import '../data/database.dart';
@@ -11,10 +12,13 @@ import '../services/training_run_results.dart';
 import '../services/training_feedback_service.dart';
 import '../services/adaptive_training_service.dart';
 import '../services/ai_coach_settings.dart';
+import '../services/ai_training_coach.dart';
 import '../widgets/app_toast.dart';
 import '../widgets/marathon_training_dashboard.dart';
+import '../widgets/training_plan_nav_bar.dart';
 import 'ai_coach_settings_page.dart';
 import 'training_plan_share_page.dart';
+import 'training_schedule_page.dart';
 import '../services/training_plan_export.dart';
 import 'ai_plan_creation_page.dart';
 import 'ai_plan_adjustment_page.dart';
@@ -25,7 +29,11 @@ import '../services/ai_plan_generator.dart';
 import 'dart:convert';
 
 class MarathonTrainingPage extends StatefulWidget {
-  const MarathonTrainingPage({super.key});
+  const MarathonTrainingPage({
+    super.key,
+    this.aiTransport = const HttpAiCoachTransport(),
+  });
+  final AiCoachTransport aiTransport;
   @override
   State<MarathonTrainingPage> createState() => _MarathonTrainingPageState();
 }
@@ -45,6 +53,8 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
   int _runsLoad = 0;
   bool _runsLoading = true;
   bool _runsError = false;
+  TrainingPlanStyle? _appearance;
+  bool _savingAppearance = false;
   String _planId = MarathonTrainingService.id;
   Map<String, dynamic>? _plan;
   bool _reminderBusy = false;
@@ -55,6 +65,7 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
   @override
   void initState() {
     super.initState();
+    _loadAppearance();
     _tasks = _loadPlan();
     _loadExtras();
     AppData.instance.addListener(_reloadRuns);
@@ -150,6 +161,61 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
       if (mounted) showAppToast(context, '训练计划读取失败，请重试');
     } finally {
       if (mounted) setState(() => _shareBusy = false);
+    }
+  }
+
+  Future<void> _loadAppearance() async {
+    try {
+      final saved = await TrainingPlanStyle.load();
+      if (mounted && _appearance == null) setState(() => _appearance = saved);
+    } on Object {
+      // The plan remains usable when local preferences are unavailable.
+    }
+  }
+
+  Future<void> _setAppearance(TrainingPlanStyle style) async {
+    final previous = _appearance ?? TrainingPlanStyle.rhythm;
+    if (_savingAppearance || _appearance == style) return;
+    setState(() {
+      _appearance = style;
+      _savingAppearance = true;
+    });
+    try {
+      if (!await style.save()) throw StateError('appearance write failed');
+    } on Object {
+      if (mounted) {
+        setState(() => _appearance = previous);
+        showAppToast(context, '训练外观保存失败，请重试');
+      }
+    } finally {
+      if (mounted) setState(() => _savingAppearance = false);
+    }
+  }
+
+  Future<void> _openSchedule({bool weekly = false}) async {
+    final pending = _tasks;
+    try {
+      final tasks = await pending;
+      if (!mounted ||
+          pending != _tasks ||
+          ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => TrainingPlanAppearance(
+            style: _appearance ?? TrainingPlanStyle.rhythm,
+            child: TrainingSchedulePage(
+              planName: _plan?['name'] as String? ?? '训练计划',
+              tasks: tasks,
+              today: DateTime.now(),
+              initialWeekly: weekly,
+            ),
+          ),
+        ),
+      );
+    } catch (_) {
+      if (mounted) showAppToast(context, '训练安排读取失败，请重试');
     }
   }
 
@@ -259,8 +325,11 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
 
   Future<void> _reloadSavedPlan([String? successMessage]) async {
     if (mounted) {
-      setState(() => _tasks = _loadPlan());
-      await _tasks;
+      final reloaded = _loadPlan();
+      setState(() {
+        _tasks = reloaded;
+      });
+      await reloaded;
     }
     if (await TrainingReminderService.enabled()) {
       final time = await TrainingReminderService.time();
@@ -359,6 +428,7 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
     if (_aiBusy || _planBusy || _reminderBusy) return;
     final request = ++_aiRequest;
     setState(() => _aiBusy = true);
+    var retry = false;
     try {
       var settings = await AiCoachSettingsStore.instance.load();
       if (!mounted) return;
@@ -431,6 +501,7 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
       if (adjustmentRequest == null || !mounted) return;
       _adjustmentRequest = adjustmentRequest;
       _adjustmentPlanId = planId;
+      setState(() => _aiWaiting = true);
       final includeWeight = adjustmentRequest.includeWeight;
       if (includeWeight &&
           !await BodyWeightService.instance.unchanged(weightSnapshot!)) {
@@ -457,7 +528,6 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
         throw StateError('AI 服务设置已变化，请重新确认发送');
       }
       if (!mounted || request != _aiRequest) return;
-      setState(() => _aiWaiting = true);
       final draft = await AiPlanGenerator.generateAdjustment(
         existingPlan: source,
         userRequest: adjustmentRequest.userRequest,
@@ -470,6 +540,7 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
         runSummary: runSummary,
         config: config,
         apiKey: settings.apiKey!,
+        transport: widget.aiTransport,
       );
       if (!mounted || request != _aiRequest) return;
       if (includeWeight &&
@@ -509,6 +580,8 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
           .toList();
       final originalWeekdays = AiPlanGenerator.allowedAdjustmentWeekdays(
         source,
+        now: now,
+        completed: completed,
       );
       final weekdaysChanged =
           draft.trainingWeekdays != null &&
@@ -565,7 +638,25 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
       await _reloadSavedPlan('已保存 AI 调整方案');
     } catch (error) {
       if (mounted && request == _aiRequest) {
-        showAppToast(context, 'AI 调整未完成：$error');
+        setState(() => _aiWaiting = false);
+        retry =
+            await _showPlanDialog<bool>(
+              builder: (ctx) => AlertDialog(
+                title: const Text('AI 调整未完成'),
+                content: SingleChildScrollView(child: Text('$error')),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(ctx, false),
+                    child: const Text('返回训练计划'),
+                  ),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(ctx, true),
+                    child: const Text('重新确认请求'),
+                  ),
+                ],
+              ),
+            ) ==
+            true;
       }
     } finally {
       if (mounted && request == _aiRequest) {
@@ -575,6 +666,7 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
         });
       }
     }
+    if (retry && mounted && request == _aiRequest) await _aiReview();
   }
 
   static Future<bool> _completionUnchanged(
@@ -756,76 +848,231 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
 
   @override
   Widget build(BuildContext context) {
+    final style = _appearance ?? TrainingPlanStyle.rhythm;
+    return TrainingPlanAppearance(
+      style: style,
+      child: Builder(builder: (context) => _buildPlan(context, style)),
+    );
+  }
+
+  Widget _buildPlan(BuildContext context, TrainingPlanStyle style) {
+    final ink = TrainingPlanInk.of(context);
     final compact =
-        MediaQuery.sizeOf(context).width < 440 ||
+        MediaQuery.sizeOf(context).width < 540 ||
         MediaQuery.textScalerOf(context).scale(16) >= 24;
     final reminderUnavailable = _reminderBusy || _planBusy || _aiBusy;
+    final isBuiltIn = _planId == MarathonTrainingService.id;
+    final planName = _plan?['name'] as String? ?? '训练计划';
+    final shortName = isBuiltIn ? '厦门马拉松' : planName;
+    final isReadout = style == TrainingPlanStyle.readout;
+    final isJournal = style == TrainingPlanStyle.journal;
+    final raceDate = (_plan?['raceDate'] as String?)?.replaceAll('-', '.');
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('训练计划'),
-        actions: [
-          if (!_aiWaiting)
-            IconButton(
-              tooltip: '分享完整训练计划',
-              icon: const Icon(Icons.ios_share),
-              onPressed: _shareBusy || _planBusy || _aiBusy ? null : _sharePlan,
-            ),
-          if (_aiWaiting)
-            IconButton(
-              tooltip: '取消等待',
-              onPressed: () {
-                setState(() {
-                  ++_aiRequest;
-                  _aiBusy = false;
-                  _aiWaiting = false;
-                });
-                showAppToast(context, '已取消等待，迟到结果不会保存；已发出的服务请求可能仍计费');
-              },
-              icon: const Icon(Icons.close),
-            ),
-          IconButton(
-            tooltip: '我的训练计划 · 添加赛事',
-            icon: const Icon(Icons.playlist_add),
-            onPressed: _planBusy || _aiBusy || _reminderBusy
-                ? null
-                : _managePlans,
-          ),
-          if (compact)
-            PopupMenuButton<String>(
-              tooltip: '更多训练设置',
-              enabled: !_aiBusy,
-              onSelected: (choice) {
-                if (choice == 'ai') {
-                  _openAiSettings();
-                } else {
-                  _settings();
-                }
-              },
-              itemBuilder: (_) => [
-                const PopupMenuItem(value: 'ai', child: Text('AI 服务设置')),
-                PopupMenuItem(
-                  value: 'reminder',
-                  enabled: !reminderUnavailable,
-                  child: const Text('设置每日提醒时间'),
+      backgroundColor: isReadout ? ink.canvas : ink.paper,
+      appBar: _aiWaiting
+          ? AppBar(
+              title: const Text('正在生成调整预览…'),
+              bottom: const PreferredSize(
+                preferredSize: Size.fromHeight(4),
+                child: LinearProgressIndicator(),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    setState(() {
+                      ++_aiRequest;
+                      _aiBusy = false;
+                      _aiWaiting = false;
+                    });
+                    showAppToast(context, '已取消等待，迟到结果不会保存；已发出的服务请求可能仍计费');
+                  },
+                  child: const Text('取消等待'),
                 ),
               ],
             )
-          else ...[
-            IconButton(
-              tooltip: 'AI 服务设置',
-              icon: const Icon(Icons.tune_rounded),
-              onPressed: _aiBusy ? null : _openAiSettings,
+          : AppBar(
+              toolbarHeight: 48,
+              centerTitle: false,
+              leadingWidth: 40,
+              titleSpacing: 0,
+              backgroundColor: isReadout ? ink.canvas : ink.paper,
+              foregroundColor: ink.ink,
+              surfaceTintColor: Colors.transparent,
+              shape: Border(
+                bottom: BorderSide(color: isJournal ? ink.ink : ink.line),
+              ),
+              title: PopupMenuButton<TrainingPlanStyle>(
+                key: const ValueKey('training-plan-appearance'),
+                tooltip: '切换训练外观',
+                enabled: !_savingAppearance,
+                initialValue: style,
+                onSelected: _setAppearance,
+                itemBuilder: (context) => [
+                  for (final option in TrainingPlanStyle.values)
+                    PopupMenuItem(
+                      value: option,
+                      child: Row(
+                        children: [
+                          Icon(option.icon),
+                          const SizedBox(width: 12),
+                          Expanded(child: Text(option.label)),
+                          if (option == style)
+                            const Icon(Icons.check, size: 18),
+                        ],
+                      ),
+                    ),
+                ],
+                child: Container(
+                  constraints: const BoxConstraints(
+                    minWidth: 48,
+                    minHeight: 48,
+                  ),
+                  alignment: Alignment.centerLeft,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (!isJournal) ...[
+                        Icon(
+                          isReadout
+                              ? Icons.double_arrow
+                              : Icons.bar_chart_rounded,
+                          size: 17,
+                          color: ink.accent,
+                        ),
+                        const SizedBox(width: 6),
+                      ],
+                      if (style == TrainingPlanStyle.rhythm) ...[
+                        Text(
+                          '跑迹',
+                          style: TextStyle(
+                            color: ink.accent,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Container(
+                          width: 1,
+                          height: 14,
+                          color: ink.line,
+                          margin: const EdgeInsets.symmetric(horizontal: 8),
+                        ),
+                      ],
+                      Flexible(
+                        child: Text(
+                          isJournal
+                              ? '训练计划'
+                              : isReadout && isBuiltIn
+                              ? '厦门马拉松训练计划'
+                              : planName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: ink.ink,
+                            fontSize: isJournal ? 15 : 13,
+                            fontWeight: style == TrainingPlanStyle.rhythm
+                                ? FontWeight.w500
+                                : FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                      Icon(Icons.expand_more, size: 14, color: ink.muted),
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                if (isJournal || (isReadout && raceDate != null))
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: MediaQuery.sizeOf(context).width * .29,
+                    ),
+                    child: Text(
+                      isJournal ? shortName : raceDate!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: isJournal ? ink.muted : ink.ink,
+                        fontSize: 12,
+                        fontFamily: isReadout ? 'Barlow Condensed' : null,
+                        fontWeight: isReadout ? FontWeight.bold : null,
+                      ),
+                    ),
+                  ),
+                if (compact)
+                  PopupMenuButton<String>(
+                    tooltip: '更多训练设置',
+                    enabled: !_aiBusy,
+                    onSelected: (choice) {
+                      final chosenStyle = TrainingPlanStyle.values
+                          .where((style) => style.name == choice)
+                          .firstOrNull;
+                      if (chosenStyle != null) {
+                        _setAppearance(chosenStyle);
+                      } else if (choice == 'plans') {
+                        _managePlans();
+                      } else if (choice == 'share') {
+                        _sharePlan();
+                      } else if (choice == 'ai') {
+                        _openAiSettings();
+                      } else {
+                        _settings();
+                      }
+                    },
+                    itemBuilder: (_) => [
+                      for (final option in TrainingPlanStyle.values)
+                        CheckedPopupMenuItem(
+                          value: option.name,
+                          checked: option == style,
+                          child: Text(option.label),
+                        ),
+                      const PopupMenuDivider(),
+                      PopupMenuItem(
+                        value: 'plans',
+                        enabled: !reminderUnavailable,
+                        child: const Text('我的训练计划 · 添加赛事'),
+                      ),
+                      PopupMenuItem(
+                        value: 'share',
+                        enabled: !_planBusy && !_shareBusy,
+                        child: const Text('分享完整训练计划'),
+                      ),
+                      const PopupMenuItem(value: 'ai', child: Text('AI 服务设置')),
+                      PopupMenuItem(
+                        value: 'reminder',
+                        enabled: !reminderUnavailable,
+                        child: const Text('设置每日提醒时间'),
+                      ),
+                    ],
+                  )
+                else ...[
+                  IconButton(
+                    tooltip: '分享完整训练计划',
+                    icon: const Icon(Icons.ios_share),
+                    onPressed: _shareBusy || _planBusy || _aiBusy
+                        ? null
+                        : _sharePlan,
+                  ),
+                  IconButton(
+                    tooltip: '我的训练计划 · 添加赛事',
+                    icon: const Icon(Icons.playlist_add),
+                    onPressed: reminderUnavailable ? null : _managePlans,
+                  ),
+                  IconButton(
+                    tooltip: 'AI 服务设置',
+                    icon: const Icon(Icons.tune_rounded),
+                    onPressed: _aiBusy ? null : _openAiSettings,
+                  ),
+                  IconButton(
+                    tooltip: '设置每日提醒时间',
+                    icon: const Icon(Icons.notifications_outlined),
+                    onPressed: reminderUnavailable ? null : _settings,
+                  ),
+                ],
+              ],
             ),
-            IconButton(
-              tooltip: '设置每日提醒时间',
-              icon: const Icon(Icons.notifications_outlined),
-              onPressed: reminderUnavailable ? null : _settings,
-            ),
-          ],
-        ],
-      ),
       body: SafeArea(
         top: false,
+        bottom: false,
         child: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
@@ -901,6 +1148,16 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
           ),
         ),
       ),
+      bottomNavigationBar: _aiWaiting
+          ? null
+          : TrainingPlanNavBar(
+              index: 0,
+              onSelected: (index) {
+                if (index != 0 && !_planBusy && !_aiBusy) {
+                  _openSchedule(weekly: index == 2);
+                }
+              },
+            ),
     );
   }
 }

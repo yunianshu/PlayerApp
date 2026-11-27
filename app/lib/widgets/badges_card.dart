@@ -1,11 +1,118 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../core/calendar.dart';
 import '../core/i18n.dart';
 import '../core/theme.dart';
+import '../data/database.dart';
+import '../services/app_data.dart';
 import '../services/badges.dart';
 import '../widgets/common.dart';
+
+/// Shares one celebration queue between the home and record tabs.
+class BadgeUnlockListener extends StatefulWidget {
+  const BadgeUnlockListener({
+    super.key,
+    required this.active,
+    required this.child,
+  });
+
+  final bool active;
+  final Widget child;
+
+  @override
+  State<BadgeUnlockListener> createState() => _BadgeUnlockListenerState();
+}
+
+class _BadgeUnlockListenerState extends State<BadgeUnlockListener> {
+  ModalRoute<dynamic>? _route;
+  (int, DateTime)? _checkedSnapshot;
+  bool _checking = false;
+  final _presented = <String>{};
+
+  bool get _canPresent => widget.active && _route?.isCurrent == true;
+
+  // Consecutive-day badges also depend on the current local date.
+  (int, DateTime) get _snapshot =>
+      (RunDatabase.instance.runsRevision, Calendar.day(DateTime.now()));
+
+  @override
+  void initState() {
+    super.initState();
+    AppData.instance.addListener(_scheduleCheck);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _route = ModalRoute.of(context);
+    _scheduleCheck();
+  }
+
+  @override
+  void didUpdateWidget(BadgeUnlockListener oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.active != widget.active) _scheduleCheck();
+  }
+
+  void _scheduleCheck() {
+    final snapshot = _snapshot;
+    if (!_canPresent || _checking || _checkedSnapshot == snapshot) return;
+    _checking = true;
+    unawaited(_check(snapshot));
+  }
+
+  Future<void> _check((int, DateTime) snapshot) async {
+    final db = RunDatabase.instance;
+    try {
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted || !_canPresent) return;
+      final stored = await loadStoredUnlocked();
+      if (!mounted || !_canPresent) return;
+      final seen = {...stored, ..._presented};
+      Future<void>? dismissal;
+      if (!badgeDefs.every((badge) => seen.contains(badge.id))) {
+        final runs = await db.listRuns();
+        final current = unlockedBadges(badgeContext(runs, now: snapshot.$2));
+        final fresh = [
+          for (final badge in badgeDefs)
+            if (current.contains(badge.id) && !seen.contains(badge.id)) badge,
+        ];
+        if (fresh.isNotEmpty) {
+          // A tab switch, replacement or pop may have occurred during I/O.
+          await WidgetsBinding.instance.endOfFrame;
+          if (!mounted || !_canPresent || _snapshot != snapshot) return;
+          dismissal = showBadgeUnlockDialog(context, fresh);
+          _presented.addAll(fresh.map((badge) => badge.id));
+        }
+      }
+      try {
+        if (!stored.containsAll(_presented)) {
+          await storeUnlocked({...stored, ..._presented});
+        }
+      } finally {
+        await dismissal;
+      }
+      _checkedSnapshot = snapshot;
+    } on Object {
+      // Keep unchecked work eligible for a later refresh if storage fails.
+    } finally {
+      _checking = false;
+      if (mounted && _snapshot != snapshot) _scheduleCheck();
+    }
+  }
+
+  @override
+  void dispose() {
+    AppData.instance.removeListener(_scheduleCheck);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
 
 /// 我的页只显示徽章入口与进度，点击后在弹层中查看完整列表。
 class BadgesCard extends StatelessWidget {
@@ -242,7 +349,9 @@ class _BadgeUnlockDialogState extends State<_BadgeUnlockDialog>
           child: Stack(
             children: [
               // 撒花铺在卡片内：庆祝语义与内容互不抢戏，不拦截点击。
-              const Positioned.fill(child: IgnorePointer(child: ConfettiBurst())),
+              const Positioned.fill(
+                child: IgnorePointer(child: ConfettiBurst()),
+              ),
               Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -308,8 +417,7 @@ class _BadgeUnlockDialogState extends State<_BadgeUnlockDialog>
         final pop = Curves.easeOutBack.transform(
           Interval(0.05, 0.45, curve: Curves.easeOut).transform(_entry.value),
         );
-        final breath =
-            0.5 + 0.5 * math.sin(_ambient.value * 2 * math.pi);
+        final breath = 0.5 + 0.5 * math.sin(_ambient.value * 2 * math.pi);
         return Transform.scale(
           scale: pop,
           child: SizedBox(

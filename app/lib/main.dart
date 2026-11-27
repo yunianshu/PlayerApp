@@ -28,6 +28,7 @@ import 'services/diagnostics.dart';
 import 'services/tts_service.dart';
 import 'widgets/splash_gate.dart';
 import 'widgets/app_toast.dart';
+import 'widgets/badges_card.dart';
 import 'widgets/run_start_confirmation.dart';
 
 Future<void> main() async {
@@ -182,15 +183,15 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   }
 
   late final _pages = [
+    // 首页与统计内容对调：启动即见数据统计；原首页内容移至"统计"tab。
+    const StatsPage(),
+    const CoursesPage(),
     HomePage(
-      onAvatarTap: () => setState(() => _index = 3),
-      // 历史 tab 已让位给课程；全部记录从首页"全部"以路由进入。
+      // 历史 tab 已让位给课程；全部记录从列表页"全部"以路由进入。
       onSeeAllTap: () =>
           Navigator.of(context)
               .push(MaterialPageRoute(builder: (_) => const HistoryPage())),
     ),
-    const CoursesPage(),
-    const StatsPage(),
     const ProfilePage(),
   ];
 
@@ -202,9 +203,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       final draft = await RunDraft.load();
       if (!mounted) return;
       if (draft != null && draft.recoverable) {
-        setState(() => _index = 0);
+        // 未完成记录卡在"统计"tab 的记录列表页（与首页内容对调后）。
+        setState(() => _index = 2);
         AppData.instance.bump();
-        showAppToast(context, '请先保存或放弃首页的未完成记录，再开始新跑步'.tr);
+        showAppToast(context, '请先保存或放弃统计页的未完成记录，再开始新跑步'.tr);
         return;
       }
       if (!await tracker.ensurePermission()) {
@@ -296,7 +298,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     return Scaffold(
       // 内容延伸到底部悬浮栏下方，实现透明悬浮效果。
       extendBody: true,
-      body: _LazyIndexedStack(index: _index, children: _pages),
+      body: BadgeUnlockListener(
+        active: _index == 0 || _index == 2,
+        child: _LazyIndexedStack(index: _index, children: _pages),
+      ),
       bottomNavigationBar: SafeArea(
         top: false,
         child: Container(

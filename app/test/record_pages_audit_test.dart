@@ -10,12 +10,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:runtrail/core/calendar.dart';
 import 'package:runtrail/core/i18n.dart';
+import 'package:runtrail/core/launcher_icon_controller.dart';
 import 'package:runtrail/core/prefs.dart';
 import 'package:runtrail/core/theme.dart';
 import 'package:runtrail/core/theme_controller.dart';
 import 'package:runtrail/data/database.dart';
 import 'package:runtrail/models/run_record.dart';
 import 'package:runtrail/main.dart' show HomeShell;
+import 'package:runtrail/pages/body_weight_page.dart';
 import 'package:runtrail/pages/detail_page.dart';
 import 'package:runtrail/pages/history_page.dart';
 import 'package:runtrail/pages/home_page.dart';
@@ -23,7 +25,7 @@ import 'package:runtrail/pages/manual_entry_page.dart';
 import 'package:runtrail/pages/stats_page.dart';
 import 'package:runtrail/pages/summary_page.dart';
 import 'package:runtrail/services/badges.dart';
-import 'package:runtrail/services/run_storage.dart';
+import 'package:runtrail/services/app_data.dart';
 import 'package:runtrail/widgets/common.dart';
 
 class _TestPaths extends PathProviderPlatform {
@@ -98,6 +100,58 @@ void main() {
     await db.close();
     await dir.delete(recursive: true);
   });
+
+  testWidgets(
+    'home shows statistics and the records tab opens today’s weight editor',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(_app(const HomeShell()));
+      await _load(tester);
+      expect(find.text('数据统计').hitTestable(), findsOneWidget);
+      await tester.tap(find.text('统计').last);
+      await _load(tester);
+      await tester.tap(find.text('记录体重').hitTestable());
+      await _load(tester);
+      expect(find.byType(BodyWeightPage), findsOneWidget);
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.byType(TextField).hitTestable(), findsWidgets);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
+    'a failed track query can be retried without hiding the statistics',
+    (tester) async {
+      final day = Calendar.day(DateTime.now());
+      await tester.runAsync(() async {
+        await db.insertRun(_record(day, 2), []);
+        await (await db.db).execute(
+          'ALTER TABLE points RENAME TO unavailable_points',
+        );
+      });
+      await tester.pumpWidget(_app(const StatsPage()));
+      await _load(tester);
+      expect(find.text('数据统计').hitTestable(), findsOneWidget);
+      final retry = find.text('重新加载个人纪录');
+      await tester.scrollUntilVisible(
+        retry.hitTestable(),
+        240,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.runAsync(() async {
+        await (await db.db).execute(
+          'ALTER TABLE unavailable_points RENAME TO points',
+        );
+      });
+      await tester.tap(retry.hitTestable());
+      await _load(tester);
+      expect(retry, findsNothing);
+      expect(find.text('2.00 km'), findsWidgets);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 
   testWidgets('week, month and year switch the displayed mileage and count', (
     tester,
@@ -280,11 +334,26 @@ void main() {
   });
 
   testWidgets(
-    'badges wait for the real home route and tab, then appear without another save',
+    'badges appear once on returning home from a run and wait on other tabs',
     (tester) async {
       SharedPreferences.setMockInitialValues({});
       await tester.runAsync(() => db.db);
-      await tester.pumpWidget(_app(const HomeShell()));
+      // Publish the committed record change that the shell receives after a run.
+      Future<void> recordRun(RunRecord run) async {
+        await tester.runAsync(() => db.insertRun(run, []));
+        AppData.instance.bump();
+        await _load(tester);
+      }
+
+      await tester.pumpWidget(
+        _app(
+          ChangeNotifierProvider(
+            create: (context) =>
+                LauncherIconController(context.read<ThemeController>()),
+            child: const HomeShell(),
+          ),
+        ),
+      );
       await _load(tester);
       final nav = tester.state<NavigatorState>(find.byType(Navigator));
       final today = Calendar.day(DateTime.now());
@@ -294,37 +363,50 @@ void main() {
         ),
       );
       await _load(tester);
-      final firstSave = RunStorage.save(_record(today, .9), []);
-      await _load(tester);
-      await firstSave;
+      final firstRun = _record(today, .9);
+      await recordRun(firstRun);
       expect(find.text('active run'), findsOneWidget);
       expect(find.text('恭喜解锁新徽章'), findsNothing);
       expect(await loadStoredUnlocked(), isEmpty);
       nav.pushReplacement(
         MaterialPageRoute<void>(
-          builder: (_) => const Scaffold(body: Text('run summary')),
+          builder: (_) =>
+              SummaryPage.fromTracker(firstRun, [], alreadySaved: true),
         ),
       );
       await _load(tester);
-      expect(find.text('run summary'), findsOneWidget);
+      expect(find.byType(SummaryPage), findsOneWidget);
       expect(find.text('恭喜解锁新徽章'), findsNothing);
-      nav.pop();
+      await tester.scrollUntilVisible(
+        find.text('完成').hitTestable(),
+        300,
+        scrollable: find
+            .descendant(
+              of: find.byType(SummaryPage),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.tap(find.text('完成').hitTestable());
       await _load(tester);
       expect(find.text('首跑完成'), findsOneWidget);
       await tester.tap(find.text('收下勋章'));
       await _load(tester);
+      expect(find.text('数据统计').hitTestable(), findsOneWidget);
+      await tester.tap(find.text('统计').last);
+      await _load(tester);
+      expect(find.text('恭喜解锁新徽章'), findsNothing);
       await tester.tap(find.text('课程').last);
       await _load(tester);
-      final secondSave = RunStorage.save(
-        _record(today.add(const Duration(hours: 2)), 5.1),
-        [],
-      );
-      await _load(tester);
-      await secondSave;
+      await recordRun(_record(today.add(const Duration(hours: 2)), 5.1));
       expect(find.text('跑步课程'), findsOneWidget);
       expect(find.text('恭喜解锁新徽章'), findsNothing);
       expect(await loadStoredUnlocked(), isNot(contains('single_5')));
-      await tester.tap(find.text('首页').last);
+      await tester.tap(find.text('我的').last);
+      await _load(tester);
+      expect(find.text('恭喜解锁新徽章'), findsNothing);
+      expect(await loadStoredUnlocked(), isNot(contains('single_5')));
+      await tester.tap(find.text('统计').last);
       await _load(tester);
       expect(find.text('首个 5 公里'), findsOneWidget);
       expect(

@@ -395,6 +395,33 @@ void main() {
       'STRENGTH',
     );
   });
+  test(
+    'Xiamen adjustment defaults only use remaining editable workouts',
+    () async {
+      final plan = await TrainingPlanCatalog.plan(
+        TrainingPlanCatalog.builtInId,
+      );
+      final now = DateTime(2026, 11, 27);
+      expect(AiPlanGenerator.allowedAdjustmentWeekdays(plan, now: now), {
+        2,
+        4,
+        6,
+        7,
+      });
+      final saturdays = (plan['tasks'] as List)
+          .map((t) => t['date'] as String)
+          .where((date) => DateTime.parse(date).weekday == DateTime.saturday)
+          .toSet();
+      expect(
+        AiPlanGenerator.allowedAdjustmentWeekdays(
+          plan,
+          now: now,
+          completed: saturdays,
+        ),
+        {2, 4, 7},
+      );
+    },
+  );
   test('model must explicitly explain how the runner request was handled', () {
     for (final assessment in [
       null,

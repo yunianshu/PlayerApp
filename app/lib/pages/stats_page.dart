@@ -29,6 +29,7 @@ class _StatsPageState extends State<StatsPage> {
   double? _monthKm;
   double? _prevMonthKm;
   RunPrs? _prs;
+  bool _prError = false;
   bool _loading = true;
   bool _loadError = false;
   int _loadVersion = 0;
@@ -52,15 +53,16 @@ class _StatsPageState extends State<StatsPage> {
     final version = ++_loadVersion;
     setState(() {
       _loadError = false;
-      _loading = true;
+      _loading = _ranges.isEmpty;
     });
+    // 快速阶段：纯 SQL 聚合，先渲染页面主体。
     try {
       final db = RunDatabase.instance;
       final now = DateTime.now();
       final today = Calendar.day(now);
       final monday = Calendar.monday(today);
       final monthStart = DateTime(now.year, now.month);
-      final (ranges, days, previousMonth, prs) = await (
+      final (ranges, days, previousMonth) = await (
         Future.wait([
           db.rangeStats(monday, Calendar.addDays(monday, 7)),
           db.rangeStats(monthStart, DateTime(now.year, now.month + 1)),
@@ -68,7 +70,6 @@ class _StatsPageState extends State<StatsPage> {
         ]),
         db.kmByDay(Calendar.addDays(today, -400), Calendar.addDays(today, 1)),
         db.rangeStats(DateTime(now.year, now.month - 1), monthStart),
-        RunPrService.instance.compute(),
       ).wait;
       if (!mounted || version != _loadVersion) return;
       setState(() {
@@ -78,7 +79,8 @@ class _StatsPageState extends State<StatsPage> {
         _streakDays = _streakFrom(days, today);
         _monthKm = ranges[1].$1;
         _prevMonthKm = previousMonth.$1;
-        _prs = prs;
+        _prs = null;
+        _prError = false;
         _loading = false;
       });
     } catch (_) {
@@ -88,6 +90,19 @@ class _StatsPageState extends State<StatsPage> {
           _loading = false;
         });
       }
+      return;
+    }
+    await _loadPrs(version);
+  }
+
+  Future<void> _loadPrs(int version) async {
+    if (_prError) setState(() => _prError = false);
+    try {
+      final prs = await RunPrService.instance.compute();
+      if (!mounted || version != _loadVersion) return;
+      setState(() => _prs = prs);
+    } catch (_) {
+      if (mounted && version == _loadVersion) setState(() => _prError = true);
     }
   }
 
@@ -649,10 +664,16 @@ class _StatsPageState extends State<StatsPage> {
               ),
             ],
           ),
-          if (!hasAny) ...[
+          if (_prError)
+            TextButton.icon(
+              onPressed: () => _loadPrs(_loadVersion),
+              icon: const Icon(Icons.refresh, size: 16),
+              label: Text('重新加载个人纪录'.tr),
+            )
+          else if (!hasAny) ...[
             const SizedBox(height: 10),
             Text(
-              '暂无足够数据'.tr,
+              prs == null ? '正在计算个人纪录…'.tr : '暂无足够数据'.tr,
               style: TextStyle(fontSize: 11, color: c.textMuted),
             ),
           ],

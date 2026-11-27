@@ -17,6 +17,18 @@ class RunDatabase {
 
   Database? _db;
   Future<Database>? _opening;
+  int _runsRevision = 0;
+  int _trackEpoch = 0;
+  Object _rowNamespace = Object();
+
+  /// 仅在 runs 事务成功提交或连接关闭后变化，统计页可复用同版本结果。
+  int get runsRevision => _runsRevision;
+
+  /// 删除或更换数据库后，会话与旧轨迹行的绑定不再可靠。
+  int get trackEpoch => _trackEpoch;
+
+  /// AUTOINCREMENT 行号可跨普通增删复用缓存。重连或显式指定 id 时切换命名空间。
+  Object get rowNamespace => _rowNamespace;
 
   Future<Database> get db {
     final existing = _db;
@@ -99,7 +111,7 @@ class RunDatabase {
   Future<int> insertRun(RunRecord run, List<RunPoint> points) async {
     final d = await db;
     // runs 与 points 同事务写入，避免中途失败留下无轨迹的空记录。
-    return d.transaction((txn) async {
+    final (id, inserted) = await d.transaction((txn) async {
       final existing = await txn.query(
         'runs',
         columns: ['id'],
@@ -107,15 +119,20 @@ class RunDatabase {
         whereArgs: [run.sessionKey],
         limit: 1,
       );
-      if (existing.isNotEmpty) return existing.first['id'] as int;
+      if (existing.isNotEmpty) return (existing.first['id'] as int, false);
       final id = await txn.insert('runs', run.toMap());
       final batch = txn.batch();
       for (final p in points) {
         batch.insert('points', p.toMap(id));
       }
       await batch.commit(noResult: true);
-      return id;
+      return (id, true);
     });
+    if (inserted) {
+      _runsRevision++;
+      if (run.id != null) _rowNamespace = Object();
+    }
+    return id;
   }
 
   /// 会话 ID 是否已存在（备份恢复幂等判断）。
@@ -138,15 +155,25 @@ class RunDatabase {
     if (title != null) map['title'] = title;
     if (notes != null) map['notes'] = notes;
     if (map.isEmpty) return;
-    await d.update('runs', map, where: 'id = ?', whereArgs: [id]);
+    final updated = await d.update(
+      'runs',
+      map,
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    if (updated != 0) _runsRevision++;
   }
 
   Future<void> deleteRun(int id) async {
     final d = await db;
-    await d.transaction((txn) async {
+    final deleted = await d.transaction((txn) async {
       await txn.delete('points', where: 'run_id = ?', whereArgs: [id]);
-      await txn.delete('runs', where: 'id = ?', whereArgs: [id]);
+      return txn.delete('runs', where: 'id = ?', whereArgs: [id]);
     });
+    if (deleted != 0) {
+      _runsRevision++;
+      _trackEpoch++;
+    }
   }
 
   Future<List<RunRecord>> listRuns({int? limit}) async {
@@ -175,6 +202,26 @@ class RunDatabase {
       orderBy: 'time_ms',
     );
     return rows.map(RunPoint.fromMap).toList();
+  }
+
+  /// 一个 PR 工作批次所需的原始字段。记录按轨迹聚集，后台可逐条解析。
+  Future<List<Map<String, Object?>>> readPrPointRows(List<int> runIds) async {
+    if (runIds.isEmpty) return const [];
+    final d = await db;
+    return d.query(
+      'points',
+      columns: [
+        'run_id',
+        'lat',
+        'lng',
+        'time_ms',
+        'elapsed_ms',
+        'starts_segment',
+      ],
+      where: 'run_id IN (${List.filled(runIds.length, '?').join(',')})',
+      whereArgs: runIds,
+      orderBy: 'run_id, time_ms, id',
+    );
   }
 
   /// 累计统计（我的页）。
@@ -320,6 +367,9 @@ class RunDatabase {
     final d = _db;
     _db = null;
     _opening = null;
+    _trackEpoch++;
+    _runsRevision++;
+    _rowNamespace = Object();
     await d?.close();
   }
 }
