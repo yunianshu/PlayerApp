@@ -1,0 +1,59 @@
+/* 跑迹六套主题样稿的公共底座：字体、图标、展板与手机框架。各主题文件只写自己的样式。 */
+
+@font-face { font-family: 'Noto Sans SC'; font-weight: 400; src: url('../../../app/assets/fonts/NotoSansSC-Regular.ttf'); }
+@font-face { font-family: 'Noto Sans SC'; font-weight: 700; src: url('../../../app/assets/fonts/NotoSansSC-Bold.ttf'); }
+@font-face { font-family: 'Playfair Display'; font-weight: 400; src: url('../../../app/assets/fonts/PlayfairDisplay-Regular.ttf'); }
+@font-face { font-family: 'Playfair Display'; font-weight: 700; src: url('../../../app/assets/fonts/PlayfairDisplay-Bold.ttf'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 700; font-style: normal; src: url('../../../app/assets/fonts/BarlowCondensed-Bold.ttf'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 700; font-style: italic; src: url('../../../app/assets/fonts/BarlowCondensed-BoldItalic.ttf'); }
+@font-face { font-family: 'Inter'; font-weight: 600; src: url('../../../app/assets/fonts/Inter-SemiBold.ttf'); }
+@font-face { font-family: 'Training Journal Kai'; font-weight: 400; src: url('../../../app/assets/fonts/TrainingJournalKai-Regular.ttf'); }
+@font-face { font-family: 'Material Symbols Outlined'; font-weight: 400; src: url('fonts/MaterialSymbolsOutlined.woff2') format('woff2'); }
+
+/* 系统字体兜底：清透玻璃 / 高燃运动 / 周节奏 / 起跑读数的默认字体。 */
+:root {
+  --system: 'Inter', 'Segoe UI', 'Microsoft YaHei UI', 'PingFang SC', 'Noto Sans SC', sans-serif;
+  --noto: 'Noto Sans SC', 'Microsoft YaHei UI', sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: #2b2b2e; }
+body { font-family: var(--system); -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; }
+
+.ms {
+  font-family: 'Material Symbols Outlined';
+  font-weight: 400; font-style: normal; line-height: 1;
+  letter-spacing: normal; text-transform: none; display: inline-block;
+  white-space: nowrap; direction: ltr; font-feature-settings: 'liga';
+  -webkit-font-smoothing: antialiased; vertical-align: middle;
+}
+
+/* 展板：1440 × 960，顶部标题行，下面三台手机。 */
+.board {
+  width: 1440px; min-height: 960px; padding: 40px 155px 30px;
+  display: flex; flex-direction: column; gap: 22px;
+}
+.board-head { display: flex; align-items: baseline; justify-content: space-between; }
+.board-title { font-size: 26px; font-weight: 700; }
+.board-note { font-size: 13px; }
+.phones { display: flex; gap: 40px; align-items: flex-start; }
+.phone-wrap { width: 390px; }
+.phone-caption { font-size: 13px; margin-bottom: 10px; height: 18px; }
+
+/* 手机：390 × 844，含 44 高的状态栏；内容区可滚动但样稿只呈现首屏时按真实高度截断。 */
+.phone {
+  position: relative; width: 390px; height: 844px; overflow: hidden;
+  border-radius: 30px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .28), 0 22px 44px rgba(0, 0, 0, .38);
+}
+.statusbar {
+  position: absolute; top: 0; left: 0; right: 0; height: 44px; z-index: 5;
+  display: flex; align-items: center; justify-content: space-between; padding: 0 28px 0 32px;
+  font-size: 15px; font-weight: 600; pointer-events: none;
+}
+.statusbar .right { display: flex; align-items: center; gap: 5px; font-size: 12px; }
+.screen {
+  position: absolute; inset: 0; overflow: hidden; padding-top: 44px;
+  display: flex; flex-direction: column;
+}
+.screen .scroll { flex: 1; overflow: hidden; }
+.homebar { position: absolute; bottom: 8px; left: 50%; width: 134px; height: 5px; border-radius: 3px; transform: translateX(-50%); z-index: 6; pointer-events: none; }

@@ -28,11 +28,7 @@ class WeeklyMileageChart extends StatelessWidget {
     final maxKm = distances.fold(0.01, math.max);
     final defaultStyle = DefaultTextStyle.of(context).style;
     final valueStyle = defaultStyle.merge(
-      TextStyle(
-        fontSize: 11,
-        fontWeight: FontWeight.w600,
-        color: c.textPrimary,
-      ),
+      numberStyle(c, size: 11, weight: FontWeight.w600),
     );
     final dateStyle = defaultStyle.merge(
       TextStyle(fontSize: 9, color: c.textSecondary),
@@ -120,13 +116,14 @@ class WeeklyMileageChart extends StatelessWidget {
                               width: 16,
                               height: height,
                               decoration: BoxDecoration(
+                                // 当前周用「今天 / 当前」的强调色，其余柱子淡一档。
                                 color: distances[i] <= 0
-                                    ? c.surface2
+                                    ? c.tileFill
                                     : i == weeks.length - 1
-                                    ? c.accent
-                                    : scaleAlpha(c.barColor, 0.45),
+                                    ? c.highlight
+                                    : scaleAlpha(c.barColor, c.barMuted),
                                 borderRadius: BorderRadius.circular(
-                                  AppRadius.sm,
+                                  c.barRadius,
                                 ),
                               ),
                             ),

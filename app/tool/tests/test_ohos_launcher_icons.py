@@ -59,8 +59,10 @@ class LauncherIconTrialTest(unittest.TestCase):
         self.assertEqual((stage / 'ohos/build-profile.json5').read_text(), profile)
         self.assertEqual((ROOT / 'ohos/AppScope/app.json5').read_bytes(), original)
         icons = json.loads((stage / 'ohos/AppScope/app.json5').read_text())['app']['alternateIcons']
-        self.assertEqual([i['name'] for i in icons], ['runtrail_light','runtrail_dark','runtrail_editorial'])
-        for name in ('light','dark','editorial'):
+        self.assertEqual([i['name'] for i in icons],
+                         ['runtrail_light', 'runtrail_dark', 'runtrail_editorial',
+                          'runtrail_readout', 'runtrail_rhythm', 'runtrail_journal'])
+        for name in ('light', 'dark', 'editorial', 'readout', 'rhythm', 'journal'):
             self.assertTrue((stage / f'ohos/AppScope/resources/base/media/launcher_{name}.svg').exists())
         bridge = (stage / 'ohos/entry/src/main/ets/appearance/LauncherIconSupport.ets').read_text()
         self.assertIn('bundleManager.setAlternateIcon', bridge)

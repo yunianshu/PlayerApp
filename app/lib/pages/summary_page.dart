@@ -257,25 +257,26 @@ class _SummaryPageState extends State<SummaryPage> {
                         child: Container(
                           width: 64,
                           height: 64,
+                          // 奖杯沿用主题里最醒目的那枚按钮的填法：
+                          // 渐变或实心、带不带光晕，与底部开跑按钮一致。
                           decoration: BoxDecoration(
-                            // 编辑风：荧光绿实心圆；其余主题：渐变 + 辉光。
-                            gradient: c.isEditorial ? null : accentGradient(c),
-                            color: c.isEditorial ? c.accent : null,
+                            gradient: c.startGradient ? accentGradient(c) : null,
+                            color: c.startGradient ? null : c.startColor,
                             shape: BoxShape.circle,
-                            boxShadow: c.isEditorial
-                                ? null
-                                : [
+                            boxShadow: c.startGlow
+                                ? [
                                     BoxShadow(
                                       color: c.glow,
                                       blurRadius: 20,
                                       offset: const Offset(0, 6),
                                     ),
-                                  ],
+                                  ]
+                                : null,
                           ),
                           child: Icon(
                             Icons.emoji_events_rounded,
                             size: 30,
-                            color: c.onAccent,
+                            color: c.startInk,
                           ),
                         ),
                       ),
@@ -284,24 +285,8 @@ class _SummaryPageState extends State<SummaryPage> {
                     Center(
                       child: Column(
                         children: [
-                          if (c.isEditorial) ...[
-                            Text('DONE', style: kickerStyle(c)),
-                            const SizedBox(height: 2),
-                          ],
-                          Text(
-                            '跑步完成！'.tr,
-                            style: TextStyle(
-                              fontFamily: c.isEditorial
-                                  ? 'Playfair Display'
-                                  : null,
-                              fontFamilyFallback: c.isEditorial
-                                  ? const ['Noto Sans SC']
-                                  : null,
-                              fontSize: 24,
-                              fontWeight: FontWeight.bold,
-                              color: c.textPrimary,
-                            ),
-                          ),
+                          const Kicker('DONE'),
+                          AppTitle('跑步完成！'.tr, size: 24),
                         ],
                       ),
                     ),
@@ -331,7 +316,7 @@ class _SummaryPageState extends State<SummaryPage> {
                         height: 190,
                         decoration: BoxDecoration(
                           gradient: mapGradient(c),
-                          borderRadius: BorderRadius.circular(AppRadius.md),
+                          borderRadius: BorderRadius.circular(c.radius),
                         ),
                         child: CustomPaint(
                           painter: RoutePainter(
@@ -446,15 +431,13 @@ class _SummaryPageState extends State<SummaryPage> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
+                      // 强调色画在纸面上不够清楚的主题（编辑风）大数字用墨色。
                       Text(
                         r.distanceKm.toStringAsFixed(2),
-                        style: TextStyle(
-                          fontFamily: c.isEditorial ? 'Playfair Display' : null,
-                          fontSize: 42,
-                          fontWeight: FontWeight.bold,
-                          // 编辑风荧光绿在米底对比不足，大数字用墨色。
-                          color: c.isEditorial ? c.textPrimary : c.accent,
-                          height: 1,
+                        style: displayNumberStyle(
+                          c,
+                          size: 42,
+                          color: c.actionForeground,
                         ),
                       ),
                       const SizedBox(width: 6),
@@ -501,14 +484,7 @@ class _SummaryPageState extends State<SummaryPage> {
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: 8,
             children: [
-              Text(
-                '分段配速'.tr,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: c.textPrimary,
-                ),
-              ),
+              Text('分段配速'.tr, style: sectionStyle(c, size: 14)),
               if (fastest != null)
                 Text(
                   '${'最快'.tr} ${formatPace(fastest)}',
@@ -531,17 +507,18 @@ class _SummaryPageState extends State<SummaryPage> {
                   ),
                   Expanded(
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(5),
+                      borderRadius: BorderRadius.circular(c.barRadius),
                       child: SizedBox(
                         height: 10,
                         child: Stack(
                           children: [
-                            Container(color: c.surface2),
+                            Container(color: c.track),
                             FractionallySizedBox(
                               widthFactor: (secs / maxPace).clamp(0.2, 1),
                               child: Container(
+                                // 最快一段用「今天 / 当前」的强调色，其余用浅一档的强调色。
                                 color: secs == fastest
-                                    ? c.accent
+                                    ? c.highlight
                                     : c.accentDeep,
                               ),
                             ),
@@ -555,11 +532,7 @@ class _SummaryPageState extends State<SummaryPage> {
                     child: Text(
                       formatPace(secs),
                       textAlign: TextAlign.right,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                        color: c.textPrimary,
-                      ),
+                      style: numberStyle(c, size: 11, weight: FontWeight.w500),
                     ),
                   ),
                 ],

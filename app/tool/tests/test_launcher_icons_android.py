@@ -15,23 +15,28 @@ class LauncherIconsAndroidTest(unittest.TestCase):
         self.assertNotEqual(main.get(A + 'enabled'), 'false')
         self.assertFalse(main.findall('intent-filter'))
         aliases = app.findall('activity-alias')
-        self.assertEqual(len(aliases), 3)
+        self.assertEqual(len(aliases), 6)
         default = next(a for a in app.findall('activity') if a.get(A+'name') == '.LauncherDefault')
         self.assertEqual(default.get(A+'enabled'), 'true')
         self.assertEqual(default.find('intent-filter/category').get(A+'name'), 'android.intent.category.LAUNCHER')
         self.assertEqual(sum(a.get(A + 'enabled') == 'true' for a in aliases), 0)
         self.assertEqual({a.get(A+'name') for a in aliases}, {
-            '.LauncherLight', '.LauncherDark', '.LauncherEditorial'})
+            '.LauncherLight', '.LauncherDark', '.LauncherEditorial',
+            '.LauncherReadout', '.LauncherRhythm', '.LauncherJournal'})
         for alias in aliases:
             self.assertEqual(alias.get(A + 'targetActivity'), '.MainActivity')
             self.assertEqual(alias.get(A + 'exported'), 'true')
             self.assertEqual(alias.find('intent-filter/category').get(A + 'name'),
                              'android.intent.category.LAUNCHER')
 
-    def test_all_three_styles_have_legacy_and_adaptive_resources(self):
+    def test_every_style_has_legacy_and_adaptive_resources(self):
+        # The six styles mirror AppThemeStyle in lib/core/theme_controller.dart.
         for style, bg, ink in [('light', '#EDEFF8', '#5E5CE6'),
                                ('dark', '#101014', '#FF6B4A'),
-                               ('editorial', '#14150F', '#B8E62E')]:
+                               ('editorial', '#14150F', '#B8E62E'),
+                               ('readout', '#161815', '#FF7136'),
+                               ('rhythm', '#F0F5EF', '#075B48'),
+                               ('journal', '#F4F4EE', '#A92D20')]:
             legacy = MAIN / f'res/mipmap-anydpi/ic_launcher_{style}.xml'
             adaptive = MAIN / f'res/mipmap-anydpi-v26/ic_launcher_{style}.xml'
             foreground = MAIN / f'res/drawable/launcher_{style}_foreground.xml'

@@ -31,21 +31,11 @@ class CoursesPage extends StatelessWidget {
               tabScrollBottomPadding(context),
             ),
             children: [
-              Column(
+              const Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    '跑步课程'.tr,
-                    style: TextStyle(
-                      fontFamily: c.isEditorial ? 'Playfair Display' : null,
-                      fontFamilyFallback: c.isEditorial
-                          ? const ['Noto Sans SC']
-                          : null,
-                      fontSize: 26,
-                      fontWeight: FontWeight.bold,
-                      color: c.textPrimary,
-                    ),
-                  ),
+                  Kicker('COURSES'),
+                  AppTitle('跑步课程'),
                 ],
               ),
               const SizedBox(height: 16),
@@ -92,7 +82,7 @@ class CoursesPage extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           key: ValueKey(course.title),
-          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderRadius: BorderRadius.circular(c.radius),
           onTap: () =>
               Navigator.of(context)
                   .push(CoursePage.route(course, finishedTitle)),
@@ -101,7 +91,7 @@ class CoursesPage extends StatelessWidget {
             child: Row(
               children: [
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                  borderRadius: BorderRadius.circular(c.chipRadius),
                   child: Image.asset(
                     cover,
                     width: 88,

@@ -186,9 +186,7 @@ void main() {
   });
 
   for (final entry in {
-    'light': AppPalette.light,
-    'dark': AppPalette.dark,
-    'editorial': AppPalette.editorial,
+    for (final p in AppPalette.values) p.style.name: p,
   }.entries) {
     testWidgets(
       '${entry.key} uses existing palette exactly and circular focus border',

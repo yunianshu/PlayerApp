@@ -20,7 +20,7 @@ class LauncherIconSupportState {
       'build_not_enabled' =>
         '本安装包未启用鸿蒙动态图标试验$api。需使用 --launcher-icons 重新打包，不代表手机不支持。',
       'device_api_low' => '设备 API $deviceApi 低于备用图标接口要求的 API 26，当前无法动态切换。',
-      'missing_icons' => '已接入图标接口，但安装包缺少完整三主题备用图标资源$api，请检查试验构建。',
+      'missing_icons' => '已接入图标接口，但安装包缺少完整六套主题的备用图标资源$api，请检查试验构建。',
       'api_error' =>
         '系统图标接口查询失败$api${nativeError == null ? '' : '，错误码 $nativeError'}，尚不能判定是否支持。',
       'timeout' => '图标能力检测超时，尚不能判定是否支持，请重新检测。',

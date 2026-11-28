@@ -315,11 +315,7 @@ void main() {
       ]) {
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1;
-        for (final palette in [
-          AppPalette.light,
-          AppPalette.dark,
-          AppPalette.editorial,
-        ]) {
+        for (final palette in AppPalette.values) {
           await tester.pumpWidget(
             MaterialApp(
               home: StartupAnimationFrame(palette: palette, progress: 0.72),
@@ -343,9 +339,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       await _loadFonts();
       for (final entry in {
-        'light': AppPalette.light,
-        'dark': AppPalette.dark,
-        'editorial': AppPalette.editorial,
+        for (final p in AppPalette.values) p.style.name: p,
       }.entries) {
         final directory = Directory('build/startup-previews/${entry.key}')
           ..createSync(recursive: true);

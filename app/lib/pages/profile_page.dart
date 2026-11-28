@@ -15,6 +15,7 @@ import '../widgets/goal_dialog.dart';
 import '../widgets/load_error_page.dart';
 import '../widgets/settings_sheets.dart';
 import '../widgets/app_toast.dart';
+import '../widgets/theme_picker.dart';
 import 'ai_coach_settings_page.dart';
 import 'body_weight_page.dart';
 
@@ -286,75 +287,7 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
-  Future<void> _pickTheme() async {
-    final c = context.readColors;
-    final tc = context.read<ThemeController>();
-    final picked = await showModalBottomSheet<AppThemeMode>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: c.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
-      ),
-      builder: (ctx) {
-        final cc = ctx.colors;
-        return SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  '外观主题'.tr,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: cc.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  '自动模式：白天清透玻璃，夜间高燃运动'.tr,
-                  style: TextStyle(fontSize: 12, color: cc.textSecondary),
-                ),
-                const SizedBox(height: 14),
-                for (final (m, label, icon) in [
-                  (
-                    AppThemeMode.auto,
-                    '跟随时间自动'.tr,
-                    Icons.brightness_auto_outlined,
-                  ),
-                  (
-                    AppThemeMode.light,
-                    '白天 · 清透玻璃'.tr,
-                    Icons.light_mode_outlined,
-                  ),
-                  (AppThemeMode.dark, '夜间 · 高燃运动'.tr, Icons.dark_mode_outlined),
-                  (
-                    AppThemeMode.editorial,
-                    '主题一 · 编辑风'.tr,
-                    Icons.article_outlined,
-                  ),
-                ])
-                  ListTile(
-                    leading: Icon(icon, color: cc.accent),
-                    title: Text(
-                      label,
-                      style: TextStyle(fontSize: 14, color: cc.textPrimary),
-                    ),
-                    trailing: tc.mode == m
-                        ? Icon(Icons.check_circle, color: cc.accent, size: 20)
-                        : null,
-                    onTap: () => Navigator.pop(ctx, m),
-                  ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-    if (picked != null) tc.setMode(picked);
-  }
+  Future<void> _pickTheme() => showThemePicker(context);
 
   void _showAbout() {
     final c = context.readColors;
@@ -437,7 +370,9 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Widget _header(AppPalette c) {
-    final editorial = c.isEditorial;
+    // 强调色画在纸面上不够清楚的主题（编辑风）：墨色圆 + 强调色人像；
+    // 其余主题：淡色圆 + 强调色描边。
+    final inverse = !c.accentOnPaper;
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -448,17 +383,16 @@ class _ProfilePageState extends State<ProfilePage> {
                 width: 64,
                 height: 64,
                 decoration: BoxDecoration(
-                  // 编辑风：墨色圆 + 荧光绿人像；其余主题：浅底 + 描边。
-                  color: editorial ? c.inverseSurface : c.surface2,
+                  color: inverse ? c.inverseSurface : c.tileFill,
                   shape: BoxShape.circle,
-                  border: editorial
+                  border: inverse
                       ? null
                       : Border.all(color: c.accent, width: 2),
                 ),
                 child: Icon(
                   Icons.person_outline,
                   size: 28,
-                  color: editorial ? c.onInverseAccent : c.textSecondary,
+                  color: inverse ? c.onInverseAccent : c.textSecondary,
                 ),
               ),
               const SizedBox(width: 14),
@@ -549,12 +483,7 @@ class _ProfilePageState extends State<ProfilePage> {
           children: [
             Text(
               value,
-              style: TextStyle(
-                fontFamily: c.isEditorial ? 'Playfair Display' : null,
-                fontSize: 17,
-                fontWeight: FontWeight.bold,
-                color: c.textPrimary,
-              ),
+              style: numberStyle(c, size: 17),
             ),
             const SizedBox(height: 3),
             Text(label, style: TextStyle(fontSize: 10, color: c.textSecondary)),
@@ -571,12 +500,12 @@ class _ProfilePageState extends State<ProfilePage> {
         .fold<double>(0, (sum, r) => sum + r.distanceKm);
     final yearGoal = _yearlyGoal;
     final pct = yearGoal > 0 ? (yearKm / yearGoal).clamp(0.0, 1.0) : 0.0;
-    final editorial = c.isEditorial;
-    // 编辑风：深色反转卡（墨底 + 荧光绿进度与百分比）。
-    final fg = editorial ? c.onInverse : c.textPrimary;
-    final muted = editorial ? scaleAlpha(c.onInverse, 0.7) : c.textSecondary;
+    // 强调色画在纸面上不够清楚的主题（编辑风）：反色卡 + 强调色进度与百分比。
+    final inverse = !c.accentOnPaper;
+    final fg = inverse ? c.onInverse : c.textPrimary;
+    final muted = inverse ? scaleAlpha(c.onInverse, 0.7) : c.textSecondary;
     return AppCard(
-      inverse: editorial,
+      inverse: inverse,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -589,7 +518,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     width: 30,
                     height: 30,
                     decoration: BoxDecoration(
-                      color: editorial
+                      color: inverse
                           ? scaleAlpha(c.onInverseAccent, 0.2)
                           : c.accentSoft,
                       shape: BoxShape.circle,
@@ -597,7 +526,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     child: Icon(
                       Icons.workspace_premium_outlined,
                       size: 15,
-                      color: editorial ? c.onInverseAccent : c.accent,
+                      color: inverse ? c.onInverseAccent : c.accent,
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -616,7 +545,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
-                  color: editorial ? c.onInverseAccent : c.accent,
+                  color: inverse ? c.onInverseAccent : c.accent,
                 ),
               ),
             ],
@@ -629,8 +558,8 @@ class _ProfilePageState extends State<ProfilePage> {
           const SizedBox(height: 12),
           GradientProgress(
             value: pct,
-            trackColor: editorial ? scaleAlpha(c.onInverse, 0.2) : null,
-            fillColor: editorial ? c.onInverseAccent : null,
+            trackColor: inverse ? scaleAlpha(c.onInverse, 0.2) : null,
+            fillColor: inverse ? c.onInverseAccent : null,
           ),
         ],
       ),
@@ -790,12 +719,9 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Widget _generalSettings(AppPalette c, ThemeController tc) {
-    final themeLabel = switch (tc.mode) {
-      AppThemeMode.auto => '自动'.tr,
-      AppThemeMode.light => '白天'.tr,
-      AppThemeMode.dark => '夜间'.tr,
-      AppThemeMode.editorial => '编辑风'.tr,
-    };
+    final themeLabel = tc.mode == AppThemeMode.auto
+        ? '自动'.tr
+        : tc.effectiveStyle.label.tr;
     final langLabel = switch (LocaleController.instance.pref) {
       AppLanguage.system => '跟随系统'.tr,
       AppLanguage.zh => '中文'.tr,

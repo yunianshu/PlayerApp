@@ -8,11 +8,7 @@ import 'package:runtrail/widgets/weight_ai_consent.dart';
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
-  for (final palette in [
-    AppPalette.light,
-    AppPalette.dark,
-    AppPalette.editorial,
-  ]) {
+  for (final palette in AppPalette.values) {
     testWidgets('weight CRUD uses theme ${palette.bg}', (tester) async {
       final service = BodyWeightService();
       await tester.pumpWidget(

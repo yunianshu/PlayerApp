@@ -15,6 +15,9 @@ internal class LauncherIconManager(private val context: Context) {
         "light" to component("LauncherLight"),
         "dark" to component("LauncherDark"),
         "editorial" to component("LauncherEditorial"),
+        "readout" to component("LauncherReadout"),
+        "rhythm" to component("LauncherRhythm"),
+        "journal" to component("LauncherJournal"),
     )
 
     private fun component(name: String) = ComponentName(context.packageName, "${context.packageName}.$name")

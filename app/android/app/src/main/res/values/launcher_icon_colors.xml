@@ -2,4 +2,7 @@
     <color name="launcher_light_background">#EDEFF8</color>
     <color name="launcher_dark_background">#101014</color>
     <color name="launcher_editorial_background">#14150F</color>
+    <color name="launcher_readout_background">#161815</color>
+    <color name="launcher_rhythm_background">#F0F5EF</color>
+    <color name="launcher_journal_background">#F4F4EE</color>
 </resources>

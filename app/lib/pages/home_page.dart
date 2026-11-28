@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../widgets/app_toast.dart';
@@ -289,7 +287,6 @@ class HomePageState extends State<HomePage> {
         : hour < 19
         ? '下午好'.tr
         : '晚上好'.tr;
-    final editorial = c.isEditorial;
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -297,25 +294,13 @@ class HomePageState extends State<HomePage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (editorial) ...[
-                Text('RUN', style: kickerStyle(c)),
-                const SizedBox(height: 2),
-              ],
+              const Kicker('RUN'),
               Text(
                 '$greet${'，'.tr}${'跑者'.tr}',
                 style: TextStyle(fontSize: 13, color: c.textSecondary),
               ),
               const SizedBox(height: 2),
-              Text(
-                '跑迹 RunTrail',
-                style: TextStyle(
-                  fontFamily: editorial ? 'Playfair Display' : null,
-                  fontFamilyFallback: editorial ? const ['Noto Sans SC'] : null,
-                  fontSize: 26,
-                  fontWeight: FontWeight.bold,
-                  color: c.textPrimary,
-                ),
-              ),
+              const AppTitle('跑迹 RunTrail'),
             ],
           ),
         ),
@@ -330,9 +315,11 @@ class HomePageState extends State<HomePage> {
               constraints: const BoxConstraints(minHeight: 48),
               padding: const EdgeInsets.symmetric(horizontal: 12),
               decoration: BoxDecoration(
-                color: editorial ? Colors.transparent : c.surface2,
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                border: Border.all(color: c.stroke),
+                color: chipSurface(c),
+                borderRadius: BorderRadius.circular(c.chipRadius),
+                border: chipBorder(c) == null
+                    ? null
+                    : Border.all(color: chipBorder(c)!.color),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -367,32 +354,13 @@ class HomePageState extends State<HomePage> {
     int count,
     int calories,
   ) {
-    final editorial = c.isEditorial;
-    final isDark = c.isDark;
-    final Decoration heroDecoration;
-    if (editorial) {
-      heroDecoration = BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: c.stroke),
-      );
-    } else if (isDark) {
-      // 夜间：深色卡 + 描边（高燃运动风），圆角与其余卡片统一。
-      heroDecoration = BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: c.stroke),
-      );
-    } else {
-      // 白天：靛蓝→天蓝三色渐变。
-      heroDecoration = BoxDecoration(
-        gradient: heroGradient(c),
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      );
-    }
-    final Widget card = Container(
-      padding: const EdgeInsets.all(20),
-      decoration: heroDecoration,
+    final ratio = _safeRatio(km, _weeklyGoal);
+    final unit = c.displaySize >= 64 ? 22.0 : 17.0;
+    // 本周里程是统计页里次一级的主卡：编辑风把它留在纸面上。
+    const quiet = true;
+    final tone = HeroTone(c, quiet: quiet);
+    return HeroCard(
+      quiet: quiet,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -402,62 +370,17 @@ class HomePageState extends State<HomePage> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              if (editorial)
-                Text('本周里程'.tr, style: kickerStyle(c, size: 12))
-              else if (isDark)
-                Text(
-                  '本周里程'.tr,
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 3,
-                    color: c.accentDeep,
-                  ),
-                )
-              else
-                Text(
-                  '本周里程'.tr,
-                  style: TextStyle(
-                    fontSize: 11,
-                    letterSpacing: 0.5,
-                    color: c.onAccent2,
-                  ),
-                ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: !editorial && !isDark
-                      ? c.heroChip
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                  border: editorial ? Border.all(color: c.stroke) : null,
-                ),
+              HeroLabel('本周里程'.tr, quiet: quiet),
+              HeroChip(
+                quiet: quiet,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      Icons.gps_fixed,
-                      size: 12,
-                      color: isDark
-                          ? c.textMuted
-                          : editorial
-                          ? c.textSecondary
-                          : c.onAccent2,
-                    ),
+                    Icon(Icons.gps_fixed, size: 12, color: tone.muted),
                     const SizedBox(width: 5),
                     Text(
                       '${'目标'.tr} ${Prefs.formatGoal(_weeklyGoal)} km',
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: isDark
-                            ? c.accentDeep
-                            : editorial
-                            ? c.textSecondary
-                            : c.onAccent2,
-                      ),
+                      style: tone.mutedText(size: 10),
                     ),
                   ],
                 ),
@@ -472,159 +395,55 @@ class HomePageState extends State<HomePage> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(
-                  km.toStringAsFixed(1),
-                  style: TextStyle(
-                    fontFamily: editorial
-                        ? 'Playfair Display'
-                        : isDark
-                        ? 'Barlow Condensed'
-                        : null,
-                    fontSize: editorial ? 52 : (isDark ? 80 : 64),
-                    fontWeight: FontWeight.bold,
-                    fontStyle: !editorial && isDark ? FontStyle.italic : null,
-                    letterSpacing: editorial ? 0 : (isDark ? 0 : -2),
-                    color: editorial
-                        ? c.textPrimary
-                        : isDark
-                        ? c.accent
-                        : Colors.white,
-                    height: 1,
-                  ),
-                ),
+                Text(km.toStringAsFixed(1), style: tone.numberText()),
                 const SizedBox(width: 8),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 6),
                   child: Text(
                     'km',
-                    style: TextStyle(
-                      fontFamily: !editorial && isDark
-                          ? 'Barlow Condensed'
-                          : null,
-                      fontSize: editorial ? 17 : (isDark ? 22 : 17),
-                      fontWeight: FontWeight.w600,
-                      color: editorial
-                          ? c.textSecondary
-                          : isDark
-                          ? c.textPrimary
-                          : c.onAccent2,
+                    style: tone.valueText(
+                      size: unit,
+                      color: tone.ink,
+                      weight: FontWeight.w600,
                     ),
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 14),
-          // 白天：进度条隐藏，用环形指标；夜间/编辑风：进度条。
-          if (!isDark)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: GradientProgress(
-                value: _safeRatio(km, _weeklyGoal),
-                trackColor: c.progressTrack,
-                fillColor: editorial ? null : c.onAccent,
-              ),
-            ),
-          if (isDark)
-            Row(
-              children: [
-                _darkMini(
-                  c,
-                  Icons.timer_outlined,
-                  '时长'.tr,
-                  formatDuration(Duration(seconds: seconds)),
-                ),
-                _darkMini(c, Icons.directions_run, '次数'.tr, '$count ${'次'.tr}'),
-                _darkMini(
-                  c,
-                  Icons.local_fire_department_outlined,
-                  '消耗'.tr,
-                  '$calories kcal',
-                ),
-              ],
-            )
-          else if (!editorial)
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              spacing: 10,
-              runSpacing: 8,
-              children: [
-                RingMetric(
-                  progress: _safeRatio(km, _weeklyGoal),
-                  value: '${(_safeRatio(km, _weeklyGoal) * 100).round()}%',
-                  label: '周目标'.tr,
-                  ringColor: Colors.white,
-                  trackColor: scaleAlpha(Colors.white, 0.22),
-                ),
-                RingMetric(
-                  progress: _safeRatio(seconds.toDouble(), 3600),
-                  value: formatDuration(Duration(seconds: seconds)),
-                  label: '时长'.tr,
-                  ringColor: c.ringA,
-                  trackColor: scaleAlpha(Colors.white, 0.14),
-                ),
-                RingMetric(
-                  // 卡路里目标跟随周目标（每公里约 67 kcal），不再固定 1200。
-                  progress: _safeRatio(calories.toDouble(), _weeklyGoal * 67),
-                  value: '$calories',
-                  label: '千卡'.tr,
-                  ringColor: c.ringB,
-                  trackColor: scaleAlpha(Colors.white, 0.14),
-                ),
-              ],
-            )
-          else
-            Row(
-              children: [
-                _mini(
-                  c,
-                  Icons.timer_outlined,
-                  '时长'.tr,
-                  formatDuration(Duration(seconds: seconds)),
-                ),
-                const SizedBox(width: 10),
-                _mini(c, Icons.directions_run, '次数'.tr, '$count ${'次'.tr}'),
-                const SizedBox(width: 10),
-                _mini(
-                  c,
-                  Icons.local_fire_department_outlined,
-                  '消耗'.tr,
-                  '$calories kcal',
-                ),
-              ],
-            ),
+          // 进度：进度条或刻度尺；指标：环形或色块，由主题决定。
+          HeroProgressView(value: ratio, max: _weeklyGoal, quiet: quiet),
+          HeroStats(
+            quiet: quiet,
+            items: c.heroStatLook == HeroStatLook.rings
+                ? [
+                    HeroStatItem('周目标'.tr, '${(ratio * 100).round()}%', progress: ratio),
+                    // 时长环以一小时为满环。
+                    HeroStatItem(
+                      '时长'.tr,
+                      formatDuration(Duration(seconds: seconds)),
+                      progress: _safeRatio(seconds.toDouble(), 3600),
+                    ),
+                    // 卡路里目标跟随周目标（每公里约 67 kcal）。
+                    HeroStatItem(
+                      '千卡'.tr,
+                      '$calories',
+                      progress: _safeRatio(calories.toDouble(), _weeklyGoal * 67),
+                    ),
+                  ]
+                : [
+                    HeroStatItem(
+                      '时长'.tr,
+                      formatDuration(Duration(seconds: seconds)),
+                      icon: Icons.timer_outlined,
+                    ),
+                    HeroStatItem('次数'.tr, '$count ${'次'.tr}', icon: Icons.directions_run),
+                    HeroStatItem('消耗'.tr, '$calories kcal', icon: Icons.local_fire_department_outlined),
+                  ],
+          ),
         ],
       ),
     );
-    // 白天：右上角装饰圆弧（原型 Hero Top Right Arc，溢出部分裁切）。
-    // 半透明圆弧叠画在卡片之上——若垫在卡片下面会被不透明渐变底盖住。
-    if (!editorial && !isDark) {
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        child: Stack(
-          children: [
-            card,
-            Positioned(
-              top: -92,
-              right: -52,
-              child: Container(
-                width: 200,
-                height: 200,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Color(0x45C1B8FF), Color(0x33B7D4F0)],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-    return card;
   }
 
   /// 上次跑步未正常结束（进程被杀）时显示的恢复卡。
@@ -679,7 +498,7 @@ class HomePageState extends State<HomePage> {
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: c.accent,
-              foregroundColor: c.onAccent,
+              foregroundColor: c.onAccentSolid,
               padding: const EdgeInsets.symmetric(horizontal: 14),
             ),
             onPressed: _draftBusy ? null : _saveDraft,
@@ -690,98 +509,7 @@ class HomePageState extends State<HomePage> {
     );
   }
 
-  /// 夜间 Hero 迷你统计：图标 + 标签一行、数值一行（无边框盒子）。
-  Widget _darkMini(AppPalette c, IconData icon, String label, String value) {
-    return Expanded(
-      child: Padding(
-        padding: const EdgeInsets.only(top: 10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(icon, size: 12, color: c.textMuted),
-                const SizedBox(width: 5),
-                Flexible(
-                  child: Text(
-                    label,
-                    style: TextStyle(fontSize: 10, color: c.textMuted),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(
-              value,
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.bold,
-                color: c.textPrimary,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _mini(AppPalette c, IconData icon, String label, String value) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: c.isEditorial
-            ? BoxDecoration(
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                border: Border.all(color: c.stroke),
-              )
-            : BoxDecoration(
-                color: c.heroChip,
-                borderRadius: BorderRadius.circular(AppRadius.md),
-              ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  icon,
-                  size: 12,
-                  color: c.isEditorial ? c.textSecondary : c.onAccent2,
-                ),
-                const SizedBox(width: 4),
-                Flexible(
-                  child: Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      color: c.isEditorial ? c.textSecondary : c.onAccent2,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(
-              value,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: c.isEditorial ? c.textPrimary : c.onAccent,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  static const _days = ['一', '二', '三', '四', '五', '六', '日'];
-
   Widget _weekChart(AppPalette c, List<double> km) {
-    final maxKm = km.fold(0.01, math.max);
-    final todayIdx = DateTime.now().weekday - 1;
-    final isDark = c.isDark;
-    final barRadius = isDark ? 4.0 : 6.0;
     return AppCard(
       child: Column(
         children: [
@@ -790,14 +518,7 @@ class HomePageState extends State<HomePage> {
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: 8,
             children: [
-              Text(
-                '本周活动'.tr,
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: c.textPrimary,
-                ),
-              ),
+              Text('本周活动'.tr, style: sectionStyle(c)),
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -819,51 +540,7 @@ class HomePageState extends State<HomePage> {
             ],
           ),
           const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              for (final (i, v) in km.indexed)
-                Column(
-                  children: [
-                    TweenAnimationBuilder<double>(
-                      tween: Tween(
-                        begin: 0,
-                        end: v <= 0
-                            ? 5.0
-                            : (v / maxKm * 76).clamp(10, 76).toDouble(),
-                      ),
-                      duration: MediaQuery.disableAnimationsOf(context)
-                          ? Duration.zero
-                          : const Duration(milliseconds: 450),
-                      curve: Curves.easeOutCubic,
-                      builder: (_, h, child) => Container(
-                        width: 18,
-                        height: h,
-                        decoration: BoxDecoration(
-                          // 原型：柱体统一色（白天 #8B89E8 / 夜间 #FF8F6E），
-                          // 仅编辑风高亮当日柱为荧光绿。
-                          color: v <= 0
-                              ? c.surface2
-                              : c.isEditorial && i == todayIdx
-                              ? c.accent
-                              : c.barColor,
-                          borderRadius: BorderRadius.circular(barRadius),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 7),
-                    Text(
-                      _days[i].tr,
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: i == todayIdx ? c.accent : c.textMuted,
-                      ),
-                    ),
-                  ],
-                ),
-            ],
-          ),
+          WeekBars(km: km, todayIndex: DateTime.now().weekday - 1),
         ],
       ),
     );
@@ -879,14 +556,7 @@ class HomePageState extends State<HomePage> {
           crossAxisAlignment: WrapCrossAlignment.center,
           spacing: 8,
           children: [
-            Text(
-              '最近跑步'.tr,
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: c.textPrimary,
-              ),
-            ),
+            Text('最近跑步'.tr, style: sectionStyle(c)),
             TextButton(
               onPressed: widget.onSeeAllTap,
               style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
@@ -952,8 +622,11 @@ class HomePageState extends State<HomePage> {
   }
 
   Widget _runRow(AppPalette c, RunRecord r) {
-    final editorial = c.isEditorial;
     final title = r.displayTitle;
+    final today = Calendar.daysBetween(
+      Calendar.day(DateTime.now()),
+      Calendar.day(r.start),
+    ) == 0;
     return InkWell(
       onTap: () =>
           Navigator.of(context)
@@ -962,31 +635,11 @@ class HomePageState extends State<HomePage> {
         padding: const EdgeInsets.symmetric(vertical: 12),
         child: Row(
           children: [
-            // 编辑风：3px 荧光绿圆点；其余主题：圆形图标底。
-            if (editorial)
-              Container(
-                width: 6,
-                height: 6,
-                margin: const EdgeInsets.symmetric(horizontal: 17),
-                decoration: BoxDecoration(
-                  color: c.accent,
-                  shape: BoxShape.circle,
-                ),
-              )
-            else
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: c.surface2,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  r.isManual ? Icons.edit_note_rounded : _dayIcon(r.start),
-                  size: 17,
-                  color: c.accent,
-                ),
-              ),
+            ListLeading(
+              icon: r.isManual ? Icons.edit_note_rounded : _dayIcon(r.start),
+              date: r.start,
+              today: today,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -1012,12 +665,7 @@ class HomePageState extends State<HomePage> {
             ),
             Text(
               '${r.distanceKm.toStringAsFixed(2)} km',
-              style: TextStyle(
-                fontFamily: editorial ? 'Playfair Display' : null,
-                fontSize: 14,
-                fontWeight: FontWeight.bold,
-                color: c.textPrimary,
-              ),
+              style: numberStyle(c, size: 14),
             ),
           ],
         ),

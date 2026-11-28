@@ -1,0 +1,264 @@
+/* 编辑风 Editorial — Pentagram / Michael Bierut：字体即语言，网格即思想。
+   奶油纸面 #F4F1E8，墨色 #14150F 负责全部文字，荧光绿 #B8E62E 只做图形与标记，
+   发丝线 #D8D4C4 代替投影。中文 Noto Sans SC，数字 Playfair Display，眉题 Inter 600。 */
+
+:root {
+  --paper: #F4F1E8;
+  --surface2: #EFEBDD;
+  --ink: #14150F;
+  --ink2: #5F5D55;
+  --ink3: #6E6A5B;
+  --accent: #B8E62E;
+  --bar-gray: #8A8878;
+  --stroke: #D8D4C4;
+  --divider: #E4E0D2;
+  --danger: #B53425;
+  --cream: #F4F1E8;
+  --cream70: rgba(244, 241, 232, .72);
+  --cream55: rgba(244, 241, 232, .55);
+  --cream25: rgba(244, 241, 232, .25);
+  --serif: 'Playfair Display', 'Noto Sans SC', serif;
+  --sans: 'Noto Sans SC', 'Microsoft YaHei UI', sans-serif;
+  --inter: 'Inter', 'Noto Sans SC', sans-serif;
+}
+
+/* ---------- 展板 ---------- */
+body.board { background: var(--paper); color: var(--ink); font-family: var(--sans); }
+.board .board-title { font-family: var(--serif); letter-spacing: .5px; }
+.board .board-note { color: var(--ink2); font-family: var(--inter); letter-spacing: .5px; }
+.phone-caption {
+  font-family: var(--inter); font-weight: 600; font-size: 11px;
+  letter-spacing: 2px; text-transform: uppercase; color: var(--ink2);
+}
+
+/* ---------- 状态栏 / 手机 ---------- */
+.statusbar { color: var(--ink); }
+.statusbar svg { display: block; }
+.homebar { background: var(--ink); }
+
+.screen { background: var(--paper); }
+.scroll { overflow: hidden; }
+
+/* ---------- 文字部件 ---------- */
+.kicker {
+  font-family: var(--inter); font-weight: 600; font-size: 11px;
+  letter-spacing: 2px; text-transform: uppercase; color: var(--ink3);
+}
+.num { font-family: var(--serif); font-weight: 700; }
+.pagetitle {
+  font-family: var(--serif); font-weight: 700; font-size: 26px;
+  line-height: 1.25; color: var(--ink);
+}
+.t-sec { color: var(--ink2); }
+.t-mut { color: var(--ink3); }
+
+/* ---------- 页面骨架 ---------- */
+.pad { padding: 0 20px; }
+.topbar {
+  height: 52px; display: flex; align-items: center; gap: 12px;
+  padding: 0 20px; border-bottom: 1px solid var(--stroke); flex: none;
+}
+.topbar .tb-title { font-size: 16px; font-weight: 700; }
+.iconbtn {
+  width: 36px; height: 36px; border-radius: 50%;
+  border: 1px solid var(--stroke); background: transparent;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--ink); flex: none;
+}
+.iconbtn .ms { font-size: 20px; }
+.iconbtn.plain { border: none; }
+
+/* ---------- 卡片：纸面同色 + 发丝边框 ---------- */
+.card {
+  background: var(--paper); border: 1px solid var(--stroke);
+  border-radius: 12px; padding: 16px;
+}
+.card-dark { background: var(--ink); color: var(--cream); border-radius: 12px; padding: 20px; }
+.card-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12px; }
+.card-title { font-size: 15px; font-weight: 700; color: var(--ink); }
+
+/* ---------- 主卡（墨底反色） ---------- */
+.hero-label { font-size: 12px; font-weight: 500; color: var(--cream70); letter-spacing: 1px; }
+.hero-num { font-family: var(--serif); font-weight: 700; color: var(--accent); line-height: 1; }
+.hero-sub {
+  border: 1px solid var(--cream25); border-radius: 8px;
+  padding: 8px 8px; text-align: center; flex: 1;
+}
+.hero-sub .v { font-family: var(--serif); font-weight: 700; font-size: 17px; color: var(--cream); line-height: 1.15; }
+.hero-sub .l { font-size: 10.5px; color: var(--cream70); margin-top: 3px; }
+
+/* ---------- 分段控件 ---------- */
+.seg { display: flex; border: 1px solid var(--stroke); border-radius: 10px; overflow: hidden; }
+.seg span { padding: 7px 14px; font-size: 13px; color: var(--ink2); }
+.seg span + span { border-left: 1px solid var(--stroke); }
+.seg .on { background: var(--ink); color: var(--cream); font-weight: 600; }
+
+/* ---------- 运动日历 ---------- */
+.cal-head { display: flex; color: var(--ink3); font-size: 11px; text-align: center; margin-bottom: 6px; }
+.cal-head div { flex: 1; }
+.cal-row { display: flex; margin-top: 4px; }
+.cal-row div { flex: 1; display: flex; justify-content: center; }
+.cal-day {
+  width: 32px; height: 32px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; color: var(--ink2); border: 1px solid var(--divider);
+}
+.cal-day.ran { background: var(--surface2); border-color: var(--surface2); color: var(--ink); font-weight: 600; }
+.cal-day.today { background: var(--accent); border-color: var(--accent); color: var(--ink); font-weight: 700; }
+
+/* ---------- 柱图 ---------- */
+.vbar { display: flex; align-items: flex-end; gap: 4px; }
+.vbar .col { flex: 1; display: flex; flex-direction: column; align-items: center; }
+.vbar .val { font-family: var(--serif); font-weight: 700; font-size: 12px; color: var(--ink); margin-bottom: 4px; white-space: nowrap; }
+.vbar .bar { width: 20px; border-radius: 2px; background: var(--accent); }
+.vbar .bar.zero { height: 3px !important; background: var(--stroke); }
+.vbar .bar.ghost { background: var(--bar-gray); }
+.vbar .rest { width: 14px; height: 2px; border-radius: 1px; background: var(--ink3); margin: 0 auto; }
+.vbar .xl { font-size: 11px; color: var(--ink3); margin-top: 7px; }
+.vbar .xl.today { color: var(--ink); font-weight: 700; }
+
+/* 横向配速条 */
+.pace-row { display: flex; align-items: center; gap: 10px; margin-top: 9px; }
+.pace-row .p-km { width: 34px; font-size: 12px; color: var(--ink2); flex: none; }
+.pace-row .p-track { flex: 1; height: 10px; border-radius: 2px; background: var(--surface2); overflow: hidden; }
+.pace-row .p-fill { height: 100%; border-radius: 2px; background: var(--bar-gray); }
+.pace-row.fast .p-fill { background: var(--accent); }
+.pace-row .p-val { font-family: var(--serif); font-weight: 700; font-size: 13px; color: var(--ink); width: 46px; text-align: right; flex: none; white-space: nowrap; }
+.pace-row.fast .p-val { width: 96px; }
+.pace-row.fast .p-val::after { content: '最快'; display: inline-block; font-family: var(--sans); font-weight: 600; font-size: 10px; line-height: 1; color: var(--ink); background: var(--accent); border-radius: 4px; padding: 2px 5px; margin-left: 6px; vertical-align: 1px; }
+
+/* ---------- 列表行 ---------- */
+.dotline { display: flex; align-items: center; gap: 12px; }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: none; }
+.hairline-top { border-top: 1px solid var(--divider); }
+
+/* 一行卡（图标 + 文案 + 右侧） */
+.rowcard { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.rowcard .chip {
+  width: 38px; height: 38px; border-radius: 50%; background: var(--surface2);
+  display: flex; align-items: center; justify-content: center; color: var(--ink); flex: none;
+}
+.rowcard .chip .ms { font-size: 19px; }
+.rowcard .rc-title { font-size: 14px; font-weight: 700; color: var(--ink); }
+.rowcard .rc-sub { font-size: 12px; color: var(--ink2); margin-top: 2px; line-height: 1.45; }
+.rowcard .rc-right { color: var(--ink3); margin-left: auto; display: flex; align-items: center; }
+.rowcard .rc-right .ms { font-size: 20px; }
+
+/* 设置行：图标占固定左栏，值右对齐；行高不小于 48 */
+.set-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; min-height: 48px; }
+.set-row .chip {
+  width: 28px; height: 28px; border-radius: 50%; background: var(--surface2);
+  display: flex; align-items: center; justify-content: center; color: var(--ink2); flex: none;
+}
+.set-row .chip .ms { font-size: 15px; }
+.set-row .chev { margin-left: 2px; font-size: 18px; color: var(--ink3); }
+
+/* 徽章 chip / 开关 */
+.badge-chip {
+  font-size: 11px; font-weight: 600; color: var(--ink2);
+  border: 1px solid var(--stroke); background: var(--surface2);
+  border-radius: 8px; padding: 2px 8px; white-space: nowrap;
+}
+.switch { width: 42px; height: 24px; border-radius: 12px; background: var(--surface2); border: 1px solid var(--stroke); position: relative; flex: none; }
+.switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: var(--ink3); }
+.switch.on { background: var(--accent); border-color: var(--accent); }
+.switch.on::after { left: 20px; background: var(--ink); }
+
+/* ---------- 底部导航：悬浮墨色胶囊 ---------- */
+.dock {
+  position: absolute; left: 14px; right: 14px; bottom: 18px; height: 64px;
+  background: var(--ink); border-radius: 32px; z-index: 8;
+  display: flex; align-items: center; justify-content: space-around; padding: 0 10px;
+}
+.dock .d-item { display: flex; flex-direction: column; align-items: center; gap: 3px; color: var(--cream55); }
+.dock .d-item .ms { font-size: 21px; }
+.dock .d-item .d-label { font-size: 11px; letter-spacing: .5px; }
+.dock .d-item.sel { color: var(--accent); }
+.dock .d-run {
+  width: 48px; height: 48px; border-radius: 50%; background: var(--accent);
+  display: flex; align-items: center; justify-content: center; color: var(--ink);
+}
+.dock .d-run .ms { font-size: 26px; }
+
+/* 训练页三段导航：同语言的墨色胶囊 */
+.tnav {
+  position: absolute; left: 46px; right: 46px; bottom: 18px; height: 60px;
+  background: var(--ink); border-radius: 30px; z-index: 8;
+  display: flex; align-items: center; justify-content: space-around; padding: 0 8px;
+}
+.tnav .d-item { display: flex; flex-direction: column; align-items: center; gap: 3px; color: var(--cream55); }
+.tnav .d-item .ms { font-size: 20px; }
+.tnav .d-item .d-label { font-size: 11px; letter-spacing: .5px; }
+.tnav .d-item.sel { color: var(--accent); }
+
+/* ---------- 按钮 ---------- */
+.btn-primary {
+  height: 52px; border-radius: 12px; background: var(--ink); color: var(--cream);
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  font-size: 15px; font-weight: 600; letter-spacing: 1px;
+}
+.btn-primary .ms { font-size: 19px; }
+.btn-round {
+  width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--stroke);
+  background: transparent; display: flex; align-items: center; justify-content: center; color: var(--ink);
+}
+
+/* ---------- 轨迹地图 ---------- */
+.map {
+  position: relative; border-radius: 12px; border: 1px solid var(--stroke);
+  background:
+    linear-gradient(rgba(20, 21, 15, .05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(20, 21, 15, .05) 1px, transparent 1px),
+    var(--surface2);
+  background-size: 44px 44px, 44px 44px, auto;
+  overflow: hidden;
+}
+.map svg.route { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* ---------- 跑步中 ---------- */
+.screen.gridbg {
+  background:
+    linear-gradient(rgba(20, 21, 15, .045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(20, 21, 15, .045) 1px, transparent 1px),
+    var(--paper);
+  background-size: 44px 44px, 44px 44px, auto;
+}
+.gps-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  border: 1px solid var(--stroke); border-radius: 14px; padding: 4px 10px;
+  font-size: 11px; color: var(--ink2); background: var(--paper);
+}
+.gps-chip .ms { font-size: 13px; color: var(--ink); }
+
+/* ---------- 指标小格 ---------- */
+.metric {
+  border: 1px solid var(--stroke); border-radius: 8px;
+  padding: 10px 6px; text-align: center; flex: 1;
+}
+.metric .m-l { font-size: 11px; color: var(--ink2); display: flex; align-items: center; justify-content: center; gap: 4px; }
+.metric .m-l .ms { font-size: 13px; color: var(--ink3); }
+.metric .m-v { font-family: var(--serif); font-weight: 700; font-size: 18px; color: var(--ink); margin-top: 5px; line-height: 1.1; }
+
+/* ---------- 训练 · 今日/全部/周计划 ---------- */
+.tag-today {
+  display: inline-block; background: var(--ink); color: var(--cream);
+  font-size: 11px; font-weight: 600; padding: 3px 6px; border-radius: 0; letter-spacing: 1px;
+}
+.plan-row { display: flex; align-items: center; gap: 12px; padding: 9px 20px; min-height: 48px; }
+.plan-row + .plan-row { border-top: 1px solid var(--divider); }
+.plan-row .pr-date { width: 78px; flex: none; }
+.plan-row .pr-date .d { font-family: var(--serif); font-weight: 700; font-size: 14px; color: var(--ink); line-height: 1.2; }
+.plan-row .pr-date .w { font-size: 10.5px; color: var(--ink3); margin-top: 1px; }
+.plan-row .pr-name { font-size: 14px; color: var(--ink); font-weight: 500; }
+.plan-row .pr-desc { font-size: 12px; color: var(--ink2); line-height: 1.5; margin-top: 4px; }
+.plan-row .pr-km { margin-left: auto; font-family: var(--serif); font-weight: 700; font-size: 17px; color: var(--ink); white-space: nowrap; }
+.plan-row .pr-km .u { font-size: 11px; color: var(--ink2); font-family: var(--sans); font-weight: 500; margin-left: 2px; }
+.plan-row .pr-km.rest { color: var(--ink3); font-family: var(--sans); font-weight: 400; font-size: 12px; }
+.plan-row.today-row .pr-name { font-weight: 700; }
+
+/* 课表头部（今日训练） */
+.day-head { display: flex; align-items: flex-end; justify-content: space-between; }
+.day-nav { display: flex; align-items: center; gap: 8px; }
+.day-nav .date { font-size: 13px; font-weight: 600; color: var(--ink); }
+.day-nav .iconbtn { width: 30px; height: 30px; }
+.day-nav .iconbtn .ms { font-size: 17px; }

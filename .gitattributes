@@ -2,6 +2,8 @@
 # 曾导致 ohos module.json5 被鸿蒙工具的 JSON5 解析器拒绝。
 * text=auto eol=lf
 *.png binary
+*.jpg binary
+*.woff2 binary
 *.ttf binary
 *.jks binary
 *.pen binary

@@ -171,36 +171,15 @@ class _StatsPageState extends State<StatsPage> {
                     tabScrollBottomPadding(context),
                   ),
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (c.isEditorial) ...[
-                          Text('STATS', style: kickerStyle(c)),
-                          const SizedBox(height: 2),
-                        ],
-                        Wrap(
-                          alignment: WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: 8,
-                          children: [
-                            Text(
-                              '数据统计'.tr,
-                              style: TextStyle(
-                                fontFamily: c.isEditorial
-                                    ? 'Playfair Display'
-                                    : null,
-                                fontFamilyFallback: c.isEditorial
-                                    ? const ['Noto Sans SC']
-                                    : null,
-                                fontSize: 26,
-                                fontWeight: FontWeight.bold,
-                                color: c.textPrimary,
-                              ),
-                            ),
-                            _segmentSwitch(c),
-                          ],
-                        ),
-                      ],
+                    PageHeading(
+                      title: '数据统计'.tr,
+                      kicker: 'STATS',
+                      trailing: Segmented<int>(
+                        key: const ValueKey('stats-segment'),
+                        options: [(0, '周'.tr), (1, '月'.tr), (2, '年'.tr)],
+                        value: _segment,
+                        onChanged: (value) => setState(() => _segment = value),
+                      ),
                     ),
                     const SizedBox(height: 12),
                     AnimatedSwitcher(
@@ -229,60 +208,6 @@ class _StatsPageState extends State<StatsPage> {
     );
   }
 
-  Widget _segmentSwitch(AppPalette c) {
-    final editorial = c.isEditorial;
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: editorial ? Colors.transparent : c.surface,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: editorial ? Border.all(color: c.stroke) : null,
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final (i, t) in ['周', '月', '年'].indexed)
-            Semantics(
-              button: true,
-              selected: _segment == i,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(AppRadius.sm),
-                onTap: () => setState(() => _segment = i),
-                child: AnimatedContainer(
-                  duration: MediaQuery.disableAnimationsOf(context)
-                      ? Duration.zero
-                      : const Duration(milliseconds: 160),
-                  alignment: Alignment.center,
-                  constraints: const BoxConstraints(
-                    minWidth: 48,
-                    minHeight: 48,
-                  ),
-                  decoration: BoxDecoration(
-                    color: _segment == i
-                        ? (editorial ? c.inverseSurface : c.accent)
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(AppRadius.sm),
-                  ),
-                  child: Text(
-                    t.tr,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: _segment == i
-                          ? FontWeight.bold
-                          : FontWeight.w500,
-                      color: _segment == i
-                          ? (editorial ? c.onInverse : c.onAccent)
-                          : c.textMuted,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
   Widget _hero(
     AppPalette c,
     String title,
@@ -291,37 +216,11 @@ class _StatsPageState extends State<StatsPage> {
     double avgPace,
     int count,
   ) {
-    final editorial = c.isEditorial;
-    // 编辑风：深色反转卡（墨底 + 荧光绿大数字）。
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: editorial
-          ? BoxDecoration(
-              color: c.inverseSurface,
-              borderRadius: BorderRadius.circular(AppRadius.md),
-            )
-          : BoxDecoration(
-              gradient: heroGradient(c),
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              boxShadow: [
-                BoxShadow(
-                  color: c.glow,
-                  blurRadius: 32,
-                  offset: const Offset(0, 14),
-                  spreadRadius: -6,
-                ),
-              ],
-            ),
+    return HeroCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            '$title${'汇总'.tr}',
-            style: TextStyle(
-              fontSize: 12,
-              color: editorial ? c.onInverse : c.onAccent2,
-            ),
-          ),
+          HeroLabel('$title${'汇总'.tr}'),
           const SizedBox(height: 6),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
@@ -329,17 +228,7 @@ class _StatsPageState extends State<StatsPage> {
               Flexible(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(
-                    km.toStringAsFixed(1),
-                    style: TextStyle(
-                      fontFamily: editorial ? 'Playfair Display' : null,
-                      fontSize: 48,
-                      fontWeight: FontWeight.bold,
-                      color: editorial ? c.onInverseAccent : c.onAccent,
-                      height: 1,
-                      letterSpacing: editorial ? 0 : -1,
-                    ),
-                  ),
+                  child: Text(km.toStringAsFixed(1), style: heroNumberStyle(c)),
                 ),
               ),
               const SizedBox(width: 8),
@@ -347,64 +236,25 @@ class _StatsPageState extends State<StatsPage> {
                 padding: const EdgeInsets.only(bottom: 5),
                 child: Text(
                   '公里'.tr,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: editorial ? c.onInverse : c.onAccent2,
+                  style: heroValueStyle(
+                    c,
+                    size: 15,
+                    color: c.heroInk,
+                    weight: FontWeight.w600,
                   ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 14),
-          Row(
-            children: [
-              _heroStat(c, '次数'.tr, '$count'),
-              const SizedBox(width: 10),
-              _heroStat(c, '时长'.tr, formatDuration(Duration(seconds: secs))),
-              const SizedBox(width: 10),
-              _heroStat(c, '平均配速'.tr, formatPace(avgPace)),
+          HeroStats(
+            items: [
+              HeroStatItem('次数'.tr, '$count'),
+              HeroStatItem('时长'.tr, formatDuration(Duration(seconds: secs))),
+              HeroStatItem('平均配速'.tr, formatPace(avgPace)),
             ],
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _heroStat(AppPalette c, String label, String value) {
-    final editorial = c.isEditorial;
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        decoration: editorial
-            ? BoxDecoration(
-                borderRadius: BorderRadius.circular(AppRadius.md),
-                border: Border.all(color: scaleAlpha(c.onInverse, 0.25)),
-              )
-            : BoxDecoration(
-                color: c.heroChip,
-                borderRadius: BorderRadius.circular(AppRadius.md),
-              ),
-        child: Column(
-          children: [
-            Text(
-              value,
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.bold,
-                color: editorial ? c.onInverse : c.onAccent,
-              ),
-            ),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 10,
-                color: editorial ? c.onInverse : c.onAccent2,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -434,14 +284,7 @@ class _StatsPageState extends State<StatsPage> {
             spacing: 8,
             runSpacing: 4,
             children: [
-              Text(
-                '运动日历'.tr,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: c.textPrimary,
-                ),
-              ),
+              Text('运动日历'.tr, style: sectionStyle(c, size: 14)),
               Wrap(
                 crossAxisAlignment: WrapCrossAlignment.center,
                 spacing: 8,
@@ -454,7 +297,7 @@ class _StatsPageState extends State<StatsPage> {
                       ),
                       decoration: BoxDecoration(
                         color: c.accentSoft,
-                        borderRadius: BorderRadius.circular(AppRadius.sm),
+                        borderRadius: BorderRadius.circular(c.chipRadius),
                       ),
                       child: Text(
                         LocaleController.instance.isEnglish
@@ -463,7 +306,7 @@ class _StatsPageState extends State<StatsPage> {
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w600,
-                          color: c.accent,
+                          color: c.actionForeground,
                         ),
                       ),
                     ),
@@ -525,7 +368,7 @@ class _StatsPageState extends State<StatsPage> {
     if (future || km <= 0) {
       fg = c.textMuted;
     } else if (ratio >= 0.8) {
-      fg = c.onAccent;
+      fg = c.onAccentSolid;
     } else {
       fg = c.textPrimary;
     }
@@ -534,7 +377,7 @@ class _StatsPageState extends State<StatsPage> {
       height: 28,
       decoration: BoxDecoration(
         color: bg,
-        shape: BoxShape.circle,
+        borderRadius: calendarCellRadius(c),
         border: day == today ? Border.all(color: c.accent, width: 1.5) : null,
       ),
       alignment: Alignment.center,
@@ -568,14 +411,7 @@ class _StatsPageState extends State<StatsPage> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
-                child: Text(
-                  '近 8 周里程'.tr,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: c.textPrimary,
-                  ),
-                ),
+                child: Text('近 8 周里程'.tr, style: sectionStyle(c, size: 14)),
               ),
               const SizedBox(width: 8),
               Row(
@@ -620,14 +456,7 @@ class _StatsPageState extends State<StatsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            '个人纪录'.tr,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: c.textPrimary,
-            ),
-          ),
+          Text('个人纪录'.tr, style: sectionStyle(c, size: 14)),
           const SizedBox(height: 14),
           Row(
             children: [
@@ -687,8 +516,8 @@ class _StatsPageState extends State<StatsPage> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
         decoration: BoxDecoration(
-          color: c.surface2,
-          borderRadius: BorderRadius.circular(AppRadius.md),
+          color: c.tileFill,
+          borderRadius: BorderRadius.circular(c.chipRadius),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -699,11 +528,7 @@ class _StatsPageState extends State<StatsPage> {
               elapsedSeconds == null
                   ? '--'
                   : formatDuration(Duration(seconds: elapsedSeconds.round())),
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.bold,
-                color: c.accent,
-              ),
+              style: numberStyle(c, size: 14, color: c.actionForeground),
             ),
           ],
         ),
@@ -715,8 +540,8 @@ class _StatsPageState extends State<StatsPage> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       decoration: BoxDecoration(
-        color: c.surface2,
-        borderRadius: BorderRadius.circular(AppRadius.md),
+        color: c.tileFill,
+        borderRadius: BorderRadius.circular(c.chipRadius),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -725,14 +550,7 @@ class _StatsPageState extends State<StatsPage> {
           const SizedBox(height: 4),
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(
-              value,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.bold,
-                color: c.textPrimary,
-              ),
-            ),
+            child: Text(value, style: numberStyle(c, size: 13)),
           ),
         ],
       ),
@@ -750,11 +568,11 @@ class _StatsPageState extends State<StatsPage> {
       deltaColor = c.textMuted;
     } else if (prev <= 0.05) {
       deltaText = cur > 0.05 ? '↑ ${cur.toStringAsFixed(1)} km' : '—';
-      deltaColor = cur > 0.05 ? c.accent : c.textMuted;
+      deltaColor = cur > 0.05 ? c.actionForeground : c.textMuted;
     } else {
       final pct = ((cur - prev) / prev * 100).round();
       deltaText = pct >= 0 ? '↑ $pct%' : '↓ ${-pct}%';
-      deltaColor = pct >= 0 ? c.accent : c.textMuted;
+      deltaColor = pct >= 0 ? c.actionForeground : c.textMuted;
     }
     return AppCard(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -833,20 +651,12 @@ class _StatsPageState extends State<StatsPage> {
     return Expanded(
       child: AppCard(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 13),
-        radius: AppRadius.md,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             IconLabel(icon, label, size: 12),
             const SizedBox(height: 5),
-            Text(
-              value,
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: c.textPrimary,
-              ),
-            ),
+            Text(value, style: numberStyle(c, size: 16)),
             const SizedBox(height: 2),
             Text(sub, style: TextStyle(fontSize: 9, color: c.textMuted)),
           ],

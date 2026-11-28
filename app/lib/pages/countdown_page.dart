@@ -137,12 +137,8 @@ class _CountdownPageState extends State<CountdownPage>
       child: Text(
         '$_current',
         key: ValueKey<int>(_current),
-        style: TextStyle(
-          fontSize: 120,
-          fontWeight: FontWeight.bold,
-          color: c.textPrimary,
-          height: 1,
-        ),
+        // 倒计时数字用主题的展示数字；保持墨色，由环形进度承担强调。
+        style: displayNumberStyle(c, size: 116, color: c.textPrimary),
       ),
     );
   }
@@ -190,7 +186,7 @@ class _CountdownPageState extends State<CountdownPage>
                           CircularProgressIndicator(
                             value: _progress.value,
                             strokeWidth: 10,
-                            backgroundColor: c.surface2,
+                            backgroundColor: c.track,
                             valueColor: AlwaysStoppedAnimation<Color>(c.accent),
                           ),
                           Center(child: child),

@@ -429,14 +429,14 @@ class _CoursePageState extends State<CoursePage> with WidgetsBindingObserver {
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
     decoration: BoxDecoration(
       color: c.accent,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(c.chipRadius),
     ),
     child: Text(
       (_step.side == CourseSide.left ? '左侧动作' : '右侧动作').tr,
       style: TextStyle(
         fontSize: 12,
         fontWeight: FontWeight.bold,
-        color: c.onAccent,
+        color: c.onAccentSolid,
       ),
     ),
   );
@@ -559,7 +559,7 @@ class _CoursePageState extends State<CoursePage> with WidgetsBindingObserver {
           child: IconButton(
             iconSize: 34,
             tooltip: (_paused ? '继续课程' : '暂停').tr,
-            color: c.onAccent,
+            color: c.onAccentSolid,
             onPressed: () {
               _setPaused(!_paused);
             },
@@ -631,18 +631,11 @@ class _CoursePageState extends State<CoursePage> with WidgetsBindingObserver {
                   child: Icon(
                     Icons.self_improvement,
                     size: 46,
-                    color: c.accent,
+                    color: c.actionForeground,
                   ),
                 ),
                 const SizedBox(height: 20),
-                Text(
-                  widget.finishedTitle.tr,
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: c.textPrimary,
-                  ),
-                ),
+                AppTitle(widget.finishedTitle.tr, size: 24),
                 const SizedBox(height: 8),
                 Text(
                   LocaleController.instance.isEnglish

@@ -221,7 +221,7 @@ class AiPlanAdjustmentPage extends StatelessWidget {
                     children: [
                       Icon(
                         Icons.spa_outlined,
-                        color: p.isEditorial ? p.textPrimary : p.accent,
+                        color: p.actionForeground,
                         size: 22,
                       ),
                       const SizedBox(width: 10),
@@ -309,7 +309,8 @@ class AiPlanAdjustmentPage extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       decoration: BoxDecoration(
-        color: selected && p.isEditorial
+        // 强调色画在纸面上不够清楚的主题（编辑风）选中项用荧光绿底 + 墨字。
+        color: selected && !p.accentOnPaper
             ? p.accent
             : selected
             ? p.accentSoft
@@ -323,11 +324,9 @@ class AiPlanAdjustmentPage extends StatelessWidget {
           p,
           fontSize: 12,
           fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
-          color: p.isEditorial
-              ? p.textPrimary
-              : selected
-              ? p.accent
-              : p.textSecondary,
+          color: p.accentOnPaper
+              ? (selected ? p.accent : p.textSecondary)
+              : p.textPrimary,
         ),
       ),
     );
@@ -404,7 +403,7 @@ class AiPlanAdjustmentPage extends StatelessWidget {
                     '${delta > 0 ? '+' : ''}${distance(delta)} km',
                     style: appTextStyle(
                       p,
-                      color: p.isEditorial ? p.textPrimary : p.accent,
+                      color: p.actionForeground,
                       fontSize: 22,
                       fontWeight: FontWeight.w800,
                     ),

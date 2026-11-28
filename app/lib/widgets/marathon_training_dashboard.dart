@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../core/calendar.dart';
 import '../core/theme.dart';
-import '../core/training_plan_style.dart';
 import '../services/marathon_training_service.dart';
 import '../services/training_distance_series.dart';
 import '../services/training_run_results.dart';
+import 'common.dart';
 import 'training_completion_toggle.dart';
 import 'training_month_calendar.dart';
 import 'training_day_pager.dart';
@@ -137,10 +137,10 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
 
   @override
   Widget build(BuildContext context) {
-    final style = TrainingPlanAppearance.of(context);
-    final colors = TrainingPlanInk.of(context);
     final appPalette = context.colors;
-    final p = style == TrainingPlanStyle.readout ? AppPalette.dark : appPalette;
+    final p = appPalette;
+    final style = p.trainingLayout;
+    final colors = p;
     final tasks = _sortedTasks;
     if (tasks.isEmpty) {
       return Center(
@@ -215,7 +215,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
                             .toDouble()
                       : 0,
                   weekSummary:
-                      style == TrainingPlanStyle.rhythm && key == selectedDate
+                      style == TrainingLayout.card && key == selectedDate
                       ? _weekSummary(weekTasks, monday, style, colors)
                       : null,
                   next: byDate[_dateKey(Calendar.addDays(date, 1))],
@@ -230,17 +230,17 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
                       children: [
                         Icon(
                           Icons.event_available_outlined,
-                          color: colors.muted,
+                          color: colors.textSecondary,
                         ),
                         const SizedBox(height: 14),
                         Text(
                           key == today ? '今日无训练安排' : '$key 无训练安排',
-                          style: TextStyle(color: colors.ink),
+                          style: TextStyle(color: colors.textPrimary),
                         ),
                         const SizedBox(height: 8),
                         Text(
                           '可滑动查看相邻日期',
-                          style: TextStyle(color: colors.muted),
+                          style: TextStyle(color: colors.textSecondary),
                         ),
                       ],
                     ),
@@ -252,7 +252,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (style != TrainingPlanStyle.rhythm || selected == null)
+              if (style != TrainingLayout.card || selected == null)
                 _weekSummary(weekTasks, monday, style, colors),
               if (selected != null) _sessionRecord(selected, colors),
               const SizedBox(height: 18),
@@ -267,7 +267,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
                 color: p.inverseSurface,
-                borderRadius: BorderRadius.circular(AppRadius.md),
+                borderRadius: BorderRadius.circular(p.radius),
               ),
               child: Text(
                 todayTask == null
@@ -389,9 +389,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
     return KeyedSubtree(
       key: ValueKey(portrait),
       child: ColoredBox(
-        color: style == TrainingPlanStyle.readout
-            ? colors.canvas
-            : colors.paper,
+        color: colors.bg,
         child: LayoutBuilder(
           builder: (context, bounds) => dashboard(bounds.maxHeight),
         ),
@@ -509,12 +507,13 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
           curve: Curves.easeOutCubic,
           tween: Tween(end: progress),
           builder: (context, value, child) => ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadius.sm),
+            borderRadius: BorderRadius.circular(p.chipRadius),
             child: LinearProgressIndicator(
               value: value,
               minHeight: 5,
-              color: p.isEditorial ? p.textPrimary : p.accent,
-              backgroundColor: p.stroke,
+              // 强调色画在纸面上不够清楚的主题（编辑风）进度条用墨色。
+              color: p.accentOnPaper ? p.accent : p.textPrimary,
+              backgroundColor: p.track,
               semanticsLabel: '训练计划完成进度，已完成 $completed / ${tasks.length} 天',
             ),
           ),
@@ -535,16 +534,30 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
     Widget? weekSummary,
     TrainingTask? next,
   }) {
-    final style = TrainingPlanAppearance.of(context);
-    final colors = TrainingPlanInk.of(context);
+    // 这张卡在日期翻页器的 item builder 里构建（发生在布局阶段），
+    // 只能非监听式地读取主题。
+    final colors = context.readColors;
+    final style = colors.trainingLayout;
     final result = _result(task);
     final saving = _savingDates.contains(task.date);
     final autoOnly = result.distanceCompleted && !result.manuallyCompleted;
-    final journal = style == TrainingPlanStyle.journal;
-    final readout = style == TrainingPlanStyle.readout;
+    final journal = style == TrainingLayout.journal;
+    final readout = style == TrainingLayout.readout;
     final radius = BorderRadius.circular(journal || readout ? 4 : 10);
-    final buttonColor = journal ? colors.ink : colors.accent;
-    final onButton = journal ? colors.paper : colors.onAccent;
+    // 完成按钮跟随主题的主按钮语言：墨色实心（编辑风、训练手账）、强调色实心
+    // （起跑读数）、白底描边（周节奏）或加深渐变（清透玻璃、高燃运动）。
+    final (buttonBackground, buttonForeground, buttonSide) =
+        switch (colors.buttonLook) {
+          ButtonLook.ink => (colors.inverseSurface, colors.onInverse, null),
+          ButtonLook.solid when style == TrainingLayout.card => (
+            colors.surface,
+            colors.accent,
+            BorderSide(color: colors.accent),
+          ),
+          ButtonLook.solid => (colors.accent, colors.onAccentSolid, null),
+          ButtonLook.gradient => (Colors.transparent, colors.onButtonGradient, null),
+        };
+    final buttonGradientFill = colors.buttonLook == ButtonLook.gradient;
     final notesOpen = !_collapsedNotes.contains(task.date);
     return ConstrainedBox(
       key: ValueKey('training-session-${task.date}'),
@@ -572,8 +585,8 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Divider(color: colors.line, height: 22),
-              if (style == TrainingPlanStyle.rhythm)
+              Divider(color: colors.stroke, height: 22),
+              if (style == TrainingLayout.card)
                 InkWell(
                   onTap: () => setState(() {
                     if (notesOpen) {
@@ -590,7 +603,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
                           child: Text(
                             '训练说明',
                             style: TextStyle(
-                              color: colors.ink,
+                              color: colors.textPrimary,
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
                             ),
@@ -599,7 +612,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
                         Icon(
                           notesOpen ? Icons.expand_less : Icons.expand_more,
                           size: 18,
-                          color: colors.muted,
+                          color: colors.textSecondary,
                         ),
                       ],
                     ),
@@ -609,18 +622,18 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
                 Text(
                   '训练说明',
                   style: TextStyle(
-                    color: colors.ink,
+                    color: colors.textPrimary,
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-              if (notesOpen || style != TrainingPlanStyle.rhythm) ...[
+              if (notesOpen || style != TrainingLayout.card) ...[
                 const SizedBox(height: 5),
                 Text(
                   task.notes.isEmpty ? '本日未填写训练说明。' : task.notes,
                   key: ValueKey('training-full-notes-${task.date}'),
                   style: TextStyle(
-                    color: colors.ink,
+                    color: colors.textPrimary,
                     fontSize: journal ? 19 : 16,
                     height: 1.5,
                     fontFamily: journal ? 'Training Journal Kai' : null,
@@ -631,7 +644,27 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
               const SizedBox(height: 13),
             ],
           ),
-          FilledButton.icon(
+          // Ink 画在最近的一层 Material 上；训练页的内容区自带不透明底色，
+          // 所以这里垫一层透明 Material，渐变才不会被盖住。
+          Material(
+            type: MaterialType.transparency,
+            child: Ink(
+            decoration: BoxDecoration(
+              gradient: buttonGradientFill && _savingDates.isEmpty && !autoOnly
+                  ? buttonGradient(colors)
+                  : null,
+              borderRadius: radius,
+              boxShadow: buttonGradientFill && isVisible(colors.glow)
+                  ? [
+                      BoxShadow(
+                        color: colors.glow,
+                        blurRadius: 18,
+                        offset: const Offset(0, 6),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: FilledButton.icon(
             key: ValueKey('training-complete-${task.date}'),
             onPressed: _savingDates.isNotEmpty || autoOnly
                 ? null
@@ -639,17 +672,11 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
             style: FilledButton.styleFrom(
               minimumSize: const Size(0, 46),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              foregroundColor: style == TrainingPlanStyle.rhythm
-                  ? colors.accent
-                  : onButton,
-              backgroundColor: style == TrainingPlanStyle.rhythm
-                  ? colors.paper
-                  : buttonColor,
-              disabledBackgroundColor: colors.line,
-              disabledForegroundColor: colors.ink,
-              side: style == TrainingPlanStyle.rhythm
-                  ? BorderSide(color: colors.accent)
-                  : null,
+              foregroundColor: buttonForeground,
+              backgroundColor: buttonBackground,
+              disabledBackgroundColor: colors.stroke,
+              disabledForegroundColor: colors.textPrimary,
+              side: buttonSide,
               shape: RoundedRectangleBorder(borderRadius: radius),
             ),
             icon: Icon(
@@ -670,8 +697,10 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
                   : '手动标记为已完成',
             ),
           ),
-          if (next != null && (readout || journal))
-            _nextSession(next, task.date == _today, style, colors),
+          ),
+          ),
+          // 明日安排：读数与手账把它放在按钮下方，主卡版式同样保留这一行。
+          if (next != null) _nextSession(next, task.date == _today, style, colors),
           if (weekSummary != null) weekSummary,
         ],
       ),
@@ -681,15 +710,15 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
   Widget _nextSession(
     TrainingTask next,
     bool today,
-    TrainingPlanStyle style,
-    TrainingPlanInk colors,
+    TrainingLayout style,
+    AppPalette colors,
   ) {
     final day = _day(next.date);
-    final journal = style == TrainingPlanStyle.journal;
+    final journal = style == TrainingLayout.journal;
     final title = Text(
       today ? '明日安排' : '次日安排',
       style: TextStyle(
-        color: colors.ink,
+        color: colors.textPrimary,
         fontSize: 13,
         fontWeight: FontWeight.w600,
       ),
@@ -701,7 +730,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (journal) ...[Divider(height: 14, color: colors.ink), title],
+            if (journal) ...[Divider(height: 14, color: colors.textPrimary), title],
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 9),
               child: Row(
@@ -709,7 +738,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
                   if (journal)
                     Text(
                       '${day.month}.${day.day}  ',
-                      style: TextStyle(color: colors.ink, fontSize: 15),
+                      style: TextStyle(color: colors.textPrimary, fontSize: 15),
                     )
                   else
                     title,
@@ -719,7 +748,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
                       next.title,
                       textAlign: journal ? TextAlign.left : TextAlign.right,
                       style: TextStyle(
-                        color: colors.ink,
+                        color: colors.textPrimary,
                         fontSize: journal ? 18 : 14,
                         fontFamily: journal ? 'Training Journal Kai' : null,
                         fontFamilyFallback: const ['Noto Sans SC'],
@@ -727,11 +756,11 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
                       ),
                     ),
                   ),
-                  Icon(Icons.chevron_right, color: colors.muted, size: 17),
+                  Icon(Icons.chevron_right, color: colors.textSecondary, size: 17),
                 ],
               ),
             ),
-            Divider(color: colors.line, height: 1),
+            Divider(color: colors.stroke, height: 1),
           ],
         ),
       ),
@@ -740,16 +769,16 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
 
   Widget _dayHeading(
     String date,
-    TrainingPlanStyle style,
-    TrainingPlanInk colors,
+    TrainingLayout style,
+    AppPalette colors,
     String first,
     String last, {
     required bool currentPage,
     required bool todayInPlan,
   }) {
     final day = _day(date);
-    final rhythm = style == TrainingPlanStyle.rhythm,
-        journal = style == TrainingPlanStyle.journal;
+    final rhythm = style == TrainingLayout.card,
+        journal = style == TrainingLayout.journal;
     final picked = _selectedDate != null || date == first || date == last;
     const numerals = '零一二三四五六七八九';
     final year = day.year
@@ -777,7 +806,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
     final heading = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (style == TrainingPlanStyle.readout) ...[
+        if (style == TrainingLayout.readout) ...[
           Icon(Icons.circle, color: colors.accent, size: 8),
           const SizedBox(width: 6),
         ],
@@ -785,9 +814,9 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
           child: Text(
             date == _today ? '今日训练' : '所选训练',
             style: TextStyle(
-              color: style == TrainingPlanStyle.readout
+              color: style == TrainingLayout.readout
                   ? colors.accent
-                  : colors.ink,
+                  : colors.textPrimary,
               fontWeight: FontWeight.w800,
               fontSize: rhythm ? 26 : 14,
             ),
@@ -804,8 +833,8 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
       key: key,
       tooltip: label,
       onPressed: onPressed,
-      color: colors.muted,
-      disabledColor: colors.line,
+      color: colors.textSecondary,
+      disabledColor: colors.stroke,
       iconSize: 16,
       constraints: const BoxConstraints(minWidth: 37, minHeight: 46),
       padding: EdgeInsets.zero,
@@ -824,7 +853,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
         TextButton(
           key: currentPage ? const ValueKey('training-date-picker') : null,
           style: TextButton.styleFrom(
-            foregroundColor: colors.muted,
+            foregroundColor: colors.textSecondary,
             padding: const EdgeInsets.symmetric(horizontal: 2),
             minimumSize: const Size(0, 42),
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -883,12 +912,12 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
 
   Widget _sessionHero(
     TrainingTask task,
-    TrainingPlanStyle style,
-    TrainingPlanInk colors,
+    TrainingLayout style,
+    AppPalette colors,
   ) {
     final day = _day(task.date);
-    final journal = style == TrainingPlanStyle.journal;
-    final readout = style == TrainingPlanStyle.readout;
+    final journal = style == TrainingLayout.journal;
+    final readout = style == TrainingLayout.readout;
     final run = _result(task).isRunningTask;
     final fast = task.easyPace, slow = task.slowPace;
     final pace = fast == null && slow == null
@@ -896,7 +925,12 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
         : fast != null && slow != null && slow != fast
         ? '${_pace(fast)}–${_pace(slow)}'
         : _pace((fast ?? slow)!);
-    final ink = colors.onHero;
+    final card = style == TrainingLayout.card;
+    final ink = colors.heroInk;
+    // 主卡版式（清透玻璃、高燃运动、编辑风、周节奏）里数字用主卡强调色：
+    // 白、珊瑚橙、荧光绿、白；读数与手账版式保持各自的墨色与强调色。
+    final numeral = card ? colors.heroAccent : ink;
+    final labelInk = card ? colors.heroMuted : (readout ? colors.textSecondary : ink);
     final km = readout && task.km == double.parse(task.km.toStringAsFixed(2))
         ? task.km.toStringAsFixed(2)
         : _km(task.km);
@@ -921,7 +955,13 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
           TextSpan(
             text: km,
             style: TextStyle(
-              fontFamily: readout || journal ? 'Barlow Condensed' : 'Inter',
+              fontFamily: readout || journal
+                  ? 'Barlow Condensed'
+                  : colors.numberFont,
+              // 只有指定了字体族时才给中文回退；否则由默认文本样式继承字体。
+              fontFamilyFallback: readout || journal || colors.numberFont != null
+                  ? const ['Noto Sans SC']
+                  : null,
               fontWeight: FontWeight.w700,
               fontSize: readout
                   ? 100
@@ -941,14 +981,14 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
           ),
         ],
       ),
-      style: TextStyle(color: readout ? colors.accent : ink),
+      style: TextStyle(color: readout ? colors.accent : numeral),
     );
     Widget field(String label, Widget value) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
-          style: TextStyle(color: readout ? colors.muted : ink, fontSize: 12),
+          style: TextStyle(color: labelInk, fontSize: 12),
         ),
         const SizedBox(height: 3),
         value,
@@ -959,7 +999,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
         : Text(
             pace,
             style: TextStyle(
-              color: ink,
+              color: readout || journal ? ink : numeral,
               fontSize: readout
                   ? 34
                   : journal
@@ -967,7 +1007,12 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
                   : 24,
               height: 1.22,
               fontWeight: FontWeight.w700,
-              fontFamily: readout || journal ? 'Barlow Condensed' : 'Inter',
+              fontFamily: readout || journal
+                  ? 'Barlow Condensed'
+                  : colors.numberFont,
+              fontFamilyFallback: readout || journal || colors.numberFont != null
+                  ? const ['Noto Sans SC']
+                  : null,
             ),
           );
     final distanceField = run
@@ -1019,7 +1064,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
                   width: 120,
                   child: ExcludeSemantics(
                     child: CustomPaint(
-                      painter: _TrackPainter(const Color(0x88889964)),
+                      painter: _TrackPainter(colors.accent2.withAlpha(0x88)),
                     ),
                   ),
                 ),
@@ -1039,12 +1084,12 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
             const SizedBox(height: 5),
             _DistanceRuler(
               km: task.km,
-              ink: colors.muted,
+              ink: colors.textSecondary,
               accent: colors.accent,
             ),
           ],
           if (paceField != null) ...[
-            Divider(color: colors.line, height: 26),
+            Divider(color: colors.stroke, height: 26),
             paceField,
           ],
           if (fast != null && slow != null && slow > fast) ...[
@@ -1052,7 +1097,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
             _PaceScale(
               fast: fast,
               slow: slow,
-              ink: colors.muted,
+              ink: colors.textSecondary,
               accent: colors.accent,
             ),
           ],
@@ -1085,7 +1130,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
             children: [
               Expanded(flex: 4, child: distanceField!),
               if (journal)
-                VerticalDivider(width: 18, thickness: 1, color: colors.line),
+                VerticalDivider(width: 18, thickness: 1, color: colors.stroke),
               Expanded(flex: 6, child: paceField!),
             ],
           ),
@@ -1125,7 +1170,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
                 Container(
                   padding: const EdgeInsets.only(left: 8),
                   decoration: BoxDecoration(
-                    border: Border(left: BorderSide(color: colors.line)),
+                    border: Border(left: BorderSide(color: colors.stroke)),
                   ),
                   child: Text(
                     '星\n期\n$weekday',
@@ -1150,12 +1195,10 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
         ],
       );
     }
-    return Container(
+    // 主卡与全应用的主卡同一套外观：清透玻璃是渐变，高燃运动是深色面板，
+    // 编辑风是墨底，周节奏是深绿卡。
+    return HeroCard(
       padding: const EdgeInsets.fromLTRB(17, 16, 17, 15),
-      decoration: BoxDecoration(
-        color: colors.hero,
-        borderRadius: BorderRadius.circular(17),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1172,8 +1215,8 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
   Widget _weekSummary(
     List<TrainingTask> weekTasks,
     DateTime monday,
-    TrainingPlanStyle style,
-    TrainingPlanInk colors,
+    TrainingLayout style,
+    AppPalette colors,
   ) {
     final series = TrainingDistanceSeries(
       tasks: weekTasks,
@@ -1197,30 +1240,25 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
             alignment: WrapAlignment.spaceBetween,
             children: [
               Text(
-                '${current ? '本周' : '该周'}${style == TrainingPlanStyle.rhythm ? '' : '计划'}跑量',
+                '${current ? '本周' : '该周'}${style == TrainingLayout.card ? '' : '计划'}跑量',
                 style: TextStyle(
-                  color: colors.ink,
+                  color: colors.textPrimary,
                   fontSize: 17,
                   fontWeight: FontWeight.w700,
                 ),
               ),
               Text(
                 '$distance km',
-                style: TextStyle(
-                  color: colors.ink,
-                  fontFamily: 'Barlow Condensed',
-                  fontSize: 25,
-                  fontWeight: FontWeight.w700,
-                ),
+                style: numberStyle(colors, size: 25),
               ),
             ],
           ),
-          if (style != TrainingPlanStyle.rhythm)
+          if (style != TrainingLayout.card)
             Text(
               '${monday.month}月${monday.day}日 — ${sunday.month}月${sunday.day}日',
-              style: TextStyle(color: colors.muted, fontSize: 12),
+              style: TextStyle(color: colors.textSecondary, fontSize: 12),
             ),
-          if (style == TrainingPlanStyle.rhythm) ...[
+          if (style == TrainingLayout.card) ...[
             const SizedBox(height: 6),
             TrainingWeekChart(tasks: weekTasks, monday: monday, today: _now),
           ],
@@ -1229,7 +1267,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
     );
   }
 
-  Widget _sessionRecord(TrainingTask task, TrainingPlanInk colors) {
+  Widget _sessionRecord(TrainingTask task, AppPalette colors) {
     final result = _result(task);
     final description = [
       if (widget.runsLoading)
@@ -1246,14 +1284,14 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Divider(color: colors.line, height: 16),
+        Divider(color: colors.stroke, height: 16),
         Text(
           description,
-          style: TextStyle(color: colors.muted, fontSize: 13, height: 1.5),
+          style: TextStyle(color: colors.textSecondary, fontSize: 13, height: 1.5),
         ),
         TextButton.icon(
           onPressed: () => widget.onFeedback(task),
-          style: TextButton.styleFrom(foregroundColor: colors.ink),
+          style: TextButton.styleFrom(foregroundColor: colors.textPrimary),
           icon: Icon(
             widget.feedback.containsKey(task.date)
                 ? Icons.health_and_safety
@@ -1274,7 +1312,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
       decoration: BoxDecoration(
         color: p.surface,
         border: Border.all(color: p.stroke),
-        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderRadius: BorderRadius.circular(p.radius),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1285,12 +1323,12 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
                 padding: const EdgeInsets.all(9),
                 decoration: BoxDecoration(
                   color: p.accentSoft,
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                  borderRadius: BorderRadius.circular(p.chipRadius),
                 ),
                 child: Icon(
                   Icons.auto_awesome_outlined,
                   size: 21,
-                  color: p.isEditorial ? p.textPrimary : p.accent,
+                  color: p.actionForeground,
                 ),
               ),
               const SizedBox(width: 12),
@@ -1384,7 +1422,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
         curve: Curves.easeOutCubic,
         decoration: BoxDecoration(
           color: selected ? p.accentSoft : p.surface,
-          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderRadius: BorderRadius.circular(p.radius),
           border: Border.all(color: selected ? p.accentStroke : p.stroke),
         ),
         child: Material(
@@ -1393,7 +1431,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
             children: [
               InkWell(
                 key: ValueKey('training-week-row-${task.date}'),
-                borderRadius: BorderRadius.circular(AppRadius.md),
+                borderRadius: BorderRadius.circular(p.radius),
                 onTap: () => setState(() {
                   _selectedDate = task.date;
                   if (expanded) {
@@ -1555,7 +1593,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
       padding: const EdgeInsets.fromLTRB(16, 6, 10, 8),
       decoration: BoxDecoration(
         border: Border.all(color: p.stroke),
-        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderRadius: BorderRadius.circular(p.radius),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

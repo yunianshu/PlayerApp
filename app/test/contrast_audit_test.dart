@@ -38,19 +38,21 @@ Color buttonGradientStart(AppPalette c) =>
 Color buttonGradientEnd(AppPalette c) =>
     Color.lerp(c.accent, Colors.black, 0.40)!;
 
-/// 底栏未选中 tab 颜色（编辑风为墨底上的柔化米白，见 main._tab）。
-Color navInactive(AppPalette c) => c.isEditorial
-    ? Color.lerp(c.onInverse, c.inverseSurface, 0.45)!
-    : c.textMuted;
+/// 底栏未选中 tab 颜色（墨色胶囊导航上用柔化的米白，见 AppPalette.navInactive）。
+Color navInactive(AppPalette c) => c.navInactive;
 
-/// 海报/总结页距离大数字颜色（42–56px 粗体按大字 3:1；编辑风荧光绿
-/// 在米底不足 3:1，改用墨色，见 run_poster / summary_page）。
-Color bigNumber(AppPalette c) => c.isEditorial ? c.textPrimary : c.accent;
+/// 海报/总结页距离大数字颜色（42–56px 粗体按大字 3:1；强调色在纸面上
+/// 不够清楚的主题改用墨色，见 AppPalette.actionForeground）。
+Color bigNumber(AppPalette c) => c.actionForeground;
 
 List<(String, Color, Color, double)> _pairs(AppPalette c) => [
-  ('主按钮文字/渐变起点', c.onAccent, buttonGradientStart(c), 4.5),
-  ('主按钮文字/渐变终点', c.onAccent, buttonGradientEnd(c), 4.5),
-  ('主按钮(编辑风)', c.onInverse, c.inverseSurface, 4.5),
+  // 渐变主按钮只存在于清透玻璃与高燃运动；其余主题是实心。
+  if (c.buttonLook == ButtonLook.gradient) ...[
+    ('主按钮文字/渐变起点', c.onButtonGradient, buttonGradientStart(c), 4.5),
+    ('主按钮文字/渐变终点', c.onButtonGradient, buttonGradientEnd(c), 4.5),
+  ],
+  ('主按钮(实心)', c.onButtonFill, c.buttonFill, 4.5),
+  ('Material 实心按钮', c.onMaterialPrimary, c.materialPrimary, 4.5),
   ('次级按钮(分享等)', c.textPrimary, c.surface, 4.5),
   ('次级按钮(编辑风)', c.textPrimary, c.bg, 4.5),
   ('危险按钮(放弃)', c.danger, c.surface, 4.5),
@@ -62,19 +64,32 @@ List<(String, Color, Color, double)> _pairs(AppPalette c) => [
   ('chip 次要文字', c.textSecondary, c.chipBg, 4.5),
   ('课程简介', c.textSecondary, c.surface, 4.5),
   ('课程元信息', c.textMuted, c.surface, 3.0),
-  ('对话框强调按钮', c.isEditorial ? c.textPrimary : c.accent, c.surface, 4.5),
+  ('对话框强调按钮', c.actionForeground, c.surface, 4.5),
   ('页面正文', c.textPrimary, c.bg, 4.5),
   ('页面次要文字', c.textSecondary, c.bg, 4.5),
   ('海报/总结页大数字', bigNumber(c), c.bg, 3.0),
+  ('主卡主文字', c.heroInk, c.heroA, 4.5),
+  ('主卡次文字', c.heroMuted, c.heroA, 4.5),
+  // 主卡色块可能是半透明的，按叠在主卡底色上的实际颜色计算。
+  ('主卡色块文字', c.heroChipInk, Color.alphaBlend(c.heroChip, c.heroA), 4.5),
+  ('主卡色块次文字', c.heroMuted, Color.alphaBlend(c.heroChip, c.heroA), 4.5),
+  // 渐变主卡沿渐变方向颜色在变，亮的一端也要达标。
+  if (c.heroA != c.heroB) ...[
+    ('主卡色块文字/渐变末端', c.heroChipInk, Color.alphaBlend(c.heroChip, c.heroC), 4.5),
+    ('主卡色块次文字/渐变末端', c.heroMuted, Color.alphaBlend(c.heroChip, c.heroC), 4.5),
+  ],
+  ('反色卡文字', c.onInverse, c.inverseSurface, 4.5),
+  ('「今天」标签文字', c.onHighlight, c.highlight, 4.5),
+  ('强调色实心上的内容', c.onAccentSolid, c.accent, 4.5),
+  ('色块上的强调文字', c.actionForeground, c.surface2, 4.5),
+  ('纸面上的强调文字', c.actionForeground, c.bg, 4.5),
   ('肌群图示主发力(红)', c.danger, c.surface2, 3.0),
   ('肌群图示辅助(浅红)', Color.lerp(c.danger, c.surface, 0.2)!, c.surface2, 3.0),
 ];
 
 void main() {
   for (final entry in {
-    'light': AppPalette.light,
-    'dark': AppPalette.dark,
-    'editorial': AppPalette.editorial,
+    for (final p in AppPalette.values) p.style.name: p,
   }.entries) {
     test('${entry.key} 主题全部组合达标', () {
       for (final (label, fg, bg, min) in _pairs(entry.value)) {

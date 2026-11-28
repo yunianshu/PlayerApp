@@ -77,21 +77,21 @@ class StartupAnimationFrame extends StatelessWidget {
                               'RunTrail',
                               textScaler: TextScaler.noScaling,
                               style: TextStyle(
-                                fontFamily: p.isEditorial
-                                    ? 'Playfair Display'
-                                    : p.isDark
-                                    ? 'Barlow Condensed'
-                                    : 'Inter',
-                                fontSize: p.isLight ? 44 : 56,
-                                fontWeight: p.isLight
+                                // 英文字标跟随主题的展示字体：编辑风衬线、
+                                // 高燃运动粗斜体、起跑读数紧凑体；没有专用
+                                // 展示字体的主题用 Inter。
+                                fontFamily: p.displayFont ?? 'Inter',
+                                fontFamilyFallback: const ['Noto Sans SC'],
+                                fontSize: p.displayFont == null ? 44 : 56,
+                                fontWeight: p.displayFont == null
                                     ? FontWeight.w600
                                     : FontWeight.w700,
-                                fontStyle: p.isDark
+                                fontStyle: p.displayItalic
                                     ? FontStyle.italic
                                     : FontStyle.normal,
-                                letterSpacing: p.isEditorial ? 4 : 10,
+                                letterSpacing: p.hasKicker ? 4 : 10,
                                 // 荧光绿只做图形点缀，米纸上的文字保持墨色对比。
-                                color: p.isEditorial ? p.textPrimary : p.accent,
+                                color: p.actionForeground,
                                 height: 1.2,
                                 decoration: TextDecoration.none,
                               ),
@@ -182,7 +182,7 @@ class _StartupPainter extends CustomPainter {
     final runnerIn = Curves.easeOutCubic.transform(_segment(frame, 14, 36));
     canvas.save();
     canvas.translate(-320 + 790 * runnerIn, 520 - 100 * runnerIn);
-    _paintRunner(canvas, p.isEditorial ? p.textPrimary : p.accent);
+    _paintRunner(canvas, p.actionForeground);
     canvas.restore();
     canvas.restore();
   }
@@ -196,12 +196,13 @@ class _StartupPainter extends CustomPainter {
         ..shader = LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: p.isEditorial
-              ? [p.textPrimary, p.textPrimary]
-              : [p.accent, p.accent2],
+          // 荧光绿在米纸上不成形，编辑风的图标是墨底。
+          colors: p.accentOnPaper
+              ? [p.accent, p.accent2]
+              : [p.textPrimary, p.textPrimary],
         ).createShader(rect),
     );
-    final ink = p.isEditorial ? p.accent : p.onAccent;
+    final ink = p.accentOnPaper ? p.onAccent : p.accent;
     final trail = Path()
       ..moveTo(74, 127)
       ..cubicTo(136, 116, 117, 105, 94, 94)
@@ -224,7 +225,7 @@ class _StartupPainter extends CustomPainter {
     canvas.drawCircle(
       const Offset(128, 63),
       2.8,
-      Paint()..color = p.isEditorial ? p.textPrimary : p.accent,
+      Paint()..color = p.actionForeground,
     );
   }
 

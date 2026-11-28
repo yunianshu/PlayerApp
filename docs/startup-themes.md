@@ -1,11 +1,12 @@
-# 三主题启动动画
+# 启动动画
 
 启动过场现在由 Flutter 矢量绘制，不再播放固定白底的 `assets/splash.mp4`。保留原有约两秒的品牌顺序：路径图标、轨迹划入和简笔跑者、跑迹 / RunTrail 字标、淡出进入首页。
 
 ## 主题来源
 
 - `main` 在首帧前恢复 `ThemeController` 的保存选择，过场和首页直接共用 `AppPalette`。
-- 白天使用原有雾白、靛紫与薄荷青；夜间使用炭黑与珊瑚橙；编辑风使用米纸、墨色与荧光绿。没有修改现有主题色。
+- 六套主题都取自 `AppPalette`：白天使用雾白、靛紫与薄荷青；夜间使用炭黑与珊瑚橙；编辑风使用米纸、墨色与荧光绿；起跑读数、周节奏、训练手账使用各自的底色与强调色。
+- 英文字标跟随主题的展示字体（编辑风衬线、高燃运动粗斜体、起跑读数紧凑体）；跑者与轨迹用主题的纸面强调色。
 - 编辑风文字保持墨色，荧光绿用于轨迹和图形，避免低对比度正文。
 - `StartupAnimationFrame` 是实际过场和预览截帧的共同实现，预览不是另外制作的效果图。
 
@@ -33,6 +34,6 @@ flutter test --no-pub test/startup_animation_test.dart
 flutter test --no-pub --dart-define=STARTUP_PREVIEWS=true test/startup_animation_test.dart --plain-name 'export actual Flutter startup previews'
 ```
 
-最后一条会在 `app/build/startup-previews/{light,dark,editorial}/` 输出各 60 张 Flutter 实际画面，可按每秒 30 帧组合成视频。生成物不纳入版本库。
+最后一条会在 `app/build/startup-previews/{light,dark,editorial,readout,rhythm,journal}/` 输出各 60 张 Flutter 实际画面，可按每秒 30 帧组合成视频。生成物不纳入版本库。
 
 测试覆盖保存选择与重新加载、缺失 / 非法 / 损坏 / 失败 / 超时偏好、首帧颜色、禁止误触、首页不重建、减少动态效果、背景返回、提前卸载、小屏与横屏。原生资源仅做 XML / JSON 结构验证，未替代 Android、iOS 或 HarmonyOS 构建及真机验证。

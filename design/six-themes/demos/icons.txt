@@ -1,0 +1,22 @@
+Material Symbols Outlined 子集，共 151 个图标。
+写法：<span class="ms">图标名</span>
+
+accessibility_new           add                         adjust                      airline_seat_recline_normal  arrow_back                  arrow_back_ios_new          arrow_forward               arrow_forward_ios         
+arrow_upward                article                     auto_awesome                bar_chart                   bedtime                     bolt                        brightness_6                brightness_auto           
+brightness_high             bug_report                  calendar_month              calendar_today              chat_bubble_outline         check                       check_circle                check_circle_outline      
+chevron_left                chevron_right               circle                      close                       cloud                       compare_arrows              content_copy                cottage                   
+dark_mode                   data_usage                  delete                      delete_outline              description                 directions_run              double_arrow                download                  
+edit                        edit_note                   emoji_events                error                       error_outline               event                       event_available             event_busy                
+event_note                  expand_less                 expand_more                 fact_check                  favorite                    file_open                   first_page                  fitness_center            
+flag                        flash_on                    format_list_bulleted        gps_fixed                   gps_not_fixed               health_and_safety           history                     horizontal_rule           
+hourglass_empty             hourglass_top               image                       info                        info_outline                insights                    ios_share                   key                       
+keyboard_arrow_down         keyboard_arrow_left         keyboard_arrow_right        light_mode                  link                        local_fire_department       lock                        lock_open                 
+lock_outline                menu_book                   military_tech               monitor_heart               monitor_weight              more_horiz                  more_vert                   morning                   
+nights_stay                 north_east                  notes                       notifications               notifications_none          palette                     pause                       pause_circle_outline      
+pending                     person                      person_outline              play_arrow                  play_circle                 play_circle_outline         playlist_add                radio_button_unchecked    
+record_voice_over           refresh                     restore                     rotate_right                route                       satellite_alt               save                        schedule                  
+self_improvement            settings                    share                       skip_next                   skip_previous               smart_toy                   south                       south_east                
+spa                         speed                       star                        stop                        straighten                  swipe                       task_alt                    terrain                   
+timer                       title                       today                       toggle_off                  toggle_on                   translate                   trending_down               trending_up               
+tune                        update                      upload                      upload_file                 verified                    verified_user               visibility                  visibility_off            
+volume_up                   warning                     water_drop                  wb_sunny                    wb_twilight                 wifi_tethering              workspace_premium         

@@ -126,39 +126,16 @@ class _HistoryPageState extends State<HistoryPage> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (c.isEditorial) ...[
-                    Text('RUN', style: kickerStyle(c)),
-                    const SizedBox(height: 2),
-                  ],
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 8,
-                    runSpacing: 4,
+                  Row(
                     children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (Navigator.canPop(context)) const BackButton(),
-                          Flexible(
-                            child: Text(
-                              '跑步记录'.tr,
-                              style: TextStyle(
-                                fontFamily: c.isEditorial
-                                    ? 'Playfair Display'
-                                    : null,
-                                fontFamilyFallback: c.isEditorial
-                                    ? const ['Noto Sans SC']
-                                    : null,
-                                fontSize: 26,
-                                fontWeight: FontWeight.bold,
-                                color: c.textPrimary,
-                              ),
-                            ),
-                          ),
-                        ],
+                      if (Navigator.canPop(context)) const BackButton(),
+                      Expanded(
+                        child: PageHeading(
+                          title: '跑步记录'.tr,
+                          kicker: 'RUN',
+                          trailing: _monthSwitcher(c, isCurrentMonth),
+                        ),
                       ),
-                      _monthSwitcher(c, isCurrentMonth),
                     ],
                   ),
                 ],
@@ -202,14 +179,8 @@ class _HistoryPageState extends State<HistoryPage> {
   }
 
   Widget _monthSwitcher(AppPalette c, bool isCurrentMonth) {
-    final editorial = c.isEditorial;
-    return Container(
-      decoration: BoxDecoration(
-        color: editorial ? Colors.transparent : c.surface,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: editorial ? Border.all(color: c.stroke) : null,
-      ),
-      padding: const EdgeInsets.all(3),
+    return SegmentedContainer(
+      key: const ValueKey('history-month-switcher'),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -259,28 +230,9 @@ class _HistoryPageState extends State<HistoryPage> {
   }
 
   Widget _monthCard(AppPalette c, double km, int secs, int count) {
-    final editorial = c.isEditorial;
-    // 编辑风：深色反转卡（墨底 + 荧光绿大数字）；其余主题：渐变卡。
-    return Container(
-      width: double.infinity,
+    return HeroCard(
+      key: const ValueKey('history-month-card'),
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-      decoration: editorial
-          ? BoxDecoration(
-              color: c.inverseSurface,
-              borderRadius: BorderRadius.circular(AppRadius.md),
-            )
-          : BoxDecoration(
-              gradient: heroGradient(c),
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              boxShadow: [
-                BoxShadow(
-                  color: c.glow,
-                  blurRadius: 28,
-                  offset: const Offset(0, 12),
-                  spreadRadius: -8,
-                ),
-              ],
-            ),
       child: Wrap(
         alignment: WrapAlignment.spaceBetween,
         crossAxisAlignment: WrapCrossAlignment.center,
@@ -290,27 +242,28 @@ class _HistoryPageState extends State<HistoryPage> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                _monthTitle(),
-                style: TextStyle(
-                  fontSize: 12,
-                  color: editorial ? c.onInverse : c.onAccent2,
-                ),
-              ),
+              Text(_monthTitle(), style: heroLabelStyle(c, size: 12)),
               const SizedBox(height: 2),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
-                child: Text(
-                  '${km.toStringAsFixed(1)} ${'公里'.tr}',
-                  style: TextStyle(
-                    fontFamily: editorial ? 'Playfair Display' : null,
-                    fontFamilyFallback: editorial
-                        ? const ['Noto Sans SC']
-                        : null,
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: editorial ? c.onInverseAccent : c.onAccent,
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: km.toStringAsFixed(1),
+                        style: heroNumberStyle(c, size: 40),
+                      ),
+                      TextSpan(
+                        text: ' ${'公里'.tr}',
+                        style: heroValueStyle(
+                          c,
+                          size: 15,
+                          color: c.heroInk,
+                          weight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -329,26 +282,12 @@ class _HistoryPageState extends State<HistoryPage> {
   }
 
   Widget _stat(AppPalette c, String v, String label) {
-    final editorial = c.isEditorial;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        Text(
-          v,
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-            color: editorial ? c.onInverse : c.onAccent,
-          ),
-        ),
+        Text(v, style: heroValueStyle(c, size: 16, color: c.heroAccent)),
         const SizedBox(height: 2),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 10,
-            color: editorial ? c.onInverse : c.onAccent2,
-          ),
-        ),
+        Text(label, style: heroMutedStyle(c, size: 10)),
       ],
     );
   }
@@ -403,7 +342,6 @@ class _HistoryPageState extends State<HistoryPage> {
             const SizedBox(height: 8),
             AppCard(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              radius: AppRadius.md,
               child: Column(
                 children: [
                   for (final (i, r) in list.indexed) ...[
@@ -428,14 +366,7 @@ class _HistoryPageState extends State<HistoryPage> {
         crossAxisAlignment: WrapCrossAlignment.center,
         spacing: 8,
         children: [
-          Text(
-            title,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: c.textPrimary,
-            ),
-          ),
+          Text(title, style: sectionStyle(c, size: 14)),
           Text(
             '${km.toStringAsFixed(1)} km · ${list.length} ${'次'.tr}',
             style: TextStyle(fontSize: 11, color: c.textSecondary),
@@ -446,8 +377,10 @@ class _HistoryPageState extends State<HistoryPage> {
   }
 
   Widget _row(AppPalette c, RunRecord r) {
-    final editorial = c.isEditorial;
     final title = r.displayTitle;
+    final today = r.start.year == DateTime.now().year &&
+        r.start.month == DateTime.now().month &&
+        r.start.day == DateTime.now().day;
     return InkWell(
       onTap: () =>
           Navigator.of(context)
@@ -456,30 +389,11 @@ class _HistoryPageState extends State<HistoryPage> {
         padding: const EdgeInsets.symmetric(vertical: 12),
         child: Row(
           children: [
-            if (editorial)
-              Container(
-                width: 6,
-                height: 6,
-                margin: const EdgeInsets.symmetric(horizontal: 16),
-                decoration: BoxDecoration(
-                  color: c.accent,
-                  shape: BoxShape.circle,
-                ),
-              )
-            else
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: c.surface2,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  r.isManual ? Icons.edit_note_rounded : Icons.directions_run,
-                  size: 16,
-                  color: c.accent,
-                ),
-              ),
+            ListLeading(
+              icon: r.isManual ? Icons.edit_note_rounded : Icons.directions_run,
+              date: r.start,
+              today: today,
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -506,15 +420,7 @@ class _HistoryPageState extends State<HistoryPage> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(
-                  r.distanceKm.toStringAsFixed(2),
-                  style: TextStyle(
-                    fontFamily: editorial ? 'Playfair Display' : null,
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                    color: c.textPrimary,
-                  ),
-                ),
+                Text(r.distanceKm.toStringAsFixed(2), style: numberStyle(c, size: 15)),
                 const SizedBox(width: 2),
                 Text(
                   'km',

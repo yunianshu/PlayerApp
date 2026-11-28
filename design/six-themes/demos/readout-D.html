@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>起跑读数 · 展板 D</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="readout.css">
+<style>
+/* 本展板微调：沿用 dir-1 原型的结构与取值 */
+.t-hero { padding: 20px 20px 18px; }
+.t-hero .orn { position: absolute; right: -22px; bottom: 48px; width: 46%; height: 158px; z-index: 0; }
+.t-daytitle { font-size: 44px; margin-top: 12px; }
+#s10 .t-dist b { font-size: 124px; }
+#s10 .t-pace b { font-size: 44px; }
+.t-body { padding: 20px 20px 0; }
+.t-notes { margin-top: 22px; padding-top: 16px; }
+.t-notes p { font-size: 17px; }
+.t-complete { height: 50px; margin-top: 22px; }
+.t-after { margin-top: 22px; padding-bottom: 16px; }
+.t-allhead { padding: 14px 20px 10px; }
+.t-orsub { font-size: 13px; font-weight: 600; color: var(--paper-mut); margin-top: 3px; }
+.t-allstat { display: flex; align-items: center; gap: 8px; margin-top: 9px; }
+.t-allstat .range { margin-left: auto; }
+.t-jump { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--paper-rule); background: var(--paper-band); border-radius: 2px; padding: 5px 8px 5px 10px; font: 700 13px var(--num); color: #43483C; }
+.t-jump .ms { font-size: 14px; }
+.t-list { padding: 0 8px; }
+#s11 .t-row { min-height: 48px; padding: 4px 12px; }
+#s11 .t-month { padding: 6px 20px; }
+#s11 .t-det { margin: 2px 12px 8px 58px; font-size: 13px; }
+.t-det { margin: 2px 12px 10px 58px; }
+.t-weekhead { padding: 16px 20px 16px; }
+.t-wlab { font-size: 11px; font-weight: 600; color: var(--ink3); letter-spacing: .5px; }
+.t-wmeta { font-size: 11px; font-weight: 600; color: var(--ink3); margin-top: 3px; }
+.t-weekrange time { font-size: 15px; }
+.t-sect-h { padding: 12px 20px 8px; }
+#s12 .t-row { min-height: 50px; }
+</style>
+</head>
+<body class="board">
+<div class="board-head">
+  <div class="board-title">起跑读数 <em>/</em> 展板 D</div>
+  <div class="board-note">训练 · 今日 ｜ 全部安排 ｜ 周计划 —— 按 dir-1 原型迁移 · 数据为统一样稿数据</div>
+</div>
+<div class="phones">
+
+  <!-- ============ 10 训练 · 今日（深色） ============ -->
+  <div class="phone-wrap">
+    <div class="phone-caption">10 训练 · 今日</div>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="sb-r"><span class="sb-sig"><i></i><i></i><i></i><i></i></span><span class="sb-bat"></span></span></div>
+      <div class="screen" data-screen id="s10">
+        <header class="t-head">
+          <span class="mk-mark"><svg viewBox="0 0 28 26" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M2 23 16 3h8L10 23H2Zm16 0 8-12"/></svg></span>
+          <span>训练计划 · 2027厦门马拉松</span>
+          <span class="ms more">more_horiz</span>
+        </header>
+        <div class="scroll">
+          <section class="t-hero">
+            <svg class="orn" viewBox="0 0 168 116" fill="none" stroke="#88889964" stroke-width="1">
+              <path d="M-6 116 C 42 108 84 78 104 22"/>
+              <path d="M-6 100 C 36 92 72 66 90 16"/>
+              <path d="M-6 84 C 30 76 60 54 76 10"/>
+              <path d="M-6 68 C 24 60 48 42 62 4"/>
+            </svg>
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span class="t-signal">今日训练</span>
+              <span class="date">11 月 27 日　周五</span>
+            </div>
+            <h2 class="t-daytitle">轻松跑</h2>
+            <div class="t-label">目标距离</div>
+            <div class="t-dist"><b>5.00</b><span class="u">km</span></div>
+            <div class="ruler r6">
+              <span class="rail"></span>
+              <span class="labs"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span class="end">5 km</span></span>
+            </div>
+          </section>
+          <div class="t-body">
+            <h3 class="t-sect">建议配速</h3>
+            <div class="t-pace"><b>6:50–7:15</b><small>分 / 公里</small></div>
+            <div class="scale"><i style="left:33.3%;width:41.7%"></i></div>
+            <div class="scale-labs"><span>6:30</span><span>7:00</span><span>7:30</span></div>
+            <section class="t-notes">
+              <h3 class="t-sect">训练说明</h3>
+              <p>全程轻松跑。</p>
+            </section>
+            <div class="t-complete"><span class="ms" style="font-size:18px">check</span>标记为已完成</div>
+            <div class="t-after"><span>明日安排</span><b>休息恢复</b></div>
+          </div>
+        </div>
+        <nav class="tnav">
+          <div class="ti on"><svg viewBox="0 0 24 24"><path d="M3 15h4l3-6 3 8 3-5h5"/></svg>今日训练</div>
+          <div class="ti"><svg viewBox="0 0 24 24"><path d="M5 6h2m3 0h9M5 12h2m3 0h9M5 18h2m3 0h9"/></svg>全部安排</div>
+          <div class="ti"><svg viewBox="0 0 24 24"><path d="M4 19h16M6 16v-5m4 5V5m4 11V9m4 7v-3"/></svg>周计划</div>
+        </nav>
+      </div>
+      <div class="homebar"></div>
+    </div>
+  </div>
+
+  <!-- ============ 11 训练 · 全部安排（纸面） ============ -->
+  <div class="phone-wrap">
+    <div class="phone-caption">11 训练 · 全部安排</div>
+    <div class="phone paper">
+      <div class="statusbar"><span>9:41</span><span class="sb-r"><span class="sb-sig"><i></i><i></i><i></i><i></i></span><span class="sb-bat"></span></span></div>
+      <div class="screen" data-screen id="s11">
+        <header class="t-head">
+          <span class="mk-mark"><svg viewBox="0 0 28 26" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M2 23 16 3h8L10 23H2Zm16 0 8-12"/></svg></span>
+          <span>训练计划 · 2027厦门马拉松</span>
+          <span class="ms more">more_horiz</span>
+        </header>
+        <div class="scroll">
+          <div class="t-allhead">
+            <h2 class="t-title">全部安排</h2>
+            <div class="t-orsub">从今天到比赛日，共 45 天</div>
+            <div class="t-allstat">
+              <span class="range">2026.11.27 — 2027.01.10</span>
+              <span class="t-jump">11 月<span class="ms">expand_more</span></span>
+            </div>
+          </div>
+          <div class="t-month">2026 年 11 月</div>
+          <div class="t-list">
+            <div class="t-row act">
+              <span class="t-day"><b>27</b><span>周五</span></span>
+              <span class="t-row-main"><b>轻松跑</b><span class="flag">今天</span></span>
+              <span class="t-km">5<small>km</small></span>
+              <i class="t-chev"></i>
+            </div>
+            <div class="t-row">
+              <span class="t-day"><b>28</b><span>周六</span></span>
+              <span class="t-row-main"><b>休息恢复</b></span>
+              <span class="t-km rest">—</span>
+              <i class="t-chev"></i>
+            </div>
+            <div class="t-row">
+              <span class="t-day"><b>29</b><span>周日</span></span>
+              <span class="t-row-main"><b>长距离跑</b></span>
+              <span class="t-km">13<small>km</small></span>
+              <i class="t-chev"></i>
+            </div>
+            <div class="t-row">
+              <span class="t-day"><b>30</b><span>周一</span></span>
+              <span class="t-row-main"><b>休息恢复</b></span>
+              <span class="t-km rest">—</span>
+              <i class="t-chev"></i>
+            </div>
+          </div>
+          <div class="t-month">2026 年 12 月</div>
+          <div class="t-list">
+            <div class="t-row">
+              <span class="t-day"><b>1</b><span>周二</span></span>
+              <span class="t-row-main"><b>轻松跑</b></span>
+              <span class="t-km">5<small>km</small></span>
+              <i class="t-chev"></i>
+            </div>
+            <div class="t-row">
+              <span class="t-day"><b>2</b><span>周三</span></span>
+              <span class="t-row-main"><b>休息恢复</b></span>
+              <span class="t-km rest">—</span>
+              <i class="t-chev"></i>
+            </div>
+            <div class="t-row open">
+              <span class="t-day"><b>3</b><span>周四</span></span>
+              <span class="t-row-main"><b>比赛配速练习</b></span>
+              <span class="t-km">8<small>km</small></span>
+              <i class="t-chev" style="transform:rotate(225deg)"></i>
+            </div>
+            <div class="t-det">
+              <strong>建议配速 6:45–6:50 /km</strong>
+              <p style="margin:4px 0 0">中间 4 km 按 6:45–6:50/km，前后轻松跑，合计 8 km。</p>
+            </div>
+            <div class="t-row">
+              <span class="t-day"><b>4</b><span>周五</span></span>
+              <span class="t-row-main"><b>休息恢复</b></span>
+              <span class="t-km rest">—</span>
+              <i class="t-chev"></i>
+            </div>
+            <div class="t-row">
+              <span class="t-day"><b>5</b><span>周六</span></span>
+              <span class="t-row-main"><b>轻松跑</b></span>
+              <span class="t-km">5<small>km</small></span>
+              <i class="t-chev"></i>
+            </div>
+          </div>
+        </div>
+        <nav class="tnav">
+          <div class="ti"><svg viewBox="0 0 24 24"><path d="M3 15h4l3-6 3 8 3-5h5"/></svg>今日训练</div>
+          <div class="ti on"><svg viewBox="0 0 24 24"><path d="M5 6h2m3 0h9M5 12h2m3 0h9M5 18h2m3 0h9"/></svg>全部安排</div>
+          <div class="ti"><svg viewBox="0 0 24 24"><path d="M4 19h16M6 16v-5m4 5V5m4 11V9m4 7v-3"/></svg>周计划</div>
+        </nav>
+      </div>
+      <div class="homebar"></div>
+    </div>
+  </div>
+
+  <!-- ============ 12 训练 · 周计划（纸面） ============ -->
+  <div class="phone-wrap">
+    <div class="phone-caption">12 训练 · 周计划</div>
+    <div class="phone paper">
+      <div class="statusbar"><span>9:41</span><span class="sb-r"><span class="sb-sig"><i></i><i></i><i></i><i></i></span><span class="sb-bat"></span></span></div>
+      <div class="screen" data-screen id="s12">
+        <header class="t-head">
+          <span class="mk-mark"><svg viewBox="0 0 28 26" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M2 23 16 3h8L10 23H2Zm16 0 8-12"/></svg></span>
+          <span>训练计划 · 2027厦门马拉松</span>
+          <span class="ms more">more_horiz</span>
+        </header>
+        <div class="scroll">
+          <section class="t-weekhead">
+            <div class="t-title-row" style="display:flex;align-items:center;justify-content:space-between">
+              <h2 class="t-title" style="font-size:30px">每周训练</h2>
+              <div class="t-weeknav">
+                <span><span class="ms">keyboard_arrow_left</span></span>
+                <span><span class="ms">keyboard_arrow_right</span></span>
+              </div>
+            </div>
+            <div class="t-weekrange">
+              <div>
+                <div class="t-wlab">本周计划跑量</div>
+                <div class="t-weektotal" style="margin-top:2px"><b>34</b><span>km</span></div>
+              </div>
+              <div style="text-align:right">
+                <time>2026年11月23日 – 11月29日</time>
+                <div class="t-wmeta">4 天跑步 · 3 天非跑步</div>
+              </div>
+            </div>
+            <div class="t-weekbars">
+              <div class="wb"><em>11</em><i style="height:85%"></i></div>
+              <div class="wb rest"><em>休息</em></div>
+              <div class="wb"><em>5</em><i style="height:38%"></i></div>
+              <div class="wb rest"><em>休息</em></div>
+              <div class="wb cur"><em>5</em><i style="height:38%"></i></div>
+              <div class="wb rest"><em>休息</em></div>
+              <div class="wb"><em>13</em><i style="height:100%"></i></div>
+            </div>
+            <div class="t-letters"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+          </section>
+          <div class="t-sect-h">逐日安排</div>
+          <div class="t-list">
+            <div class="t-row">
+              <span class="t-day"><b>23</b><span>周一</span></span>
+              <span class="t-row-main"><b>本周计入的跑步</b></span>
+              <span class="t-km">11<small>km</small></span>
+              <i class="t-chev"></i>
+            </div>
+            <div class="t-row">
+              <span class="t-day"><b>24</b><span>周二</span></span>
+              <span class="t-row-main"><b>休息恢复</b></span>
+              <span class="t-km rest">—</span>
+              <i class="t-chev"></i>
+            </div>
+            <div class="t-row">
+              <span class="t-day"><b>25</b><span>周三</span></span>
+              <span class="t-row-main"><b>轻松跑</b></span>
+              <span class="t-km">5<small>km</small></span>
+              <i class="t-chev"></i>
+            </div>
+            <div class="t-row">
+              <span class="t-day"><b>26</b><span>周四</span></span>
+              <span class="t-row-main"><b>休息恢复</b></span>
+              <span class="t-km rest">—</span>
+              <i class="t-chev"></i>
+            </div>
+            <div class="t-row act">
+              <span class="t-day"><b>27</b><span>周五</span></span>
+              <span class="t-row-main"><b>轻松跑</b><span class="flag">今天</span></span>
+              <span class="t-km">5<small>km</small></span>
+              <i class="t-chev"></i>
+            </div>
+            <div class="t-row">
+              <span class="t-day"><b>28</b><span>周六</span></span>
+              <span class="t-row-main"><b>休息恢复</b></span>
+              <span class="t-km rest">—</span>
+              <i class="t-chev"></i>
+            </div>
+            <div class="t-row">
+              <span class="t-day"><b>29</b><span>周日</span></span>
+              <span class="t-row-main"><b>长距离跑</b></span>
+              <span class="t-km">13<small>km</small></span>
+              <i class="t-chev"></i>
+            </div>
+          </div>
+        </div>
+        <nav class="tnav">
+          <div class="ti"><svg viewBox="0 0 24 24"><path d="M3 15h4l3-6 3 8 3-5h5"/></svg>今日训练</div>
+          <div class="ti"><svg viewBox="0 0 24 24"><path d="M5 6h2m3 0h9M5 12h2m3 0h9M5 18h2m3 0h9"/></svg>全部安排</div>
+          <div class="ti on"><svg viewBox="0 0 24 24"><path d="M4 19h16M6 16v-5m4 5V5m4 11V9m4 7v-3"/></svg>周计划</div>
+        </nav>
+      </div>
+      <div class="homebar"></div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

@@ -3,12 +3,14 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../core/calendar.dart';
-import '../core/training_plan_style.dart';
+import '../core/theme.dart';
 import '../services/marathon_training_service.dart';
 import '../services/training_distance_series.dart';
 
 /// One column per calendar day. An unscheduled day has no mark; a planned
 /// non-running session has a short baseline. Heights represent planned km.
+/// Colors follow the app theme: the current day is marked the way the theme
+/// marks "today" (an orange bar for the readout, a lime block for the rhythm).
 class TrainingWeekChart extends StatelessWidget {
   const TrainingWeekChart({
     super.key,
@@ -22,9 +24,11 @@ class TrainingWeekChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = TrainingPlanInk.of(context);
-    final readout =
-        TrainingPlanAppearance.of(context) == TrainingPlanStyle.readout;
+    final colors = context.colors;
+    final readout = colors.trainingLayout == TrainingLayout.readout;
+    // 周节奏把今天那一列整列套在柠檬黄绿底里；训练手账只给今天换色。
+    final wrapped =
+        colors.todayStamp && colors.highlight != colors.accent;
     final series = TrainingDistanceSeries(
       tasks: tasks,
       runsByDate: const {},
@@ -53,8 +57,8 @@ class TrainingWeekChart extends StatelessWidget {
                   ? '今天'
                   : '${showWeekPrefix ? '周' : ''}${weekdays[i]}';
               final ink = current
-                  ? (readout ? colors.accent : colors.onHighlight)
-                  : colors.ink;
+                  ? (wrapped ? colors.onHighlight : colors.highlight)
+                  : colors.textPrimary;
               final distance = km == null
                   ? ''
                   : km.toString().replaceFirst(RegExp(r'\.0$'), '');
@@ -74,7 +78,7 @@ class TrainingWeekChart extends StatelessWidget {
                       ),
                       margin: const EdgeInsets.symmetric(horizontal: 1),
                       decoration: BoxDecoration(
-                        color: current && !readout ? colors.highlight : null,
+                        color: current && wrapped ? colors.highlight : null,
                         borderRadius: BorderRadius.circular(7),
                       ),
                       child: Column(
@@ -110,12 +114,14 @@ class TrainingWeekChart extends StatelessWidget {
                                       color: readout
                                           ? (current
                                                 ? colors.accent
-                                                : colors.muted)
+                                                : colors.textSecondary)
                                           : current
-                                          ? colors.onHighlight
+                                          ? (wrapped
+                                                ? colors.onHighlight
+                                                : colors.highlight)
                                           : km > 0
                                           ? colors.accent
-                                          : colors.muted,
+                                          : colors.textSecondary,
                                       borderRadius: const BorderRadius.vertical(
                                         top: Radius.circular(3),
                                       ),
@@ -153,12 +159,12 @@ class TrainingWeekChart extends StatelessWidget {
               width: running ? 7 : 10,
               height: running ? 7 : 2,
               decoration: BoxDecoration(
-                color: running && !readout ? colors.accent : colors.muted,
+                color: running && !readout ? colors.accent : colors.textSecondary,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
             const SizedBox(width: 4),
-            Text(label, style: TextStyle(color: colors.muted, fontSize: 12)),
+            Text(label, style: TextStyle(color: colors.textSecondary, fontSize: 12)),
           ],
         );
         final scrollableChart = width > constraints.maxWidth

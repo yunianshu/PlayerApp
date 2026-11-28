@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/calendar.dart';
-import '../core/training_plan_style.dart';
+import '../core/theme.dart';
 import '../services/marathon_training_service.dart';
 import '../services/training_distance_series.dart';
 import '../widgets/training_week_chart.dart';
@@ -115,14 +115,14 @@ class _TrainingSchedulePageState extends State<TrainingSchedulePage> {
 
   @override
   Widget build(BuildContext context) {
-    final p = TrainingPlanInk.of(context);
-    final style = TrainingPlanAppearance.of(context);
+    final p = context.colors;
+    final style = p.trainingLayout;
     return Scaffold(
-      backgroundColor: p.paper,
+      backgroundColor: p.surface,
       appBar: AppBar(
         toolbarHeight: 49,
-        backgroundColor: p.paper,
-        foregroundColor: p.ink,
+        backgroundColor: p.surface,
+        foregroundColor: p.textPrimary,
         surfaceTintColor: Colors.transparent,
         centerTitle: false,
         title: Text(
@@ -130,7 +130,7 @@ class _TrainingSchedulePageState extends State<TrainingSchedulePage> {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            color: p.ink,
+            color: p.textPrimary,
             fontSize: 16,
             fontWeight: FontWeight.w600,
           ),
@@ -139,7 +139,7 @@ class _TrainingSchedulePageState extends State<TrainingSchedulePage> {
           preferredSize: const Size.fromHeight(1),
           child: Divider(
             height: 1,
-            color: style == TrainingPlanStyle.journal ? p.ink : p.line,
+            color: style == TrainingLayout.journal ? p.textPrimary : p.stroke,
           ),
         ),
       ),
@@ -177,17 +177,18 @@ class _TrainingSchedulePageState extends State<TrainingSchedulePage> {
     );
   }
 
-  Widget _empty(TrainingPlanInk p, String text) => Center(
-    child: Text(text, style: TextStyle(color: p.ink)),
+  Widget _empty(AppPalette p, String text) => Center(
+    child: Text(text, style: TextStyle(color: p.textPrimary)),
   );
-  String? _numberFont(TrainingPlanStyle style) => switch (style) {
-    TrainingPlanStyle.readout => 'Barlow Condensed',
-    TrainingPlanStyle.journal => 'Playfair Display',
-    TrainingPlanStyle.rhythm => null,
+  // 数字字体：读数用紧凑体，手账用衬线体，主卡版式跟随主题自己的数字字体。
+  String? _numberFont(AppPalette p, TrainingLayout style) => switch (style) {
+    TrainingLayout.readout => 'Barlow Condensed',
+    TrainingLayout.journal => 'Playfair Display',
+    TrainingLayout.card => p.numberFont,
   };
 
-  Widget _upcomingView(TrainingPlanInk p, TrainingPlanStyle style) {
-    final journal = style == TrainingPlanStyle.journal;
+  Widget _upcomingView(AppPalette p, TrainingLayout style) {
+    final journal = style == TrainingLayout.journal;
     final endLabel = _byDay[_days.last]!.type.toUpperCase() == 'RACE'
         ? '比赛日'
         : '计划结束';
@@ -204,7 +205,7 @@ class _TrainingSchedulePageState extends State<TrainingSchedulePage> {
                     child: Text(
                       journal
                           ? '计划总目'
-                          : style == TrainingPlanStyle.rhythm
+                          : style == TrainingLayout.card
                           ? '全部日程'
                           : '全部安排',
                       style: TextStyle(
@@ -215,11 +216,11 @@ class _TrainingSchedulePageState extends State<TrainingSchedulePage> {
                         fontFamilyFallback: journal
                             ? const ['Noto Sans SC']
                             : null,
-                        color: p.ink,
+                        color: p.textPrimary,
                       ),
                     ),
                   ),
-                  if (style == TrainingPlanStyle.rhythm)
+                  if (style == TrainingLayout.card)
                     Text(
                       '${_upcoming.length} 天',
                       style: TextStyle(
@@ -231,7 +232,7 @@ class _TrainingSchedulePageState extends State<TrainingSchedulePage> {
                     PopupMenuButton<DateTime>(
                       key: const Key('schedule-month-picker'),
                       tooltip: '定位月份',
-                      color: p.paper,
+                      color: p.surface,
                       icon: Icon(
                         Icons.calendar_month_outlined,
                         size: 21,
@@ -244,14 +245,14 @@ class _TrainingSchedulePageState extends State<TrainingSchedulePage> {
                             value: m,
                             child: Text(
                               '${m.year}年${m.month}月',
-                              style: TextStyle(color: p.ink),
+                              style: TextStyle(color: p.textPrimary),
                             ),
                           ),
                       ],
                     ),
                 ],
               ),
-              if (style == TrainingPlanStyle.readout)
+              if (style == TrainingLayout.readout)
                 Wrap(
                   crossAxisAlignment: WrapCrossAlignment.end,
                   spacing: 7,
@@ -264,16 +265,16 @@ class _TrainingSchedulePageState extends State<TrainingSchedulePage> {
                         fontWeight: FontWeight.w800,
                         fontSize: 46,
                         height: 1.1,
-                        color: p.ink,
+                        color: p.textPrimary,
                       ),
                     ),
-                    Text('天安排', style: TextStyle(fontSize: 13, color: p.ink)),
+                    Text('天安排', style: TextStyle(fontSize: 13, color: p.textPrimary)),
                     Text(
                       '${_today.year}.${_numericDay(_today)} – ${_days.last.year}.${_numericDay(_days.last)}',
                       style: TextStyle(
                         fontFamily: 'Barlow Condensed',
                         fontSize: 16,
-                        color: p.muted,
+                        color: p.textSecondary,
                       ),
                     ),
                   ],
@@ -285,7 +286,7 @@ class _TrainingSchedulePageState extends State<TrainingSchedulePage> {
                     journal
                         ? '从今天到$endLabel，共 ${_upcoming.length} 天'
                         : '今天至$endLabel　${_days.last.year}.${_numericDay(_days.last)}',
-                    style: TextStyle(fontSize: 13, color: p.muted),
+                    style: TextStyle(fontSize: 13, color: p.textSecondary),
                   ),
                 ),
             ],
@@ -309,12 +310,12 @@ class _TrainingSchedulePageState extends State<TrainingSchedulePage> {
                         onPressed: () => _locateMonth(month),
                         style: OutlinedButton.styleFrom(
                           foregroundColor: month == _anchorMonth
-                              ? p.paper
-                              : p.ink,
+                              ? p.surface
+                              : p.textPrimary,
                           backgroundColor: month == _anchorMonth
-                              ? p.ink
-                              : p.paper,
-                          side: BorderSide(color: p.line),
+                              ? p.textPrimary
+                              : p.surface,
+                          side: BorderSide(color: p.stroke),
                           shape: const RoundedRectangleBorder(),
                           minimumSize: const Size(48, 36),
                           padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -330,7 +331,7 @@ class _TrainingSchedulePageState extends State<TrainingSchedulePage> {
               ),
             ),
           ),
-        Divider(height: 1, color: p.line),
+        Divider(height: 1, color: p.stroke),
         Expanded(
           child: CustomScrollView(
             key: const PageStorageKey('schedule-upcoming'),
@@ -340,7 +341,7 @@ class _TrainingSchedulePageState extends State<TrainingSchedulePage> {
               for (final month in _months.entries) ...[
                 SliverToBoxAdapter(
                   key: ValueKey(month.key),
-                  child: style == TrainingPlanStyle.rhythm
+                  child: style == TrainingLayout.card
                       ? const SizedBox.shrink()
                       : _monthHeading(p, style, month.key),
                 ),
@@ -357,7 +358,7 @@ class _TrainingSchedulePageState extends State<TrainingSchedulePage> {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          if (style == TrainingPlanStyle.rhythm &&
+                          if (style == TrainingLayout.card &&
                               _weekStarts.contains(day))
                             _weekStrip(p, monday),
                           _dayRow(p, style, day),
@@ -376,21 +377,21 @@ class _TrainingSchedulePageState extends State<TrainingSchedulePage> {
   }
 
   Widget _monthHeading(
-    TrainingPlanInk p,
-    TrainingPlanStyle style,
+    AppPalette p,
+    TrainingLayout style,
     DateTime month,
   ) {
-    final journal = style == TrainingPlanStyle.journal;
+    final journal = style == TrainingLayout.journal;
     return Container(
       margin: journal
           ? const EdgeInsets.fromLTRB(16, 8, 16, 0)
           : EdgeInsets.zero,
       padding: EdgeInsets.fromLTRB(journal ? 0 : 16, 8, 16, 6),
       decoration: BoxDecoration(
-        color: journal ? p.paper : p.canvas,
+        color: journal ? p.surface : p.bg,
         border: Border(
           bottom: BorderSide(
-            color: journal ? p.ink : p.line,
+            color: journal ? p.textPrimary : p.stroke,
             width: journal ? 2 : 1,
           ),
         ),
@@ -406,17 +407,17 @@ class _TrainingSchedulePageState extends State<TrainingSchedulePage> {
                     fontFamily: 'Playfair Display',
                     fontSize: 28,
                     fontWeight: FontWeight.w700,
-                    color: p.ink,
+                    color: p.textPrimary,
                   ),
                 ),
-                Text(' 月', style: TextStyle(fontSize: 14, color: p.ink)),
+                Text(' 月', style: TextStyle(fontSize: 14, color: p.textPrimary)),
                 const Spacer(),
                 Text(
                   '${month.year}',
                   style: TextStyle(
                     fontFamily: 'Barlow Condensed',
                     fontSize: 18,
-                    color: p.muted,
+                    color: p.textSecondary,
                   ),
                 ),
               ],
@@ -426,13 +427,13 @@ class _TrainingSchedulePageState extends State<TrainingSchedulePage> {
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
-                color: p.ink,
+                color: p.textPrimary,
               ),
             ),
     );
   }
 
-  Widget _weekStrip(TrainingPlanInk p, DateTime monday) {
+  Widget _weekStrip(AppPalette p, DateTime monday) {
     final distances = [for (final day in _weekDays(monday)) _planned[day]];
     final peak = distances.fold(
       1.0,
@@ -442,7 +443,7 @@ class _TrainingSchedulePageState extends State<TrainingSchedulePage> {
       margin: const EdgeInsets.only(top: 9, bottom: 2),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       decoration: BoxDecoration(
-        color: p.canvas,
+        color: p.bg,
         borderRadius: BorderRadius.circular(5),
       ),
       child: Wrap(
@@ -455,7 +456,7 @@ class _TrainingSchedulePageState extends State<TrainingSchedulePage> {
             '${_numericDay(monday)} – ${_numericDay(Calendar.addDays(monday, 6))}',
             style: TextStyle(
               fontSize: 13,
-              color: p.ink,
+              color: p.textPrimary,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -503,10 +504,10 @@ class _TrainingSchedulePageState extends State<TrainingSchedulePage> {
     );
   }
 
-  Widget _weeklyView(TrainingPlanInk p, TrainingPlanStyle style) {
+  Widget _weeklyView(AppPalette p, TrainingLayout style) {
     final days = _weekDays(_week), sunday = days.last;
-    final journal = style == TrainingPlanStyle.journal,
-        readout = style == TrainingPlanStyle.readout;
+    final journal = style == TrainingLayout.journal,
+        readout = style == TrainingLayout.readout;
     final year = sunday.year == _week.year ? '' : '${sunday.year}年';
     final range =
         '${_week.year}年${_monthDay(_week)} – $year${_monthDay(sunday)}';
@@ -528,8 +529,8 @@ class _TrainingSchedulePageState extends State<TrainingSchedulePage> {
           : _week.isAfter(Calendar.monday(_days.first));
       return IconButton(
         tooltip: next ? '下一周' : '上一周',
-        color: p.ink,
-        disabledColor: p.muted.withAlpha(106),
+        color: p.textPrimary,
+        disabledColor: p.textSecondary.withAlpha(106),
         onPressed: enabled
             ? () =>
                   setState(() => _week = Calendar.addDays(_week, next ? 7 : -7))
@@ -551,7 +552,7 @@ class _TrainingSchedulePageState extends State<TrainingSchedulePage> {
               text: total,
               style: TextStyle(
                 fontSize: journal ? 58 : 49,
-                fontFamily: _numberFont(style),
+                fontFamily: _numberFont(p, style),
                 height: 1.05,
               ),
             ),
@@ -560,7 +561,7 @@ class _TrainingSchedulePageState extends State<TrainingSchedulePage> {
         ),
         style: TextStyle(
           fontWeight: FontWeight.w800,
-          color: readout ? p.accent : p.ink,
+          color: readout ? p.accent : p.textPrimary,
         ),
       ),
     );
@@ -587,7 +588,7 @@ class _TrainingSchedulePageState extends State<TrainingSchedulePage> {
                     : '每周训练',
                 style: TextStyle(
                   fontWeight: FontWeight.w800,
-                  color: p.ink,
+                  color: p.textPrimary,
                   fontSize: 28,
                   height: 1.2,
                   fontFamily: journal ? 'Training Journal Kai' : null,
@@ -603,7 +604,7 @@ class _TrainingSchedulePageState extends State<TrainingSchedulePage> {
           Text(
             range,
             style: TextStyle(
-              color: p.muted,
+              color: p.textSecondary,
               fontSize: 13,
               fontWeight: FontWeight.w600,
             ),
@@ -615,15 +616,15 @@ class _TrainingSchedulePageState extends State<TrainingSchedulePage> {
               : const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: journal
-                ? p.paper
+                ? p.surface
                 : readout
-                ? p.hero
-                : p.canvas,
-            borderRadius: style == TrainingPlanStyle.rhythm
+                ? p.heroA
+                : p.bg,
+            borderRadius: style == TrainingLayout.card
                 ? BorderRadius.circular(14)
                 : null,
             border: journal
-                ? Border(bottom: BorderSide(width: 2, color: p.ink))
+                ? Border(bottom: BorderSide(width: 2, color: p.textPrimary))
                 : null,
           ),
           child: Column(
@@ -631,7 +632,7 @@ class _TrainingSchedulePageState extends State<TrainingSchedulePage> {
             children: [
               Text(
                 journal ? '计划里程' : '$weekLabel计划跑量',
-                style: TextStyle(color: p.muted, fontSize: 13),
+                style: TextStyle(color: p.textSecondary, fontSize: 13),
               ),
               Wrap(
                 alignment: WrapAlignment.spaceBetween,
@@ -644,7 +645,7 @@ class _TrainingSchedulePageState extends State<TrainingSchedulePage> {
                       '$runs 天跑步 · ${scheduled - runs} 天非跑步',
                       style: TextStyle(
                         fontSize: 12,
-                        color: p.ink,
+                        color: p.textPrimary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -659,16 +660,16 @@ class _TrainingSchedulePageState extends State<TrainingSchedulePage> {
           Text(
             range,
             style: TextStyle(
-              color: p.ink,
+              color: p.textPrimary,
               fontWeight: FontWeight.w700,
               fontSize: 15,
             ),
           ),
-        if (style == TrainingPlanStyle.rhythm)
+        if (style == TrainingLayout.card)
           Text(
             '逐日安排',
             style: TextStyle(
-              color: p.ink,
+              color: p.textPrimary,
               fontWeight: FontWeight.w700,
               fontSize: 15,
             ),
@@ -679,13 +680,13 @@ class _TrainingSchedulePageState extends State<TrainingSchedulePage> {
   }
 
   Widget _dayRow(
-    TrainingPlanInk p,
-    TrainingPlanStyle style,
+    AppPalette p,
+    TrainingLayout style,
     DateTime day, {
     bool weekly = false,
   }) {
     final task = _byDay[day], today = day == _today;
-    final journal = style == TrainingPlanStyle.journal;
+    final journal = style == TrainingLayout.journal;
     final weekday = _weekdays[day.weekday - 1];
     final title =
         task?.title ??
@@ -709,13 +710,13 @@ class _TrainingSchedulePageState extends State<TrainingSchedulePage> {
       if (km > 0) '${_km(km)} km',
       if (km > 0 && paces.isNotEmpty) '$paces /km',
     ].join('  ·  ');
-    final rhythm = style == TrainingPlanStyle.rhythm;
+    final rhythm = style == TrainingLayout.card;
     final stamp = today && journal;
     final figure = stamp
         ? p.onHighlight
         : today
         ? p.accent
-        : p.ink;
+        : p.textPrimary;
     final date = Container(
       padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
       decoration: stamp ? BoxDecoration(color: p.highlight) : null,
@@ -733,7 +734,7 @@ class _TrainingSchedulePageState extends State<TrainingSchedulePage> {
                 fontSize: rhythm ? 15 : 22,
                 height: 1.12,
                 fontWeight: FontWeight.w700,
-                fontFamily: rhythm ? 'Inter' : 'Barlow Condensed',
+                fontFamily: rhythm ? p.numberFont : 'Barlow Condensed',
               ),
             ),
           Container(
@@ -748,7 +749,7 @@ class _TrainingSchedulePageState extends State<TrainingSchedulePage> {
                     ? p.onHighlight
                     : stamp
                     ? figure
-                    : p.muted,
+                    : p.textSecondary,
                 fontSize: 12,
                 fontWeight: weekly && rhythm
                     ? FontWeight.w700
@@ -765,7 +766,7 @@ class _TrainingSchedulePageState extends State<TrainingSchedulePage> {
         final inline = box.maxWidth >= scale.scale(190);
         final mileage = km > 0
             ? '${_km(km)} km'
-            : journal || style == TrainingPlanStyle.readout
+            : journal || style == TrainingLayout.readout
             ? '—'
             : '';
         return Row(
@@ -784,7 +785,7 @@ class _TrainingSchedulePageState extends State<TrainingSchedulePage> {
                   Text(
                     title,
                     style: TextStyle(
-                      color: task == null ? p.muted : p.ink,
+                      color: task == null ? p.textSecondary : p.textPrimary,
                       fontSize: 15,
                       fontWeight: km > 0 || today
                           ? FontWeight.w700
@@ -792,12 +793,12 @@ class _TrainingSchedulePageState extends State<TrainingSchedulePage> {
                     ),
                   ),
                   if (type.isNotEmpty)
-                    Text(type, style: TextStyle(color: p.muted, fontSize: 12)),
+                    Text(type, style: TextStyle(color: p.textSecondary, fontSize: 12)),
                   if (!inline && km > 0)
                     Text(
                       mileage,
                       style: TextStyle(
-                        color: p.ink,
+                        color: p.textPrimary,
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
                       ),
@@ -810,10 +811,10 @@ class _TrainingSchedulePageState extends State<TrainingSchedulePage> {
               Text(
                 mileage,
                 style: TextStyle(
-                  color: km > 0 ? p.ink : p.muted,
+                  color: km > 0 ? p.textPrimary : p.textSecondary,
                   fontSize: rhythm ? 15 : 18,
                   fontWeight: FontWeight.w700,
-                  fontFamily: rhythm ? null : 'Barlow Condensed',
+                  fontFamily: rhythm ? p.numberFont : 'Barlow Condensed',
                 ),
               ),
             ],
@@ -833,7 +834,7 @@ class _TrainingSchedulePageState extends State<TrainingSchedulePage> {
             shape: const Border(),
             collapsedShape: const Border(),
             iconColor: p.accent,
-            collapsedIconColor: p.muted,
+            collapsedIconColor: p.textSecondary,
             title: body,
             expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
             childrenPadding: const EdgeInsets.fromLTRB(8, 0, 8, 10),
@@ -850,11 +851,11 @@ class _TrainingSchedulePageState extends State<TrainingSchedulePage> {
               if (task.notes.isNotEmpty)
                 Text(
                   task.notes,
-                  style: TextStyle(color: p.ink, fontSize: 15, height: 1.55),
+                  style: TextStyle(color: p.textPrimary, fontSize: 15, height: 1.55),
                 ),
             ],
           ),
-        Divider(height: 1, color: p.line),
+        Divider(height: 1, color: p.stroke),
       ],
     );
   }

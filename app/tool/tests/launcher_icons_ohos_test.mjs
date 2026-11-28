@@ -21,7 +21,8 @@ function fixture({ version = 26, missing = false, current = '' } = {}) {
       async getAlternateIcons() {
         calls.push('get');
         if (failQuery) throw Object.assign(new Error('query'), { code: 17700311 });
-        return (missing ? ['light'] : ['light', 'dark', 'editorial']).map((style, i) =>
+        const all = ['light', 'dark', 'editorial', 'readout', 'rhythm', 'journal'];
+        return (missing ? ['light'] : all).map((style, i) =>
           ({ iconName: 'runtrail_' + style, iconId: i + 1, enabled: current === 'runtrail_' + style }));
       },
       async setAlternateIcon(name) {
@@ -56,7 +57,7 @@ test('old system never calls API26 methods', async () => {
   assert.equal((await f.call('setIcon', 'light')).code, 'UNSUPPORTED');
   assert.deepEqual(f.calls, []);
 });
-test('support requires all three installed alternate icon resources', async () => {
+test('support requires every installed alternate icon resource', async () => {
   assert.equal((await fixture().call('getSupport')).value, true);
   const f = fixture({ missing: true });
   assert.equal((await f.call('getSupport')).value, false);
@@ -68,7 +69,7 @@ test('API query failure does not claim supported', async () => {
 });
 test('switch themes and restore default with readback', async () => {
   const f = fixture();
-  for (const style of ['light', 'dark', 'editorial', 'default']) {
+  for (const style of ['light', 'dark', 'editorial', 'readout', 'rhythm', 'journal', 'default']) {
     assert.equal((await f.call('setIcon', style)).ok, true);
     assert.equal(f.current, style === 'default' ? '' : 'runtrail_' + style);
   }

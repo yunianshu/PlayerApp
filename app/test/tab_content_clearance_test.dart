@@ -33,10 +33,14 @@ void main() {
   testWidgets('home and profile clear measured bar in all themes and insets', (
     tester,
   ) async {
+    // 自动模式随时间变化，这里逐一检查六套固定主题。
     for (final mode in [
-      AppThemeMode.light,
+          AppThemeMode.light,
       AppThemeMode.dark,
       AppThemeMode.editorial,
+      AppThemeMode.readout,
+      AppThemeMode.rhythm,
+      AppThemeMode.journal,
     ]) {
       for (final profile in [false, true]) {
         if (Platform.environment.containsKey('TAB_PREVIEW_DIR')) {

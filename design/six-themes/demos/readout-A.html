@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>起跑读数 · 展板 A</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="readout.css">
+<style>
+/* 本展板微调 */
+.hero .orn { position: absolute; right: -8px; top: -4px; width: 168px; height: 116px; z-index: 0; }
+.hero-blocks.two { grid-template-columns: 1fr 1fr; }
+.cal .d { font-size: 12.5px; }
+#s1 .cols { height: 74px; }
+#s2 .cols { height: 56px; }
+#s2 .hero-num b { font-size: 50px; }
+.mo-stats { display: flex; flex-direction: column; gap: 8px; }
+.mo-stats .hb { padding: 7px 10px 8px; }
+.mo-stats .hb b { font-size: 19px; }
+.mo-flex { display: flex; gap: 12px; align-items: stretch; }
+.mo-flex .mo-num { flex: 1; min-width: 0; }
+#s3 .hero-num b { font-size: 112px; }
+#s3 .row { min-height: 58px; }
+</style>
+</head>
+<body class="board">
+<div class="board-head">
+  <div class="board-title">起跑读数 <em>/</em> 展板 A</div>
+  <div class="board-note">首页 · 数据统计 ｜ 统计 · 本周里程 ｜ 跑步记录 —— 石墨底 · 运动橙只标当前读数</div>
+</div>
+<div class="phones">
+
+  <!-- ============ 01 首页 · 数据统计 ============ -->
+  <div class="phone-wrap">
+    <div class="phone-caption">01 首页 · 数据统计</div>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="sb-r"><span class="sb-sig"><i></i><i></i><i></i><i></i></span><span class="sb-bat"></span></span></div>
+      <div class="screen" data-screen id="s1">
+        <div class="scroll">
+          <header class="pt">
+            <div class="kicker">Stats</div>
+            <div class="pt-row">
+              <h1>数据统计</h1>
+              <div class="seg"><span>周</span><span class="on">月</span><span>年</span></div>
+            </div>
+          </header>
+
+          <section class="hero">
+            <svg class="orn" viewBox="0 0 168 116" fill="none" stroke="#88889964" stroke-width="1">
+              <path d="M-6 116 C 42 108 84 78 104 22"/>
+              <path d="M-6 100 C 36 92 72 66 90 16"/>
+              <path d="M-6 84 C 30 76 60 54 76 10"/>
+              <path d="M-6 68 C 24 60 48 42 62 4"/>
+            </svg>
+            <div class="hero-top"><span class="hero-label">本月汇总</span><span class="hero-side">2026.11</span></div>
+            <div class="hero-num"><b>47.5</b><span class="u">公里</span></div>
+            <div class="ruler">
+              <span class="rail"></span>
+              <span class="mk" style="left:59.4%"></span>
+              <span class="labs"><span>0</span><span>20</span><span>40</span><span>60</span><span class="end">80 km</span></span>
+            </div>
+            <div class="hero-blocks">
+              <div class="hb"><em>次数</em><b>8</b></div>
+              <div class="hb"><em>时长</em><b>5:12:40</b></div>
+              <div class="hb"><em>平均配速</em><b>6'35"</b></div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-h">运动日历<span class="as">8 / 28 天</span></div>
+            <div class="cal">
+              <span class="wd">一</span><span class="wd">二</span><span class="wd">三</span><span class="wd">四</span><span class="wd">五</span><span class="wd">六</span><span class="wd">日</span>
+              <span class="d">2</span><span class="d">3</span><span class="d">4</span><span class="d">5</span><span class="d">6</span><span class="d">7</span><span class="d">8</span>
+              <span class="d t3">9</span><span class="d t2">10</span><span class="d">11</span><span class="d t2">12</span><span class="d">13</span><span class="d">14</span><span class="d">15</span>
+              <span class="d">16</span><span class="d t1">17</span><span class="d">18</span><span class="d t1">19</span><span class="d">20</span><span class="d">21</span><span class="d t1">22</span>
+              <span class="d">23</span><span class="d">24</span><span class="d t1">25</span><span class="d">26</span><span class="d today">27</span><span class="d">28</span><span class="d">29</span>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-h">近 8 周里程<span class="as">km</span></div>
+            <div class="chart">
+              <div class="cols">
+                <div class="col zero"><em>0</em><i></i></div>
+                <div class="col"><em>12.4</em><i style="height:58%"></i></div>
+                <div class="col"><em>18.6</em><i style="height:87%"></i></div>
+                <div class="col"><em>9.2</em><i style="height:43%"></i></div>
+                <div class="col zero"><em>0</em><i></i></div>
+                <div class="col"><em>21.5</em><i style="height:100%"></i></div>
+                <div class="col"><em>15.8</em><i style="height:73%"></i></div>
+                <div class="col cur"><em>10.2</em><i style="height:47%"></i></div>
+              </div>
+              <div class="xl">
+                <span>10/5</span><span>10/12</span><span>10/19</span><span>10/26</span><span>11/2</span><span>11/9</span><span>11/16</span><span class="cur">11/23</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-h">个人纪录</div>
+            <div class="rows">
+              <div class="row"><span class="lead">1 km</span><span class="main"><b>最快 1 公里</b></span><span class="val">5'52"</span></div>
+              <div class="row"><span class="lead">5 km</span><span class="main"><b>最快 5 公里</b></span><span class="val">31'40"</span></div>
+              <div class="row"><span class="lead">10 km</span><span class="main"><b>最快 10 公里</b></span><span class="val">1:06:12</span></div>
+              <div class="row"><span class="lead">15.0</span><span class="main"><b>最长单次</b></span><span class="val">15.00<span class="u">km</span></span></div>
+              <div class="row"><span class="lead">1:42</span><span class="main"><b>最长时长</b></span><span class="val">1:42:20</span></div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-b" style="display:flex;align-items:center;gap:12px">
+              <span class="ms" style="font-size:22px;color:var(--sage)">trending_up</span>
+              <div style="flex:1">
+                <div style="font:700 26px/1 var(--num)">↑ 18%</div>
+                <div class="hint" style="margin-top:4px">本月 47.5 km · 上月 40.2 km</div>
+              </div>
+            </div>
+          </section>
+
+          <div class="tiles">
+            <div class="tile"><em>平均配速</em><b>6'35"</b><span class="as">当前范围</span></div>
+            <div class="tile"><em>最快配速</em><b>6'09"</b><span class="as">单次最佳</span></div>
+            <div class="tile"><em>累计爬升</em><b>214<span class="u">m</span></b><span class="as">当前范围</span></div>
+          </div>
+        </div>
+        <nav class="nav">
+          <div class="ni on"><span class="ms">cottage</span>首页</div>
+          <div class="ni"><span class="ms">play_circle</span>课程</div>
+          <div class="nav-start"><div class="start-btn"><span class="ms">play_arrow</span></div></div>
+          <div class="ni"><span class="ms">bar_chart</span>统计</div>
+          <div class="ni"><span class="ms">person</span>我的</div>
+        </nav>
+      </div>
+      <div class="homebar"></div>
+    </div>
+  </div>
+
+  <!-- ============ 02 统计 · 本周里程 ============ -->
+  <div class="phone-wrap">
+    <div class="phone-caption">02 统计 · 本周里程</div>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="sb-r"><span class="sb-sig"><i></i><i></i><i></i><i></i></span><span class="sb-bat"></span></span></div>
+      <div class="screen" data-screen id="s2">
+        <div class="scroll">
+          <header class="pt">
+            <div class="greet">下午好，跑者</div>
+            <div class="pt-row">
+              <h1>跑迹 RunTrail</h1>
+              <span class="mini-btn"><span class="ms">monitor_weight</span>记录体重</span>
+            </div>
+          </header>
+
+          <section class="hero">
+            <div class="hero-top"><span class="hero-label">本周里程</span><span class="hero-side">目标 20 km</span></div>
+            <div class="hero-num sm"><b>10.2</b><span class="u">km</span></div>
+            <div class="ruler">
+              <span class="rail"></span>
+              <span class="mk" style="left:51%"><i>周目标 51%</i></span>
+              <span class="labs"><span>0</span><span>5</span><span>10</span><span>15</span><span class="end">20 km</span></span>
+            </div>
+            <div class="hero-blocks two">
+              <div class="hb"><em>时长</em><b>1:04:00</b></div>
+              <div class="hb"><em>千卡</em><b>581</b></div>
+            </div>
+          </section>
+
+          <section class="line-card">
+            <span class="ms lead-ic">calendar_month</span>
+            <span class="lc-main"><b>马拉松训练计划 · 我的赛事</b><em>查看每日训练、配速和完成情况</em></span>
+            <span class="ms chev">chevron_right</span>
+          </section>
+
+          <section class="line-card">
+            <span class="ms lead-ic">speed</span>
+            <span class="lc-main"><b>配速目标 <span class="chip" style="vertical-align:1px">自由跑</span></b><em>不设完赛目标 · 按自由节奏记录</em></span>
+            <span class="ms chev">tune</span>
+          </section>
+
+          <section class="line-card">
+            <span class="ms lead-ic">edit</span>
+            <span class="lc-main"><b>手动补录</b></span>
+            <span class="ms chev">chevron_right</span>
+          </section>
+
+          <section class="card">
+            <div class="card-h">本周活动<span class="as">公里</span></div>
+            <div class="chart">
+              <div class="cols">
+                <div class="col zero"><em>0</em><i></i></div>
+                <div class="col zero"><em>0</em><i></i></div>
+                <div class="col"><em>5.1</em><i style="height:99%"></i></div>
+                <div class="col zero"><em>0</em><i></i></div>
+                <div class="col cur"><em>5.10</em><i style="height:100%"></i></div>
+                <div class="col zero"><em>0</em><i></i></div>
+                <div class="col zero"><em>0</em><i></i></div>
+              </div>
+              <div class="xl">
+                <span>一</span><span>二</span><span>三</span><span>四</span><span class="cur">五</span><span>六</span><span>日</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-h">最近跑步<span class="as">全部</span></div>
+            <div class="rows">
+              <div class="row hot">
+                <span class="lead">11/27<small>今天</small></span>
+                <span class="main"><b>河畔晨跑</b><em>07:30 · 配速 6'16" · 32:00</em></span>
+                <span class="val">5.10<span class="u">km</span></span>
+              </div>
+              <div class="row">
+                <span class="lead">11/25<small>周三</small></span>
+                <span class="main"><b>晨跑</b><em>07:10 · 32:40 · 6'32"</em></span>
+                <span class="val">5.10<span class="u">km</span></span>
+              </div>
+            </div>
+          </section>
+        </div>
+        <nav class="nav">
+          <div class="ni"><span class="ms">cottage</span>首页</div>
+          <div class="ni"><span class="ms">play_circle</span>课程</div>
+          <div class="nav-start"><div class="start-btn"><span class="ms">play_arrow</span></div></div>
+          <div class="ni on"><span class="ms">bar_chart</span>统计</div>
+          <div class="ni"><span class="ms">person</span>我的</div>
+        </nav>
+      </div>
+      <div class="homebar"></div>
+    </div>
+  </div>
+
+  <!-- ============ 03 跑步记录 ============ -->
+  <div class="phone-wrap">
+    <div class="phone-caption">03 跑步记录</div>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="sb-r"><span class="sb-sig"><i></i><i></i><i></i><i></i></span><span class="sb-bat"></span></span></div>
+      <div class="screen" data-screen id="s3">
+        <div class="scroll">
+          <header class="appbar">
+            <span class="icon-btn"><span class="ms">arrow_back</span></span>
+            <span class="ttl">跑步记录</span>
+            <div class="seg" style="margin-right:8px"><span><span class="ms" style="font-size:16px">chevron_left</span></span><span class="on">11 月</span><span><span class="ms" style="font-size:16px">chevron_right</span></span></div>
+          </header>
+
+          <section class="hero" style="padding-bottom:16px">
+            <div class="hero-top"><span class="hero-label">2026年11月</span></div>
+            <div class="mo-flex">
+              <div class="mo-num">
+                <div class="hero-num" style="margin-top:8px"><b>47.5</b><span class="u">公里</span></div>
+                <div class="ruler">
+                  <span class="rail"></span>
+                  <span class="mk" style="left:59.4%"></span>
+                  <span class="labs"><span>0</span><span>20</span><span>40</span><span>60</span><span class="end">80 km</span></span>
+                </div>
+              </div>
+              <div class="mo-stats">
+                <div class="hb"><em>次数</em><b>8</b></div>
+                <div class="hb"><em>时长</em><b>5:12:40</b></div>
+              </div>
+            </div>
+          </section>
+
+          <div class="gh">本周<b>10.2 km · 2 次</b><span class="rule"></span></div>
+          <section class="card" style="margin-top:8px">
+            <div class="rows">
+              <div class="row hot">
+                <span class="lead">11/27<small>今天</small></span>
+                <span class="main"><b>河畔晨跑</b><em>07:30 · 32:00 · 6'16"/公里</em></span>
+                <span class="val">5.10<span class="u">km</span></span>
+              </div>
+              <div class="row">
+                <span class="lead">11/25<small>周三</small></span>
+                <span class="main"><b>晨跑</b><em>07:10 · 32:40 · 6'32"</em></span>
+                <span class="val">5.10<span class="u">km</span></span>
+              </div>
+            </div>
+          </section>
+
+          <div class="gh">上周<b>15.8 km · 3 次</b><span class="rule"></span></div>
+          <section class="card" style="margin-top:8px">
+            <div class="rows">
+              <div class="row">
+                <span class="lead">11/22<small>周日</small></span>
+                <span class="main"><b>长距离慢跑</b><em>35:50 · 6'45"</em></span>
+                <span class="val">5.30<span class="u">km</span></span>
+              </div>
+              <div class="row">
+                <span class="lead">11/19<small>周四</small></span>
+                <span class="main"><b>恢复跑</b><em>35:20 · 6'40"</em></span>
+                <span class="val">5.30<span class="u">km</span></span>
+              </div>
+              <div class="row">
+                <span class="lead">11/17<small>周二</small></span>
+                <span class="main"><b>轻松跑</b><em>34:30 · 6'37"</em></span>
+                <span class="val">5.20<span class="u">km</span></span>
+              </div>
+            </div>
+          </section>
+
+          <div class="gh">更早<b>21.5 km · 3 次</b><span class="rule"></span></div>
+          <section class="card" style="margin-top:8px">
+            <div class="rows">
+              <div class="row">
+                <span class="lead">11/12<small>周四</small></span>
+                <span class="main"><b>晨跑</b><em>44:00 · 6'28"</em></span>
+                <span class="val">6.80<span class="u">km</span></span>
+              </div>
+            </div>
+          </section>
+        </div>
+        <nav class="nav">
+          <div class="ni"><span class="ms">cottage</span>首页</div>
+          <div class="ni"><span class="ms">play_circle</span>课程</div>
+          <div class="nav-start"><div class="start-btn"><span class="ms">play_arrow</span></div></div>
+          <div class="ni"><span class="ms">bar_chart</span>统计</div>
+          <div class="ni"><span class="ms">person</span>我的</div>
+        </nav>
+      </div>
+      <div class="homebar"></div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

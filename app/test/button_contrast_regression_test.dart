@@ -30,6 +30,9 @@ void main() {
     AppThemeMode.light,
     AppThemeMode.dark,
     AppThemeMode.editorial,
+    AppThemeMode.readout,
+    AppThemeMode.rhythm,
+    AppThemeMode.journal,
   ]) {
     for (final scale in [1.0, 2.0]) {
       testWidgets('real button gallery $mode at 320px scale $scale', (
@@ -177,17 +180,21 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
+        // 主按钮的三种填法：墨色实心、加深渐变、强调色实心。
         final primaryFg = renderedText(tester, '保存并分享训练成果');
-        if (p.isEditorial) {
-          expect(primaryFg, p.onInverse);
-          expect(ratio(primaryFg, p.inverseSurface), greaterThanOrEqualTo(4.5));
-        } else {
-          for (final darken in [.25, .4]) {
-            expect(
-              ratio(primaryFg, Color.lerp(p.accent, Colors.black, darken)!),
-              greaterThanOrEqualTo(4.5),
-            );
-          }
+        switch (p.buttonLook) {
+          case ButtonLook.ink:
+            expect(primaryFg, p.onInverse);
+            expect(ratio(primaryFg, p.inverseSurface), greaterThanOrEqualTo(4.5));
+          case ButtonLook.gradient:
+            for (final darken in [.25, .4]) {
+              expect(
+                ratio(primaryFg, Color.lerp(p.accent, Colors.black, darken)!),
+                greaterThanOrEqualTo(4.5),
+              );
+            }
+          case ButtonLook.solid:
+            expect(ratio(primaryFg, p.accent), greaterThanOrEqualTo(4.5));
         }
         final primaryIcon = tester.widget<Icon>(
           find.descendant(

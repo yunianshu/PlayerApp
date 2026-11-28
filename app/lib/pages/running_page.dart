@@ -449,24 +449,14 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              if (c.isEditorial)
+                              // 用眉题或特色标题字体的主题在左上角写出页名。
+                              if (c.hasKicker || c.titleFont != null)
                                 Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text('RUN', style: kickerStyle(c)),
+                                    const Kicker('RUN'),
                                     const SizedBox(height: 2),
-                                    Text(
-                                      '跑步中'.tr,
-                                      style: TextStyle(
-                                        fontFamily: 'Playfair Display',
-                                        fontFamilyFallback: const [
-                                          'Noto Sans SC',
-                                        ],
-                                        fontSize: 20,
-                                        fontWeight: FontWeight.bold,
-                                        color: c.textPrimary,
-                                      ),
-                                    ),
+                                    AppTitle('跑步中'.tr, size: 20),
                                   ],
                                 )
                               else
@@ -517,7 +507,7 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
                                   decoration: BoxDecoration(
                                     color: c.chipBg,
                                     borderRadius: BorderRadius.circular(
-                                      AppRadius.md,
+                                      c.chipRadius,
                                     ),
                                     border: Border.all(color: c.accent),
                                   ),
@@ -526,7 +516,7 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
                                       Icon(
                                         Icons.emoji_events_rounded,
                                         size: 15,
-                                        color: c.accent,
+                                        color: c.actionForeground,
                                       ),
                                       const SizedBox(width: 6),
                                       Flexible(
@@ -638,7 +628,7 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
           color: c.chipBg,
-          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderRadius: BorderRadius.circular(c.chipRadius),
           border: Border.all(color: c.stroke),
         ),
         child: Column(
@@ -682,7 +672,7 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
             GradientProgress(
               value: snap.progress,
               height: 5,
-              trackColor: c.surface2,
+              trackColor: c.track,
               fillColor: c.accent,
             ),
             const SizedBox(height: 6),
@@ -745,7 +735,7 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
                           height: barH,
                           decoration: BoxDecoration(
                             color: barColor,
-                            borderRadius: BorderRadius.circular(4),
+                            borderRadius: BorderRadius.circular(c.barRadius),
                           ),
                         ),
                       ),
@@ -771,7 +761,7 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
   /// 领先/落后目标的米数，大字号直读；配速数值作为次级信息。
   Widget _paceDiffBanner(AppPalette c, RunTracker t) {
     final slow = _paceDeviation == PaceDeviation.tooSlow;
-    final color = slow ? c.danger : c.accent;
+    final color = slow ? c.danger : c.actionForeground;
     final en = LocaleController.instance.isEnglish;
     final diff = paceTargetDiffMeters(
       targetSecPerKm: Prefs.instance.paceTargetSecPerKm,
@@ -795,7 +785,7 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
           color: c.chipBg,
-          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderRadius: BorderRadius.circular(c.chipRadius),
           border: Border.all(color: c.stroke),
         ),
         child: Row(
@@ -842,7 +832,7 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
           color: c.chipBg,
-          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderRadius: BorderRadius.circular(c.chipRadius),
           border: Border.all(color: c.stroke),
         ),
         child: Row(
@@ -886,7 +876,7 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
       _ when !t.hasFix => (Icons.satellite_alt, '搜索 GPS…'.tr),
       _ => (Icons.satellite_alt, 'GPS 记录中'.tr),
     };
-    final color = t.gpsError ? c.danger : c.accent;
+    final color = t.gpsError ? c.danger : c.actionForeground;
     // 搜索中：卫星图标呼吸脉冲，降低等待焦虑（Keep 同款交互）。
     final searching =
         t.state != RunState.paused &&
@@ -898,7 +888,7 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         color: c.chipBg,
-        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderRadius: BorderRadius.circular(c.chipRadius),
         border: Border.all(color: c.stroke),
       ),
       child: Row(
@@ -923,16 +913,13 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
   Widget _distance(AppPalette c, RunTracker t) {
     return Column(
       children: [
+        // 距离是整屏最大的元素，用主题的展示数字；强调色在纸面上不够清楚时用墨色。
         Text(
           t.km.toStringAsFixed(2),
-          style: TextStyle(
-            fontFamily: c.isEditorial ? 'Playfair Display' : null,
-            fontSize: 62,
-            fontWeight: FontWeight.bold,
-            letterSpacing: c.isEditorial ? 0 : -2,
-            height: 1,
-            // 原型：跑步中距离为主色（白天靛蓝 / 夜间珊瑚）。
-            color: c.isEditorial ? c.textPrimary : c.accent,
+          style: displayNumberStyle(
+            c,
+            size: c.displaySize,
+            color: c.actionForeground,
           ),
         ),
         const SizedBox(height: 4),
@@ -944,6 +931,14 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
             color: c.textSecondary,
           ),
         ),
+        // 用刻度尺表达进度的主题（起跑读数）在距离下方给出量程。
+        if (c.heroProgress == HeroProgress.ruler) ...[
+          const SizedBox(height: 10),
+          SizedBox(
+            width: 260,
+            child: ScaleRuler(value: t.km, max: 5),
+          ),
+        ],
       ],
     );
   }
@@ -977,14 +972,21 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
 
   Widget _controls(AppPalette c, RunTracker t) {
     final paused = t.state == RunState.paused;
+    // 暂停前是墨色圆钮；暂停后改用强调色。强调色在纸面上不够清楚的主题
+    // （编辑风）始终用强调色实心，与它的其余按钮一致。
+    final accentFill = paused || !c.accentOnPaper;
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         _roundButton(
           c,
           size: 54,
-          color: c.isEditorial ? Colors.transparent : c.surface,
-          border: c.isEditorial ? Border.all(color: c.stroke) : null,
+          color: c.cardLook == CardLook.hairline
+              ? Colors.transparent
+              : c.surface,
+          border: c.cardLook == CardLook.hairline
+              ? Border.all(color: c.stroke)
+              : null,
           icon: Icons.lock_open_rounded,
           label: '锁定屏幕'.tr,
           iconColor: c.textSecondary,
@@ -1002,22 +1004,22 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
         _roundButton(
           c,
           size: 84,
-          // 编辑风：荧光绿实心圆（无论暂停与否）；其余主题维持原逻辑。
-          color: c.isEditorial ? c.accent : (paused ? c.accent : c.textPrimary),
+          color: accentFill ? c.accent : c.textPrimary,
           icon: paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
           label: (paused ? '继续跑' : '暂停').tr,
-          iconColor: c.isEditorial ? c.onAccent : (paused ? c.onAccent : c.bg),
+          iconColor: accentFill ? c.onAccentSolid : c.bg,
           onTap: () => _togglePause(t),
         ),
         const SizedBox(width: 28),
+        // 直角主题（起跑读数、训练手账）的结束钮是强调色实心；其余是浅红底 + 红描边。
         _roundButton(
           c,
           size: 54,
-          color: c.isEditorial ? Colors.transparent : c.dangerSoft,
-          border: Border.all(color: c.dangerStroke),
+          color: c.sharp ? c.accent : c.dangerSoft,
+          border: c.sharp ? null : Border.all(color: c.dangerStroke),
           icon: Icons.stop_rounded,
           label: '长按按钮结束并保存'.tr,
-          iconColor: c.danger,
+          iconColor: c.sharp ? c.onAccentSolid : c.danger,
           // 长按结束并自动保存（与应用内"长按解锁"同一手势习惯）；
           // 轻点只提示，防误触。
           onTap: () {
@@ -1049,17 +1051,21 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
         child: Container(
           width: size,
           height: size,
+          // 直角主题用圆角方钮，其余用圆钮；投影随主题，没有投影的主题不画。
           decoration: BoxDecoration(
             color: color,
-            shape: BoxShape.circle,
+            shape: c.sharp ? BoxShape.rectangle : BoxShape.circle,
+            borderRadius: c.sharp ? BorderRadius.circular(c.radius) : null,
             border: border,
-            boxShadow: [
-              BoxShadow(
-                color: c.cardShadow,
-                blurRadius: 16,
-                offset: const Offset(0, 6),
-              ),
-            ],
+            boxShadow: isVisible(c.cardShadow)
+                ? [
+                    BoxShadow(
+                      color: c.cardShadow,
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
+                    ),
+                  ]
+                : null,
           ),
           child: Icon(icon, size: size * 0.38, color: iconColor),
         ),
@@ -1109,22 +1115,29 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
                       vertical: 14,
                     ),
                     decoration: BoxDecoration(
-                      gradient: accentGradient(c),
+                      gradient: c.buttonLook == ButtonLook.gradient
+                          ? buttonGradient(c)
+                          : null,
+                      color: c.buttonLook == ButtonLook.gradient
+                          ? null
+                          : c.buttonFill,
                       borderRadius: BorderRadius.circular(999),
-                      boxShadow: [
-                        BoxShadow(
-                          color: c.glow,
-                          blurRadius: 18,
-                          offset: const Offset(0, 6),
-                        ),
-                      ],
+                      boxShadow: isVisible(c.glow)
+                          ? [
+                              BoxShadow(
+                                color: c.glow,
+                                blurRadius: 18,
+                                offset: const Offset(0, 6),
+                              ),
+                            ]
+                          : null,
                     ),
                     child: Text(
                       '长按解锁'.tr,
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
-                        color: c.onAccent,
+                        color: c.onButtonGradient,
                       ),
                     ),
                   ),

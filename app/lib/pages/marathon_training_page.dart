@@ -3,7 +3,9 @@ import 'ai_plan_adjustment_request_page.dart';
 
 import 'package:flutter/material.dart';
 
-import '../core/training_plan_style.dart';
+import '../core/i18n.dart';
+import '../core/theme.dart';
+import '../widgets/theme_picker.dart';
 import '../services/marathon_training_service.dart';
 import '../services/training_reminder_service.dart';
 import '../data/database.dart';
@@ -32,8 +34,12 @@ class MarathonTrainingPage extends StatefulWidget {
   const MarathonTrainingPage({
     super.key,
     this.aiTransport = const HttpAiCoachTransport(),
+    this.now,
   });
   final AiCoachTransport aiTransport;
+
+  /// 「今天」的基准时间；缺省取系统时间。测试与截图用它固定对照日。
+  final DateTime? now;
   @override
   State<MarathonTrainingPage> createState() => _MarathonTrainingPageState();
 }
@@ -53,8 +59,6 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
   int _runsLoad = 0;
   bool _runsLoading = true;
   bool _runsError = false;
-  TrainingPlanStyle? _appearance;
-  bool _savingAppearance = false;
   String _planId = MarathonTrainingService.id;
   Map<String, dynamic>? _plan;
   bool _reminderBusy = false;
@@ -65,7 +69,6 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
   @override
   void initState() {
     super.initState();
-    _loadAppearance();
     _tasks = _loadPlan();
     _loadExtras();
     AppData.instance.addListener(_reloadRuns);
@@ -164,34 +167,6 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
     }
   }
 
-  Future<void> _loadAppearance() async {
-    try {
-      final saved = await TrainingPlanStyle.load();
-      if (mounted && _appearance == null) setState(() => _appearance = saved);
-    } on Object {
-      // The plan remains usable when local preferences are unavailable.
-    }
-  }
-
-  Future<void> _setAppearance(TrainingPlanStyle style) async {
-    final previous = _appearance ?? TrainingPlanStyle.rhythm;
-    if (_savingAppearance || _appearance == style) return;
-    setState(() {
-      _appearance = style;
-      _savingAppearance = true;
-    });
-    try {
-      if (!await style.save()) throw StateError('appearance write failed');
-    } on Object {
-      if (mounted) {
-        setState(() => _appearance = previous);
-        showAppToast(context, '训练外观保存失败，请重试');
-      }
-    } finally {
-      if (mounted) setState(() => _savingAppearance = false);
-    }
-  }
-
   Future<void> _openSchedule({bool weekly = false}) async {
     final pending = _tasks;
     try {
@@ -203,14 +178,11 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
       }
       await Navigator.of(context).push<void>(
         MaterialPageRoute(
-          builder: (_) => TrainingPlanAppearance(
-            style: _appearance ?? TrainingPlanStyle.rhythm,
-            child: TrainingSchedulePage(
-              planName: _plan?['name'] as String? ?? '训练计划',
-              tasks: tasks,
-              today: DateTime.now(),
-              initialWeekly: weekly,
-            ),
+          builder: (_) => TrainingSchedulePage(
+            planName: _plan?['name'] as String? ?? '训练计划',
+            tasks: tasks,
+            today: widget.now ?? DateTime.now(),
+            initialWeekly: weekly,
           ),
         ),
       );
@@ -847,16 +819,13 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final style = _appearance ?? TrainingPlanStyle.rhythm;
-    return TrainingPlanAppearance(
-      style: style,
-      child: Builder(builder: (context) => _buildPlan(context, style)),
-    );
-  }
+  Widget build(BuildContext context) => _buildPlan(context);
 
-  Widget _buildPlan(BuildContext context, TrainingPlanStyle style) {
-    final ink = TrainingPlanInk.of(context);
+  Widget _buildPlan(BuildContext context) {
+    // 训练页的外观就是应用主题：起跑读数与训练手账保留各自的版式，
+    // 其余四套共用主卡版式。
+    final ink = context.colors;
+    final style = ink.trainingLayout;
     final compact =
         MediaQuery.sizeOf(context).width < 540 ||
         MediaQuery.textScalerOf(context).scale(16) >= 24;
@@ -864,11 +833,12 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
     final isBuiltIn = _planId == MarathonTrainingService.id;
     final planName = _plan?['name'] as String? ?? '训练计划';
     final shortName = isBuiltIn ? '厦门马拉松' : planName;
-    final isReadout = style == TrainingPlanStyle.readout;
-    final isJournal = style == TrainingPlanStyle.journal;
+    final isReadout = style == TrainingLayout.readout;
+    final isJournal = style == TrainingLayout.journal;
+    final isCard = style == TrainingLayout.card;
     final raceDate = (_plan?['raceDate'] as String?)?.replaceAll('-', '.');
     return Scaffold(
-      backgroundColor: isReadout ? ink.canvas : ink.paper,
+      backgroundColor: ink.bg,
       appBar: _aiWaiting
           ? AppBar(
               title: const Text('正在生成调整预览…'),
@@ -895,90 +865,63 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
               centerTitle: false,
               leadingWidth: 40,
               titleSpacing: 0,
-              backgroundColor: isReadout ? ink.canvas : ink.paper,
-              foregroundColor: ink.ink,
+              backgroundColor: ink.bg,
+              foregroundColor: ink.textPrimary,
               surfaceTintColor: Colors.transparent,
               shape: Border(
-                bottom: BorderSide(color: isJournal ? ink.ink : ink.line),
+                bottom: BorderSide(
+                  color: isJournal ? ink.textPrimary : ink.stroke,
+                ),
               ),
-              title: PopupMenuButton<TrainingPlanStyle>(
-                key: const ValueKey('training-plan-appearance'),
-                tooltip: '切换训练外观',
-                enabled: !_savingAppearance,
-                initialValue: style,
-                onSelected: _setAppearance,
-                itemBuilder: (context) => [
-                  for (final option in TrainingPlanStyle.values)
-                    PopupMenuItem(
-                      value: option,
-                      child: Row(
-                        children: [
-                          Icon(option.icon),
-                          const SizedBox(width: 12),
-                          Expanded(child: Text(option.label)),
-                          if (option == style)
-                            const Icon(Icons.check, size: 18),
-                        ],
+              title: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(width: 4),
+                  if (!isJournal) ...[
+                    Icon(
+                      isReadout
+                          ? Icons.double_arrow
+                          : Icons.bar_chart_rounded,
+                      size: 17,
+                      color: ink.accent,
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  if (isCard) ...[
+                    Text(
+                      '跑迹',
+                      style: TextStyle(
+                        color: ink.accent,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                ],
-                child: Container(
-                  constraints: const BoxConstraints(
-                    minWidth: 48,
-                    minHeight: 48,
-                  ),
-                  alignment: Alignment.centerLeft,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (!isJournal) ...[
-                        Icon(
-                          isReadout
-                              ? Icons.double_arrow
-                              : Icons.bar_chart_rounded,
-                          size: 17,
-                          color: ink.accent,
-                        ),
-                        const SizedBox(width: 6),
-                      ],
-                      if (style == TrainingPlanStyle.rhythm) ...[
-                        Text(
-                          '跑迹',
-                          style: TextStyle(
-                            color: ink.accent,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        Container(
-                          width: 1,
-                          height: 14,
-                          color: ink.line,
-                          margin: const EdgeInsets.symmetric(horizontal: 8),
-                        ),
-                      ],
-                      Flexible(
-                        child: Text(
-                          isJournal
-                              ? '训练计划'
-                              : isReadout && isBuiltIn
-                              ? '厦门马拉松训练计划'
-                              : planName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: ink.ink,
-                            fontSize: isJournal ? 15 : 13,
-                            fontWeight: style == TrainingPlanStyle.rhythm
-                                ? FontWeight.w500
-                                : FontWeight.bold,
-                          ),
-                        ),
+                    Container(
+                      width: 1,
+                      height: 14,
+                      color: ink.stroke,
+                      margin: const EdgeInsets.symmetric(horizontal: 8),
+                    ),
+                  ],
+                  Flexible(
+                    child: Text(
+                      isJournal
+                          ? '训练计划'
+                          : isReadout && isBuiltIn
+                          ? '厦门马拉松训练计划'
+                          : planName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: ink.textPrimary,
+                        fontSize: isJournal ? 15 : 13,
+                        fontWeight: isCard || isReadout
+                            ? FontWeight.bold
+                            : FontWeight.w500,
                       ),
-                      Icon(Icons.expand_more, size: 14, color: ink.muted),
-                    ],
+                    ),
                   ),
-                ),
+                ],
               ),
               actions: [
                 if (isJournal || (isReadout && raceDate != null))
@@ -991,7 +934,7 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: isJournal ? ink.muted : ink.ink,
+                        color: isJournal ? ink.textSecondary : ink.textPrimary,
                         fontSize: 12,
                         fontFamily: isReadout ? 'Barlow Condensed' : null,
                         fontWeight: isReadout ? FontWeight.bold : null,
@@ -1003,11 +946,8 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
                     tooltip: '更多训练设置',
                     enabled: !_aiBusy,
                     onSelected: (choice) {
-                      final chosenStyle = TrainingPlanStyle.values
-                          .where((style) => style.name == choice)
-                          .firstOrNull;
-                      if (chosenStyle != null) {
-                        _setAppearance(chosenStyle);
+                      if (choice == 'theme') {
+                        showThemePicker(context);
                       } else if (choice == 'plans') {
                         _managePlans();
                       } else if (choice == 'share') {
@@ -1019,12 +959,10 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
                       }
                     },
                     itemBuilder: (_) => [
-                      for (final option in TrainingPlanStyle.values)
-                        CheckedPopupMenuItem(
-                          value: option.name,
-                          checked: option == style,
-                          child: Text(option.label),
-                        ),
+                      const PopupMenuItem(
+                        value: 'theme',
+                        child: Text('外观主题'),
+                      ),
                       const PopupMenuDivider(),
                       PopupMenuItem(
                         value: 'plans',
@@ -1061,6 +999,11 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
                     tooltip: 'AI 服务设置',
                     icon: const Icon(Icons.tune_rounded),
                     onPressed: _aiBusy ? null : _openAiSettings,
+                  ),
+                  IconButton(
+                    tooltip: '切换外观主题'.tr,
+                    icon: const Icon(Icons.palette_outlined),
+                    onPressed: () => showThemePicker(context),
                   ),
                   IconButton(
                     tooltip: '设置每日提醒时间',
@@ -1122,6 +1065,7 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
                             ? '目标：健康完赛，按恢复情况调整'
                             : '目标：${_plan!['goal']}'),
                   tasks: snapshot.data!,
+                  now: widget.now,
                   completed: _done,
                   runsByDate: _runsByDate,
                   runsLoading: _runsLoading,

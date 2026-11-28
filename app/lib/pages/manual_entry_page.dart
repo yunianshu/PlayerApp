@@ -152,16 +152,10 @@ class _ManualEntryPageState extends State<ManualEntryPage> {
                       child: Center(
                         child: Text(
                           '手动补录'.tr,
-                          style: TextStyle(
-                            fontFamily: c.isEditorial
-                                ? 'Playfair Display'
-                                : null,
-                            fontFamilyFallback: c.isEditorial
-                                ? const ['Noto Sans SC']
-                                : null,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: c.textPrimary,
+                          style: titleStyle(
+                            c,
+                            size: 16,
+                            weight: FontWeight.w600,
                           ),
                         ),
                       ),
@@ -365,19 +359,14 @@ class _ManualEntryPageState extends State<ManualEntryPage> {
           keyboardType: keyboardType,
           maxLines: maxLines,
           style: TextStyle(fontSize: 15, color: c.textPrimary),
+          // 填充、描边与圆角跟随主题的输入框样式（见 buildTheme）。
           decoration: InputDecoration(
             isDense: true,
             hintText: hint.isEmpty ? null : hint,
             hintStyle: TextStyle(fontSize: 13, color: c.textMuted),
-            filled: true,
-            fillColor: c.surface2,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 14,
               vertical: 12,
-            ),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              borderSide: BorderSide.none,
             ),
           ),
         ),

@@ -1,4 +1,5 @@
 // Render the production widgets with an isolated database and local sample data.
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -33,11 +34,13 @@ import 'package:runtrail/pages/marathon_training_page.dart';
 import 'package:runtrail/pages/running_page.dart';
 import 'package:runtrail/pages/summary_page.dart';
 import 'package:runtrail/pages/training_plan_share_page.dart';
+import 'package:runtrail/pages/training_schedule_page.dart';
 import 'package:runtrail/services/ai_coach_settings.dart';
 import 'package:runtrail/services/badges.dart';
 import 'package:runtrail/services/courses.dart';
 import 'package:runtrail/services/run_tracker.dart';
 import 'package:runtrail/services/training_run_results.dart';
+import 'package:runtrail/services/marathon_training_service.dart';
 
 import '../test/ai_plan_adjustment_page_test.dart' show original, proposal;
 import '../test/training_plan_export_test.dart' show fixture;
@@ -46,6 +49,9 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late RunRecord record;
   late Directory dbFolder;
+  // 设计对照日 2026-11-27 的内置厦门课表，供训练安排页截图使用。
+  final referenceDay = DateTime(2026, 11, 27);
+  List<TrainingTask> planTasks = const [];
   final output = Directory(
     Platform.environment['RUNTRAIL_CAPTURE_DIR'] ?? 'build/page-audit',
   );
@@ -98,6 +104,7 @@ void main() {
         'BarlowCondensed-BoldItalic',
       ],
       'Inter': ['Inter-SemiBold'],
+      'Training Journal Kai': ['TrainingJournalKai-Regular'],
     }.entries) {
       final loader = FontLoader(family.key);
       for (final file in family.value) {
@@ -109,6 +116,13 @@ void main() {
       'MaterialIcons',
     )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
     await output.create(recursive: true);
+    final plan = jsonDecode(
+      await rootBundle.loadString('assets/training/xiamen_marathon_2027.json'),
+    ) as Map<String, dynamic>;
+    planTasks = [
+      for (final task in plan['tasks'] as List)
+        TrainingTask.fromJson(task as Map<String, dynamic>),
+    ];
   });
   tearDownAll(() async {
     await RunDatabase.instance.close();
@@ -120,6 +134,7 @@ void main() {
     'courses': () => const HomeShell(),
     'stats': () => const HomeShell(),
     'profile': () => const HomeShell(),
+    'theme-picker': () => const HomeShell(),
     'history': () => const HistoryPage(),
     'manual': () => const ManualEntryPage(),
     'detail': () => DetailPage(record: record),
@@ -130,7 +145,7 @@ void main() {
     'course': () =>
         const CoursePage(course: stretchCourse, finishedTitle: '拉伸完成！'),
     'weight': () => const BodyWeightPage(),
-    'marathon': () => const MarathonTrainingPage(),
+    'marathon': () => MarathonTrainingPage(now: referenceDay),
     'ai-settings': () => const AiCoachSettingsPage(),
     'ai-create': () => const AiPlanCreationPage(),
     'ai-request': () => AiPlanAdjustmentRequestPage(
@@ -145,13 +160,14 @@ void main() {
     ),
     'ai-review': () =>
         AiPlanAdjustmentPage(draft: proposal(), before: original()),
+    'schedule': () => TrainingSchedulePage(
+      planName: '2027厦门马拉松',
+      tasks: planTasks,
+      today: referenceDay,
+    ),
     'plan-share': () => TrainingPlanSharePage(
       data: fixture(14),
-      palette: mode == AppThemeMode.editorial
-          ? AppPalette.editorial
-          : mode == AppThemeMode.dark
-          ? AppPalette.dark
-          : AppPalette.light,
+      palette: AppPalette.of(AppThemeStyle.values.byName(mode.name)),
     ),
   };
   for (final entry in cases.entries) {
@@ -173,6 +189,7 @@ void main() {
         'courses',
         'stats',
         'profile',
+        'theme-picker',
       }.contains(entry.key);
       await tester.pumpWidget(
         MultiProvider(
@@ -187,6 +204,12 @@ void main() {
           child: MaterialApp(
             theme: themeData.copyWith(
               textTheme: themeData.textTheme.apply(fontFamily: 'Noto Sans SC'),
+              // 使用系统字体的主题在这里没有系统字体，标题样式同样换成随包字体。
+              appBarTheme: themeData.appBarTheme.copyWith(
+                titleTextStyle: themeData.appBarTheme.titleTextStyle!.merge(
+                  const TextStyle(fontFamily: 'Noto Sans SC'),
+                ),
+              ),
             ),
             builder: (context, child) => MediaQuery(
               data: MediaQuery.of(context)
@@ -217,7 +240,12 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 350));
       }
-      final tab = {'courses': '课程', 'stats': '统计', 'profile': '我的'}[entry.key];
+      final tab = {
+        'courses': '课程',
+        'stats': '统计',
+        'profile': '我的',
+        'theme-picker': '我的',
+      }[entry.key];
       if (tab != null) {
         await tester.tap(find.text(tab).last);
         await tester.pump();
@@ -227,6 +255,25 @@ void main() {
           () => Future<void>.delayed(const Duration(milliseconds: 50)),
         );
         await tester.pump(const Duration(milliseconds: 70));
+      }
+      // 训练计划页要先读完课表与跑步记录；等到加载指示消失再截图。
+      for (
+        var i = 0;
+        i < 40 &&
+            (entry.key == 'marathon' || entry.key == 'home') &&
+            find.byType(CircularProgressIndicator).evaluate().isNotEmpty;
+        i++
+      ) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+        await tester.pump(const Duration(milliseconds: 120));
+      }
+      if (entry.key == 'theme-picker') {
+        await tester.ensureVisible(find.byTooltip('外观主题'));
+        await tester.tap(find.byTooltip('外观主题'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
       }
       if (entry.key == 'summary' && find.text('暂不').evaluate().isNotEmpty) {
         await tester.tap(find.text('暂不'));

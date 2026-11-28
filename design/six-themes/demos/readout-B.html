@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>起跑读数 · 展板 B</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="readout.css">
+<style>
+/* 本展板微调 */
+#s4 .map svg, #s6 .map svg { height: auto; }
+#s5 { background-image:
+    linear-gradient(#1B1E19 1px, transparent 1px),
+    linear-gradient(90deg, #1B1E19 1px, transparent 1px);
+  background-size: 28px 28px; }
+#s5 .run-dist b { font-size: 134px; }
+#s5 .rd-label { margin-top: 92px; }
+#s6 .sum-head { padding-top: 12px; }
+#s6 .sum-head h1 { font-size: 22px; margin-top: 8px; }
+#s6 .badge-c { width: 50px; height: 50px; }
+#s6 .badge-c .ms { font-size: 24px; }
+#s6 .sum-km .n b { font-size: 48px; }
+#s6 .split { min-height: 33px; }
+#s6 .mgrid .mg { padding: 9px 6px 10px; }
+#s6 .mgrid .mg b { font-size: 20px; }
+#s6 .sum-done { padding: 10px 20px 20px; }
+</style>
+</head>
+<body class="board">
+<div class="board-head">
+  <div class="board-title">起跑读数 <em>/</em> 展板 B</div>
+  <div class="board-note">记录详情 ｜ 跑步中 ｜ 跑步总结 —— 手绘轨迹 · 刻度窗指标 · 读数下接刻度尺</div>
+</div>
+<div class="phones">
+
+  <!-- ============ 04 记录详情 ============ -->
+  <div class="phone-wrap">
+    <div class="phone-caption">04 记录详情 · 河畔晨跑</div>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="sb-r"><span class="sb-sig"><i></i><i></i><i></i><i></i></span><span class="sb-bat"></span></span></div>
+      <div class="screen" data-screen id="s4">
+        <div class="scroll">
+          <header class="appbar">
+            <span class="icon-btn"><span class="ms">arrow_back</span></span>
+            <span class="ttl">河畔晨跑</span>
+            <span class="icon-btn"><span class="ms">ios_share</span></span>
+          </header>
+
+          <section class="map" style="margin-top:10px">
+            <svg viewBox="0 0 350 170">
+              <defs>
+                <pattern id="gp1" width="25" height="25" patternUnits="userSpaceOnUse">
+                  <path d="M25 0H0V25" fill="none" stroke="#242720" stroke-width="1"/>
+                </pattern>
+              </defs>
+              <rect width="350" height="170" fill="url(#gp1)"/>
+              <path d="M36 132 L64 106 L86 84 L110 92 L128 96 L152 74 L170 52 L196 60 L216 64 L236 50 L252 38 L280 46 L306 58"
+                    fill="none" stroke="#FF7136" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+              <circle cx="306" cy="58" r="4.5" fill="#FF7136"/>
+              <rect x="32" y="128" width="7" height="7" fill="none" stroke="#A3A89C" stroke-width="1.2"/>
+            </svg>
+            <div class="map-cap"><span class="ms" style="font-size:14px">route</span><b>5.10 公里 · 32:00</b></div>
+          </section>
+
+          <section class="mgrid">
+            <div class="mg"><em>距离</em><b>5.10<span class="u">km</span></b></div>
+            <div class="mg"><em>时长</em><b>32:00</b></div>
+            <div class="mg"><em>配速</em><b>6'16"</b></div>
+            <div class="mg"><em>卡路里</em><b>287</b></div>
+            <div class="mg"><em>速度</em><b>9.6<span class="u">km/h</span></b></div>
+            <div class="mg"><em>爬升</em><b>16<span class="u">m</span></b></div>
+          </section>
+
+          <section class="card">
+            <div class="card-h">每公里配速<span class="as">最快 6'09" +7"</span></div>
+            <div class="splits">
+              <div class="split"><span class="k">1</span><span class="track"><i style="width:70%"></i></span><span class="v">6'21"</span></div>
+              <div class="split"><span class="k">2</span><span class="track"><i style="width:46.7%"></i></span><span class="v">6'14"</span></div>
+              <div class="split"><span class="k">3</span><span class="track"><i style="width:56.7%"></i></span><span class="v">6'17"</span></div>
+              <div class="split fast"><span class="k">4</span><span class="track"><i style="width:30%"></i></span><span class="v">6'09"</span></div>
+              <div class="split"><span class="k">5</span><span class="track"><i style="width:63.3%"></i></span><span class="v">6'19"</span></div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-h">海拔变化<span class="as">米</span></div>
+            <div class="chart">
+              <svg viewBox="0 0 318 60" style="display:block;width:100%">
+                <path d="M0 46 C 40 42 62 30 96 34 C 132 38 158 22 196 26 C 234 30 272 14 318 18"
+                      fill="none" stroke="#889964" stroke-width="2"/>
+              </svg>
+            </div>
+          </section>
+        </div>
+        <nav class="nav">
+          <div class="ni"><span class="ms">cottage</span>首页</div>
+          <div class="ni"><span class="ms">play_circle</span>课程</div>
+          <div class="nav-start"><div class="start-btn"><span class="ms">play_arrow</span></div></div>
+          <div class="ni"><span class="ms">bar_chart</span>统计</div>
+          <div class="ni"><span class="ms">person</span>我的</div>
+        </nav>
+      </div>
+      <div class="homebar"></div>
+    </div>
+  </div>
+
+  <!-- ============ 05 跑步中 ============ -->
+  <div class="phone-wrap">
+    <div class="phone-caption">05 跑步中</div>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="sb-r"><span class="sb-sig"><i></i><i></i><i></i><i></i></span><span class="sb-bat"></span></span></div>
+      <div class="screen" data-screen id="s5">
+        <span class="gps-chip">GPS 良好</span>
+        <div class="run-body">
+          <div class="rd-label">距离</div>
+          <div class="run-dist"><b>2.35</b><span class="u">公里</span></div>
+          <div class="ruler r6">
+            <span class="rail"></span>
+            <span class="mk" style="left:47%"></span>
+            <span class="labs"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span class="end">5 km</span></span>
+          </div>
+          <div class="run-grid">
+            <div class="rg"><em>时长</em><b>14:52</b></div>
+            <div class="rg"><em>配速</em><b>6'19"</b></div>
+            <div class="rg"><em>千卡</em><b>133</b></div>
+          </div>
+          <div class="run-actions">
+            <span class="ra"><span class="ms">lock</span></span>
+            <span class="ra pause"><span class="ms">pause</span></span>
+            <span class="ra stop"><span class="ms">stop</span></span>
+          </div>
+        </div>
+      </div>
+      <div class="homebar"></div>
+    </div>
+  </div>
+
+  <!-- ============ 06 跑步总结 ============ -->
+  <div class="phone-wrap">
+    <div class="phone-caption">06 跑步总结</div>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="sb-r"><span class="sb-sig"><i></i><i></i><i></i><i></i></span><span class="sb-bat"></span></span></div>
+      <div class="screen" data-screen id="s6">
+        <div class="scroll" style="display:flex;flex-direction:column">
+          <div class="sum-head">
+            <div class="badge-c"><span class="ms">emoji_events</span></div>
+            <h1>跑步完成！</h1>
+            <div class="sub">11月27日 周五 · 河畔晨跑</div>
+          </div>
+
+          <section class="map" style="margin-top:8px">
+            <svg viewBox="0 0 350 130">
+              <defs>
+                <pattern id="gp2" width="25" height="25" patternUnits="userSpaceOnUse">
+                  <path d="M25 0H0V25" fill="none" stroke="#242720" stroke-width="1"/>
+                </pattern>
+              </defs>
+              <rect width="350" height="130" fill="url(#gp2)"/>
+              <path d="M36 101 L64 82 L86 66 L110 72 L128 75 L152 59 L170 43 L196 49 L216 52 L236 42 L252 33 L280 39 L306 48"
+                    fill="none" stroke="#FF7136" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+              <circle cx="306" cy="48" r="4" fill="#FF7136"/>
+              <rect x="32" y="97" width="7" height="7" fill="none" stroke="#A3A89C" stroke-width="1.2"/>
+            </svg>
+          </section>
+
+          <div class="sum-km">
+            <span class="n"><b>5.10</b><span class="u">公里</span></span>
+            <span class="ms">ios_share</span>
+          </div>
+
+          <section class="mgrid">
+            <div class="mg"><em>时长</em><b>32:00</b></div>
+            <div class="mg"><em>配速</em><b>6'16"</b></div>
+            <div class="mg"><em>千卡</em><b>287</b></div>
+          </section>
+
+          <section class="card">
+            <div class="card-h">分段配速<span class="as">最快 6'09" +10"</span></div>
+            <div class="splits" style="padding-bottom:6px">
+              <div class="split"><span class="k">1</span><span class="track"><i style="width:70%"></i></span><span class="v">6'21"</span></div>
+              <div class="split"><span class="k">2</span><span class="track"><i style="width:46.7%"></i></span><span class="v">6'14"</span></div>
+              <div class="split"><span class="k">3</span><span class="track"><i style="width:56.7%"></i></span><span class="v">6'17"</span></div>
+              <div class="split fast"><span class="k">4</span><span class="track"><i style="width:30%"></i></span><span class="v">6'09"</span></div>
+              <div class="split"><span class="k">5</span><span class="track"><i style="width:63.3%"></i></span><span class="v">6'19"</span></div>
+            </div>
+          </section>
+
+          <div class="sum-done">
+            <div class="btn pri">完成</div>
+          </div>
+        </div>
+      </div>
+      <div class="homebar"></div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

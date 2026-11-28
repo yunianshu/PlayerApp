@@ -13,7 +13,7 @@ interface IconSupportDetails {
 // It must never be compiled by the legacy SDK22 source build.
 export default class LauncherIconSupport {
   private static busy: boolean = false;
-  private static names: string[] = ['runtrail_light', 'runtrail_dark', 'runtrail_editorial'];
+  private static styles: string[] = ['light', 'dark', 'editorial', 'readout', 'rhythm', 'journal'];
 
   static register(engine: FlutterEngine): void {
     const channel = new MethodChannel(
@@ -35,7 +35,7 @@ export default class LauncherIconSupport {
   }
 
   private static configured(icons: bundleManager.AlternateIconInfo[]): boolean {
-    return LauncherIconSupport.names.every((name: string) =>
+    return LauncherIconSupport.styles.map((style: string) => 'runtrail_' + style).every((name: string) =>
       icons.some((icon: bundleManager.AlternateIconInfo) => icon.iconName === name && icon.iconId > 0));
   }
 
@@ -57,7 +57,7 @@ export default class LauncherIconSupport {
       result.error('UNSUPPORTED', '桌面图标切换需要 API 26.0.0 或更新系统', null);
       return;
     }
-    if (style !== 'default' && style !== 'light' && style !== 'dark' && style !== 'editorial') {
+    if (style !== 'default' && !LauncherIconSupport.styles.includes(style)) {
       result.error('INVALID_STYLE', '未知桌面图标主题', null);
       return;
     }
@@ -71,7 +71,7 @@ export default class LauncherIconSupport {
     try {
       const icons = await bundleManager.getAlternateIcons();
       if (!LauncherIconSupport.configured(icons)) {
-        result.error('MISSING_ICONS', '安装包未包含完整的三主题备用图标', null);
+        result.error('MISSING_ICONS', '安装包未包含完整的六套主题备用图标', null);
         return;
       }
       for (const icon of icons) {

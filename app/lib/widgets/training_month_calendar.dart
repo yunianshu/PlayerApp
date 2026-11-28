@@ -395,18 +395,18 @@ class _TrainingMonthCalendarState extends State<TrainingMonthCalendar>
     final selected = date == widget.selectedDate;
     final status = result?.statusLabel ?? '无训练安排';
     final accent = rest || task == null ? p.textSecondary : p.accent;
-    final textAccent = p.isEditorial ? p.textPrimary : accent;
+    final textAccent = p.actionForeground;
     final keySession =
         task != null &&
         const {'LONG', 'TEMPO', 'INTERVAL', 'RACE', 'HILL'}.contains(task.type);
-    final pillText = keySession ? p.onAccent : textAccent;
+    final pillText = keySession ? p.onAccentSolid : textAccent;
     final background = task == null
         ? p.surface2
         : rest
         ? p.surface
         : Color.alphaBlend(
             // ignore: deprecated_member_use
-            p.accent.withOpacity(p.isDark ? .09 : .055),
+            p.accent.withOpacity(p.isDarkSurface ? .09 : .055),
             p.surface,
           );
     final border = selected

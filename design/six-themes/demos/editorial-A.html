@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>编辑风 · 展板 A — 数据统计 / 本周里程 / 跑步记录</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="editorial.css">
+</head>
+<body class="board">
+<div class="board-head">
+  <div class="board-title">跑迹 RunTrail · 编辑风 — 展板 A</div>
+  <div class="board-note">STATS / RUN — 数据统计 · 本周里程 · 跑步记录</div>
+</div>
+<div class="phones">
+
+  <!-- ============ A1 首页 · 数据统计 ============ -->
+  <div class="phone-wrap">
+    <div class="phone-caption">A1 · 首页 · 数据统计</div>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="right">
+        <svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="7.5" width="3" height="4" rx="0.8"/><rect x="5" y="5" width="3" height="6.5" rx="0.8"/><rect x="10" y="2.5" width="3" height="9" rx="0.8"/><rect x="15" y="0" width="3" height="11.5" rx="0.8"/></svg>
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><path d="M8 11.4 5.1 8.2a4.3 4.3 0 0 1 5.8 0Z"/><path d="M2.9 5.6a7.4 7.4 0 0 1 10.2 0l-1.5 1.6a5.3 5.3 0 0 0-7.2 0Z"/><path d="M.2 3a11 11 0 0 1 15.6 0l-1.5 1.5a8.9 8.9 0 0 0-12.6 0Z"/></svg>
+        <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="0.5" y="0.5" width="21" height="11" rx="3" stroke="currentColor" opacity="0.4"/><rect x="2.5" y="2.5" width="14" height="7" rx="1.5" fill="currentColor"/><rect x="22.7" y="3.7" width="1.8" height="4.6" rx="0.9" fill="currentColor" opacity="0.4"/></svg>
+      </span></div>
+      <div class="screen" data-screen>
+        <div class="scroll">
+          <div class="pad" style="padding-top:8px;">
+            <div class="kicker">Stats</div>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px;">
+              <div class="pagetitle">数据统计</div>
+              <div class="seg"><span>周</span><span class="on">月</span><span>年</span></div>
+            </div>
+
+            <!-- 主卡：本月汇总（墨底反色） -->
+            <div class="card-dark" style="margin-top:12px;padding:16px;">
+              <div class="hero-label">本月汇总</div>
+              <div style="display:flex;align-items:baseline;gap:8px;margin-top:6px;">
+                <div class="hero-num" style="font-size:48px;">47.5</div>
+                <div style="font-size:14px;color:var(--cream);">公里</div>
+              </div>
+              <div style="display:flex;gap:8px;margin-top:12px;">
+                <div class="hero-sub"><div class="v">8</div><div class="l">次数</div></div>
+                <div class="hero-sub"><div class="v">5:12:40</div><div class="l">时长</div></div>
+                <div class="hero-sub"><div class="v">6'35"</div><div class="l">平均配速</div></div>
+              </div>
+            </div>
+
+            <!-- 运动日历 -->
+            <div class="card" style="margin-top:12px;padding:14px 16px;">
+              <div class="card-head" style="margin-bottom:8px;">
+                <div class="card-title">运动日历</div>
+                <div style="font-size:12px;color:var(--ink2);"><span class="num">8/28</span> 天</div>
+              </div>
+              <div class="cal-head"><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div><div>日</div></div>
+              <div class="cal-row"><div><div class="cal-day">2</div></div><div><div class="cal-day">3</div></div><div><div class="cal-day">4</div></div><div><div class="cal-day">5</div></div><div><div class="cal-day">6</div></div><div><div class="cal-day">7</div></div><div><div class="cal-day">8</div></div></div>
+              <div class="cal-row"><div><div class="cal-day ran">9</div></div><div><div class="cal-day ran">10</div></div><div><div class="cal-day">11</div></div><div><div class="cal-day ran">12</div></div><div><div class="cal-day">13</div></div><div><div class="cal-day">14</div></div><div><div class="cal-day">15</div></div></div>
+              <div class="cal-row"><div><div class="cal-day">16</div></div><div><div class="cal-day ran">17</div></div><div><div class="cal-day">18</div></div><div><div class="cal-day ran">19</div></div><div><div class="cal-day">20</div></div><div><div class="cal-day">21</div></div><div><div class="cal-day ran">22</div></div></div>
+              <div class="cal-row"><div><div class="cal-day">23</div></div><div><div class="cal-day">24</div></div><div><div class="cal-day ran">25</div></div><div><div class="cal-day">26</div></div><div><div class="cal-day today">27</div></div><div><div class="cal-day">28</div></div><div><div class="cal-day">29</div></div></div>
+            </div>
+
+            <!-- 近 8 周里程 -->
+            <div class="card" style="margin-top:12px;padding:14px 16px;">
+              <div class="card-head" style="margin-bottom:10px;">
+                <div class="card-title">近 8 周里程</div>
+                <div style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--ink2);"><span class="dot"></span>km</div>
+              </div>
+              <div class="vbar">
+                <div class="col"><div class="val">0.0</div><div class="bar zero"></div><div class="xl">10/5</div></div>
+                <div class="col"><div class="val">12.4</div><div class="bar" style="height:37px;"></div><div class="xl">10/12</div></div>
+                <div class="col"><div class="val">18.6</div><div class="bar" style="height:56px;"></div><div class="xl">10/19</div></div>
+                <div class="col"><div class="val">9.2</div><div class="bar" style="height:28px;"></div><div class="xl">10/26</div></div>
+                <div class="col"><div class="val">0.0</div><div class="bar zero"></div><div class="xl">11/2</div></div>
+                <div class="col"><div class="val">21.5</div><div class="bar" style="height:64px;"></div><div class="xl">11/9</div></div>
+                <div class="col"><div class="val">15.8</div><div class="bar" style="height:47px;"></div><div class="xl">11/16</div></div>
+                <div class="col"><div class="val">10.2</div><div class="bar" style="height:30px;"></div><div class="xl today">11/23</div></div>
+              </div>
+            </div>
+
+            <!-- 个人纪录 -->
+            <div class="card" style="margin-top:10px;padding:14px 16px;">
+              <div class="card-title" style="margin-bottom:2px;">个人纪录</div>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;" class="hairline-top"><span style="font-size:13px;color:var(--ink2);">最快 1 公里</span><span class="num" style="font-size:15px;">5'52"</span></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;" class="hairline-top"><span style="font-size:13px;color:var(--ink2);">最快 5 公里</span><span class="num" style="font-size:15px;">31'40"</span></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;" class="hairline-top"><span style="font-size:13px;color:var(--ink2);">最快 10 公里</span><span class="num" style="font-size:15px;">1:06:12</span></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;" class="hairline-top"><span style="font-size:13px;color:var(--ink2);">最长单次</span><span class="num" style="font-size:15px;">15.00 <span style="font-family:var(--sans);font-weight:400;font-size:11px;color:var(--ink2);">km</span></span></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;" class="hairline-top"><span style="font-size:13px;color:var(--ink2);">最长时长</span><span class="num" style="font-size:15px;">1:42:20</span></div>
+            </div>
+
+            <!-- 本月对比 -->
+            <div class="card" style="margin-top:12px;padding:14px 16px;">
+              <div class="card-title" style="margin-bottom:8px;">本月对比</div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="ms" style="font-size:22px;color:var(--ink);">trending_up</span>
+                <span class="num" style="font-size:24px;">18%</span>
+              </div>
+              <div style="font-size:12px;color:var(--ink2);margin-top:6px;">本月 47.5 km · 上月 40.2 km</div>
+            </div>
+
+            <!-- 三张小卡 -->
+            <div style="display:flex;gap:8px;margin-top:12px;">
+              <div class="metric"><div class="m-l">平均配速</div><div class="m-v">6'35"</div><div style="font-size:10.5px;color:var(--ink3);margin-top:4px;">当前范围</div></div>
+              <div class="metric"><div class="m-l">最快配速</div><div class="m-v">6'09"</div><div style="font-size:10.5px;color:var(--ink3);margin-top:4px;">单次最佳</div></div>
+              <div class="metric"><div class="m-l">累计爬升</div><div class="m-v">214 <span style="font-family:var(--sans);font-weight:400;font-size:11px;color:var(--ink2);">m</span></div><div style="font-size:10.5px;color:var(--ink3);margin-top:4px;">当前范围</div></div>
+            </div>
+          </div>
+        </div>
+        <div class="dock">
+          <div class="d-item sel"><span class="ms">cottage</span><span class="d-label">首页</span></div>
+          <div class="d-item"><span class="ms">play_circle</span><span class="d-label">课程</span></div>
+          <div class="d-run"><span class="ms">play_arrow</span></div>
+          <div class="d-item"><span class="ms">bar_chart</span><span class="d-label">统计</span></div>
+          <div class="d-item"><span class="ms">person_outline</span><span class="d-label">我的</span></div>
+        </div>
+      </div>
+      <div class="homebar"></div>
+    </div>
+  </div>
+
+  <!-- ============ A2 统计 · 本周里程 ============ -->
+  <div class="phone-wrap">
+    <div class="phone-caption">A2 · 统计 · 本周里程</div>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="right">
+        <svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="7.5" width="3" height="4" rx="0.8"/><rect x="5" y="5" width="3" height="6.5" rx="0.8"/><rect x="10" y="2.5" width="3" height="9" rx="0.8"/><rect x="15" y="0" width="3" height="11.5" rx="0.8"/></svg>
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><path d="M8 11.4 5.1 8.2a4.3 4.3 0 0 1 5.8 0Z"/><path d="M2.9 5.6a7.4 7.4 0 0 1 10.2 0l-1.5 1.6a5.3 5.3 0 0 0-7.2 0Z"/><path d="M.2 3a11 11 0 0 1 15.6 0l-1.5 1.5a8.9 8.9 0 0 0-12.6 0Z"/></svg>
+        <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="0.5" y="0.5" width="21" height="11" rx="3" stroke="currentColor" opacity="0.4"/><rect x="2.5" y="2.5" width="14" height="7" rx="1.5" fill="currentColor"/><rect x="22.7" y="3.7" width="1.8" height="4.6" rx="0.9" fill="currentColor" opacity="0.4"/></svg>
+      </span></div>
+      <div class="screen" data-screen>
+        <div class="scroll">
+          <div class="pad" style="padding-top:8px;">
+            <div style="display:flex;align-items:baseline;justify-content:space-between;">
+              <div class="kicker">Run</div>
+              <div style="font-size:12px;color:var(--ink2);">下午好，跑者</div>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-top:2px;">
+              <div class="pagetitle">跑迹 RunTrail</div>
+              <div class="badge-chip" style="display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:12px;"><span class="ms" style="font-size:15px;">monitor_weight</span>记录体重</div>
+            </div>
+
+            <!-- 主卡：本周里程（纸面卡） -->
+            <div class="card" style="margin-top:8px;padding:14px 16px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <div style="font-size:14px;font-weight:700;">本周里程</div>
+                <div class="badge-chip" style="display:inline-flex;align-items:center;gap:4px;"><span class="ms" style="font-size:13px;">flag</span>目标 20 km</div>
+              </div>
+              <div style="display:flex;align-items:baseline;gap:7px;margin-top:8px;">
+                <span class="num" style="font-size:44px;line-height:1;">10.2</span>
+                <span style="font-size:14px;color:var(--ink2);">km</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;margin-top:10px;">
+                <div style="flex:1;height:8px;border-radius:2px;background:var(--surface2);overflow:hidden;">
+                  <div style="width:51%;height:100%;background:var(--accent);border-radius:2px;"></div>
+                </div>
+                <div style="font-size:11px;color:var(--ink3);white-space:nowrap;">周目标 51%</div>
+              </div>
+              <div style="display:flex;gap:8px;margin-top:8px;">
+                <div class="metric" style="padding:6px 6px;"><div class="m-l"><span class="ms">schedule</span>时长</div><div class="m-v" style="font-size:14px;margin-top:3px;">1:04:00</div></div>
+                <div class="metric" style="padding:6px 6px;"><div class="m-l"><span class="ms">local_fire_department</span>千卡</div><div class="m-v" style="font-size:14px;margin-top:3px;">581</div></div>
+              </div>
+            </div>
+
+            <!-- 马拉松训练计划 -->
+            <div class="card rowcard" style="margin-top:8px;border-radius:12px 12px 0 0;border-bottom:none;">
+              <div class="chip"><span class="ms">event_note</span></div>
+              <div>
+                <div class="rc-title">马拉松训练计划 · 我的赛事</div>
+                <div class="rc-sub">查看每日训练、配速和完成情况</div>
+              </div>
+              <div class="rc-right"><span class="ms">chevron_right</span></div>
+            </div>
+
+            <!-- 本次目标（配速目标） -->
+            <div class="card rowcard" style="border-radius:0;border-top:none;border-bottom:none;">
+              <div class="chip"><span class="ms">flag</span></div>
+              <div style="flex:1;">
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <span class="rc-title">本次目标</span>
+                  <span class="badge-chip">自由跑</span>
+                </div>
+                <div class="rc-sub" style="margin-top:3px;">不设完赛目标 · 按自由节奏记录</div>
+                <div class="rc-sub" style="color:var(--ink3);font-size:11.5px;">点击设定长跑距离、预期时间与每公里语音调整建议</div>
+              </div>
+              <div class="rc-right"><span class="ms">tune</span></div>
+            </div>
+
+            <!-- 手动补录 -->
+            <div class="card rowcard" style="border-radius:0 0 12px 12px;border-top:none;">
+              <div class="chip"><span class="ms">edit_note</span></div>
+              <div class="rc-title">手动补录</div>
+              <div class="rc-right"><span class="ms">chevron_right</span></div>
+            </div>
+
+            <!-- 本周活动 -->
+            <div class="card" style="margin-top:8px;padding:12px 16px;">
+              <div class="card-head" style="margin-bottom:8px;">
+                <div class="card-title">本周活动</div>
+                <div style="display:flex;align-items:center;gap:5px;font-size:11px;color:var(--ink2);"><span class="dot"></span>公里</div>
+              </div>
+              <div class="vbar" style="padding:0 6px;">
+                <div class="col"><div class="bar zero"></div><div class="xl">一</div></div>
+                <div class="col"><div class="bar zero"></div><div class="xl">二</div></div>
+                <div class="col"><div class="val">5.1</div><div class="bar" style="height:32px;"></div><div class="xl">三</div></div>
+                <div class="col"><div class="bar zero"></div><div class="xl">四</div></div>
+                <div class="col"><div class="val">5.10</div><div class="bar" style="height:32px;"></div><div class="xl today">五</div></div>
+                <div class="col"><div class="bar zero"></div><div class="xl">六</div></div>
+                <div class="col"><div class="bar zero"></div><div class="xl">日</div></div>
+              </div>
+            </div>
+
+            <!-- 最近跑步 -->
+            <div class="card" style="margin-top:8px;padding:10px 16px 2px;">
+              <div class="card-head" style="margin-bottom:2px;">
+                <div class="card-title">最近跑步</div>
+                <div style="font-size:12px;color:var(--ink2);">全部</div>
+              </div>
+              <div style="display:flex;align-items:center;padding:8px 0;">
+                <div>
+                  <div style="font-size:11px;color:var(--ink3);">今天 07:30</div>
+                  <div style="font-size:14px;font-weight:700;margin-top:2px;">河畔晨跑</div>
+                  <div style="font-size:12px;color:var(--ink2);margin-top:2px;">配速 6'16" · 32:00</div>
+                </div>
+                <div style="margin-left:auto;text-align:right;"><span class="num" style="font-size:18px;">5.10</span> <span style="font-size:11px;color:var(--ink2);">km</span></div>
+              </div>
+              <div style="display:flex;align-items:center;padding:8px 0;" class="hairline-top">
+                <div>
+                  <div style="font-size:11px;color:var(--ink3);">11/25 07:10</div>
+                  <div style="font-size:14px;font-weight:700;margin-top:2px;">晨跑</div>
+                  <div style="font-size:12px;color:var(--ink2);margin-top:2px;">配速 6'32" · 32:40</div>
+                </div>
+                <div style="margin-left:auto;text-align:right;"><span class="num" style="font-size:18px;">5.10</span> <span style="font-size:11px;color:var(--ink2);">km</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="dock">
+          <div class="d-item"><span class="ms">cottage</span><span class="d-label">首页</span></div>
+          <div class="d-item"><span class="ms">play_circle</span><span class="d-label">课程</span></div>
+          <div class="d-run"><span class="ms">play_arrow</span></div>
+          <div class="d-item sel"><span class="ms">bar_chart</span><span class="d-label">统计</span></div>
+          <div class="d-item"><span class="ms">person_outline</span><span class="d-label">我的</span></div>
+        </div>
+      </div>
+      <div class="homebar"></div>
+    </div>
+  </div>
+
+  <!-- ============ A3 跑步记录 ============ -->
+  <div class="phone-wrap">
+    <div class="phone-caption">A3 · 跑步记录</div>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="right">
+        <svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="7.5" width="3" height="4" rx="0.8"/><rect x="5" y="5" width="3" height="6.5" rx="0.8"/><rect x="10" y="2.5" width="3" height="9" rx="0.8"/><rect x="15" y="0" width="3" height="11.5" rx="0.8"/></svg>
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><path d="M8 11.4 5.1 8.2a4.3 4.3 0 0 1 5.8 0Z"/><path d="M2.9 5.6a7.4 7.4 0 0 1 10.2 0l-1.5 1.6a5.3 5.3 0 0 0-7.2 0Z"/><path d="M.2 3a11 11 0 0 1 15.6 0l-1.5 1.5a8.9 8.9 0 0 0-12.6 0Z"/></svg>
+        <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="0.5" y="0.5" width="21" height="11" rx="3" stroke="currentColor" opacity="0.4"/><rect x="2.5" y="2.5" width="14" height="7" rx="1.5" fill="currentColor"/><rect x="22.7" y="3.7" width="1.8" height="4.6" rx="0.9" fill="currentColor" opacity="0.4"/></svg>
+      </span></div>
+      <div class="screen" data-screen>
+        <div class="topbar">
+          <span class="ms" style="font-size:22px;">arrow_back</span>
+          <span class="tb-title">跑步记录</span>
+          <div class="seg" style="margin-left:auto;border-radius:12px;"><span class="ms" style="padding:7px 10px;color:var(--ink);">chevron_left</span><span class="on" style="border-left:1px solid var(--stroke);">11 月</span><span class="ms" style="padding:7px 10px;color:var(--ink);border-left:1px solid var(--stroke);">chevron_right</span></div>
+        </div>
+        <div class="scroll">
+          <div class="pad" style="padding-top:12px;">
+            <!-- 当月卡（墨底反色） -->
+            <div class="card-dark" style="padding:16px 20px;">
+              <div style="display:flex;align-items:flex-end;justify-content:space-between;">
+                <div>
+                  <div class="hero-label">2026年11月</div>
+                  <div style="display:flex;align-items:baseline;gap:7px;margin-top:8px;">
+                    <span class="hero-num" style="font-size:42px;">47.5</span>
+                    <span style="font-size:13px;color:var(--cream);">公里</span>
+                  </div>
+                </div>
+                <div style="display:flex;gap:22px;text-align:right;">
+                  <div><div class="num" style="font-size:20px;color:var(--cream);">8</div><div style="font-size:11px;color:var(--cream70);margin-top:3px;">次数</div></div>
+                  <div><div class="num" style="font-size:20px;color:var(--cream);">5:12:40</div><div style="font-size:11px;color:var(--cream70);margin-top:3px;">时长</div></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 本周 -->
+            <div style="margin-top:16px;display:flex;align-items:baseline;gap:8px;">
+              <span style="font-size:14px;font-weight:700;">本周</span>
+              <span style="font-size:12px;color:var(--ink2);">10.2 km · 2 次</span>
+            </div>
+            <div class="card" style="margin-top:8px;padding:0 16px;">
+              <div style="display:flex;align-items:center;padding:12px 0;">
+                <span class="dot"></span>
+                <div style="margin-left:12px;">
+                  <div style="font-size:11px;color:var(--ink3);">今天 07:30</div>
+                  <div style="font-size:14px;font-weight:700;margin-top:2px;">河畔晨跑</div>
+                  <div style="font-size:12px;color:var(--ink2);margin-top:2px;">32:00 · 6'16"/公里</div>
+                </div>
+                <div style="margin-left:auto;text-align:right;"><span class="num" style="font-size:17px;">5.10</span> <span style="font-size:11px;color:var(--ink2);">km</span></div>
+              </div>
+              <div style="display:flex;align-items:center;padding:12px 0;" class="hairline-top">
+                <span class="dot"></span>
+                <div style="margin-left:12px;">
+                  <div style="font-size:11px;color:var(--ink3);">11/25 07:10</div>
+                  <div style="font-size:14px;font-weight:700;margin-top:2px;">晨跑</div>
+                  <div style="font-size:12px;color:var(--ink2);margin-top:2px;">32:40 · 6'32"</div>
+                </div>
+                <div style="margin-left:auto;text-align:right;"><span class="num" style="font-size:17px;">5.10</span> <span style="font-size:11px;color:var(--ink2);">km</span></div>
+              </div>
+            </div>
+
+            <!-- 上周 -->
+            <div style="margin-top:16px;display:flex;align-items:baseline;gap:8px;">
+              <span style="font-size:14px;font-weight:700;">上周</span>
+              <span style="font-size:12px;color:var(--ink2);">15.8 km · 3 次</span>
+            </div>
+            <div class="card" style="margin-top:8px;padding:0 16px;">
+              <div style="display:flex;align-items:center;padding:12px 0;">
+                <span class="dot"></span>
+                <div style="margin-left:12px;">
+                  <div style="font-size:11px;color:var(--ink3);">11/22 07:05</div>
+                  <div style="font-size:14px;font-weight:700;margin-top:2px;">长距离慢跑</div>
+                  <div style="font-size:12px;color:var(--ink2);margin-top:2px;">35:50 · 6'45"</div>
+                </div>
+                <div style="margin-left:auto;text-align:right;"><span class="num" style="font-size:17px;">5.30</span> <span style="font-size:11px;color:var(--ink2);">km</span></div>
+              </div>
+              <div style="display:flex;align-items:center;padding:12px 0;" class="hairline-top">
+                <span class="dot"></span>
+                <div style="margin-left:12px;">
+                  <div style="font-size:11px;color:var(--ink3);">11/19 07:15</div>
+                  <div style="font-size:14px;font-weight:700;margin-top:2px;">恢复跑</div>
+                  <div style="font-size:12px;color:var(--ink2);margin-top:2px;">35:20 · 6'40"</div>
+                </div>
+                <div style="margin-left:auto;text-align:right;"><span class="num" style="font-size:17px;">5.30</span> <span style="font-size:11px;color:var(--ink2);">km</span></div>
+              </div>
+              <div style="display:flex;align-items:center;padding:12px 0;" class="hairline-top">
+                <span class="dot"></span>
+                <div style="margin-left:12px;">
+                  <div style="font-size:11px;color:var(--ink3);">11/17 07:20</div>
+                  <div style="font-size:14px;font-weight:700;margin-top:2px;">轻松跑</div>
+                  <div style="font-size:12px;color:var(--ink2);margin-top:2px;">34:30 · 6'37"</div>
+                </div>
+                <div style="margin-left:auto;text-align:right;"><span class="num" style="font-size:17px;">5.20</span> <span style="font-size:11px;color:var(--ink2);">km</span></div>
+              </div>
+            </div>
+
+            <!-- 更早 -->
+            <div style="margin-top:16px;display:flex;align-items:baseline;gap:8px;">
+              <span style="font-size:14px;font-weight:700;">更早</span>
+              <span style="font-size:12px;color:var(--ink2);">21.5 km · 3 次</span>
+            </div>
+            <div class="card" style="margin-top:8px;padding:0 16px;">
+              <div style="display:flex;align-items:center;padding:12px 0;">
+                <span class="dot"></span>
+                <div style="margin-left:12px;">
+                  <div style="font-size:11px;color:var(--ink3);">11/12 07:00</div>
+                  <div style="font-size:14px;font-weight:700;margin-top:2px;">轻松跑</div>
+                  <div style="font-size:12px;color:var(--ink2);margin-top:2px;">42:30 · 6'15"</div>
+                </div>
+                <div style="margin-left:auto;text-align:right;"><span class="num" style="font-size:17px;">6.80</span> <span style="font-size:11px;color:var(--ink2);">km</span></div>
+              </div>
+              <div style="display:flex;align-items:center;padding:12px 0;" class="hairline-top">
+                <span class="dot"></span>
+                <div style="margin-left:12px;">
+                  <div style="font-size:11px;color:var(--ink3);">11/10 07:30</div>
+                  <div style="font-size:14px;font-weight:700;margin-top:2px;">晨跑</div>
+                  <div style="font-size:12px;color:var(--ink2);margin-top:2px;">40:30 · 6'14"</div>
+                </div>
+                <div style="margin-left:auto;text-align:right;"><span class="num" style="font-size:17px;">6.50</span> <span style="font-size:11px;color:var(--ink2);">km</span></div>
+              </div>
+              <div style="display:flex;align-items:center;padding:12px 0;" class="hairline-top">
+                <span class="dot"></span>
+                <div style="margin-left:12px;">
+                  <div style="font-size:11px;color:var(--ink3);">11/9 06:50</div>
+                  <div style="font-size:14px;font-weight:700;margin-top:2px;">长距离慢跑</div>
+                  <div style="font-size:12px;color:var(--ink2);margin-top:2px;">50:10 · 6'07"</div>
+                </div>
+                <div style="margin-left:auto;text-align:right;"><span class="num" style="font-size:17px;">8.20</span> <span style="font-size:11px;color:var(--ink2);">km</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="homebar"></div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

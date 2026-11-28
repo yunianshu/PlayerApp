@@ -20,8 +20,8 @@ class RunPoster extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final r = record;
-    final displayFont = c.isEditorial ? 'Playfair Display' : null;
-    final displayFontFallback = c.isEditorial ? const ['Noto Sans SC'] : null;
+    final displayFont = c.displayFont;
+    final displayFontFallback = c.displayFontFallback;
     return Container(
       width: size.width,
       height: size.height,
@@ -100,8 +100,8 @@ class RunPoster extends StatelessWidget {
                   fontFamilyFallback: displayFontFallback,
                   fontSize: 56,
                   fontWeight: FontWeight.bold,
-                  // 编辑风荧光绿在米底对比不足（1.29），大数字用墨色。
-                  color: c.isEditorial ? c.textPrimary : c.accent,
+                  // 强调色画在纸面上不够清楚的主题（编辑风）大数字用墨色。
+                  color: c.actionForeground,
                   height: 1,
                 ),
               ),

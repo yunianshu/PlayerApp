@@ -325,7 +325,7 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
     focusedBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(AppRadius.sm),
       borderSide: BorderSide(
-        color: _p.isEditorial ? _p.textPrimary : _p.accent,
+        color: _p.actionForeground,
         width: 2,
       ),
     ),
@@ -468,7 +468,7 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(
                 color: index == _step
-                    ? (_p.isEditorial ? _p.accent : _p.accentSoft)
+                    ? (_p.accentOnPaper ? _p.accentSoft : _p.accent)
                     : Colors.transparent,
                 borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
@@ -614,8 +614,7 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
         return FilterChip(
           backgroundColor: _p.surface,
           selectedColor: Color.alphaBlend(
-            // ignore: deprecated_member_use
-            (_p.isEditorial ? _p.textPrimary : _p.accent).withOpacity(.12),
+            _p.accentSoft,
             _p.surface,
           ),
           side: BorderSide(color: _p.stroke),
@@ -651,11 +650,7 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
     showCheckmark: false,
     onSelected: (_) => setState(() => _timeGoal = value),
     backgroundColor: _p.surface,
-    selectedColor: Color.alphaBlend(
-      // ignore: deprecated_member_use
-      (_p.isEditorial ? _p.textPrimary : _p.accent).withOpacity(.12),
-      _p.surface,
-    ),
+    selectedColor: Color.alphaBlend(_p.accentSoft, _p.surface),
     side: BorderSide(color: _p.stroke),
     surfaceTintColor: Colors.transparent,
     avatar: Icon(icon, size: 18, color: _p.textPrimary),
@@ -909,7 +904,7 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
                         width: 24,
                         decoration: BoxDecoration(
                           color: i == 0
-                              ? (_p.isEditorial ? _p.textPrimary : _p.accent)
+                              ? _p.actionForeground
                               : _p.accentSoft,
                           borderRadius: BorderRadius.circular(4),
                         ),

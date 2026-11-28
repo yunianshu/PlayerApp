@@ -224,7 +224,7 @@ class _BodyWeightPageState extends State<BodyWeightPage> {
                             child: CustomPaint(
                               painter: WeightTrendPainter(
                                 recent,
-                                p.isEditorial ? p.textPrimary : p.accent,
+                                p.actionForeground,
                                 p.stroke,
                                 p.textSecondary,
                               ),

@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>起跑读数 · 展板 C</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="readout.css">
+<style>
+/* 本展板微调 */
+#s7 .me-head { padding-top: 10px; }
+#s7 .avatar { width: 48px; height: 48px; }
+#s7 .avatar .ms { font-size: 26px; }
+#s7 .stat3 { margin-top: 10px; }
+#s7 .stat3 .tile { padding: 8px 10px 9px; }
+#s7 .stat3 .tile b { font-size: 19px; margin-top: 2px; }
+#s7 .card-h { padding: 10px 16px 8px; }
+#s7 .rows { padding: 0 16px; }
+#s7 .row { min-height: 38px; padding: 5px 0; }
+#s7 .goal-num { font: 700 20px/1 var(--num); color: var(--accent); letter-spacing: .5px; }
+.goal-line { display: flex; justify-content: space-between; align-items: baseline; }
+.goal-line b.t { font-size: 14px; font-weight: 700; }
+#s7 .brow .bd { width: 34px; height: 34px; }
+#s7 .brow .bd .ms { font-size: 17px; }
+#s7 .card-b { padding: 8px 16px 10px; }
+#s7 .prog { margin-top: 8px; }
+#s9 .wt-chart svg { display: block; width: 100%; }
+.wt-row { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--divider); margin-top: 10px; padding-top: 10px; }
+.wt-row .ms { color: var(--sage); font-size: 18px; }
+.wt-row b { font: 700 17px var(--num); }
+.wt-row .hint { margin-left: auto; }
+</style>
+</head>
+<body class="board">
+<div class="board-head">
+  <div class="board-title">起跑读数 <em>/</em> 展板 C</div>
+  <div class="board-note">我的 ｜ 课程 ｜ 体重记录 —— 通栏设置行 · 右对齐读数 · 账页式列表</div>
+</div>
+<div class="phones">
+
+  <!-- ============ 07 我的 ============ -->
+  <div class="phone-wrap">
+    <div class="phone-caption">07 我的</div>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="sb-r"><span class="sb-sig"><i></i><i></i><i></i><i></i></span><span class="sb-bat"></span></span></div>
+      <div class="screen" data-screen id="s7">
+        <div class="scroll">
+          <header class="pt">
+            <div class="kicker">Profile</div>
+          </header>
+          <section class="me-head">
+            <div class="avatar"><span class="ms">person</span></div>
+            <div class="me-main">
+              <div class="me-name">跑者<span class="lv">LV2</span></div>
+              <div class="me-sub">累计跑步 42 天</div>
+            </div>
+            <span class="icon-btn"><span class="ms">palette</span></span>
+          </section>
+
+          <div class="stat3">
+            <div class="tile"><em>累计里程</em><b>128.6</b></div>
+            <div class="tile"><em>总时长</em><b>14:06</b></div>
+            <div class="tile"><em>累计次数</em><b>42</b></div>
+          </div>
+
+          <section class="card">
+            <div class="card-b" style="padding:11px 16px 12px">
+              <div class="goal-line"><b class="t">年度目标</b><span class="goal-num">77%</span></div>
+              <div class="hint" style="margin-top:5px">386.2 / 500.0 km · 还差 113.8 km</div>
+              <div class="prog"><i style="width:77.2%"></i><span class="mk" style="left:77.2%"></span></div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-h">成就徽章<span class="as">已解锁 6</span></div>
+            <div class="card-b" style="padding:10px 16px 12px">
+              <div class="brow">
+                <span class="bd"><span class="ms">emoji_events</span></span>
+                <span class="bd"><span class="ms">military_tech</span></span>
+                <span class="bd"><span class="ms">bolt</span></span>
+                <span class="bd"><span class="ms">local_fire_department</span></span>
+                <span class="bd"><span class="ms">terrain</span></span>
+                <span class="bd"><span class="ms">workspace_premium</span></span>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-h">目标设置</div>
+            <div class="rows">
+              <div class="row"><span class="main"><b>每周目标</b></span><span class="val">20<span class="u">km</span></span></div>
+              <div class="row"><span class="main"><b>年度目标</b></span><span class="val">500<span class="u">km</span></span></div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-h">记录设置</div>
+            <div class="rows">
+              <div class="row"><span class="main"><b>自动暂停</b></span><span class="sw"></span></div>
+              <div class="row"><span class="main"><b>跑步时屏幕常亮</b></span><span class="sw on"></span></div>
+              <div class="row"><span class="main"><b>语音播报</b></span><span class="val txt">关</span></div>
+              <div class="row"><span class="main"><b>配速提醒</b></span><span class="val txt">关</span></div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-h">通用设置</div>
+            <div class="rows">
+              <div class="row"><span class="main"><b>体重记录</b></span><span class="ms chev">chevron_right</span></div>
+              <div class="row"><span class="main"><b>AI 服务设置</b></span><span class="ms chev">chevron_right</span></div>
+              <div class="row"><span class="main"><b>外观主题</b></span><span class="val txt">起跑读数</span></div>
+              <div class="row"><span class="main"><b>桌面图标跟随主题</b></span><span class="sw on"></span></div>
+              <div class="row"><span class="main"><b>语言</b></span><span class="val txt">简体中文</span></div>
+              <div class="row"><span class="main"><b>诊断日志</b></span><span class="ms chev">chevron_right</span></div>
+              <div class="row"><span class="main"><b>关于跑迹</b></span><span class="val txt">v1.3.16</span></div>
+            </div>
+          </section>
+        </div>
+        <nav class="nav">
+          <div class="ni"><span class="ms">cottage</span>首页</div>
+          <div class="ni"><span class="ms">play_circle</span>课程</div>
+          <div class="nav-start"><div class="start-btn"><span class="ms">play_arrow</span></div></div>
+          <div class="ni"><span class="ms">bar_chart</span>统计</div>
+          <div class="ni on"><span class="ms">person</span>我的</div>
+        </nav>
+      </div>
+      <div class="homebar"></div>
+    </div>
+  </div>
+
+  <!-- ============ 08 课程 ============ -->
+  <div class="phone-wrap">
+    <div class="phone-caption">08 课程</div>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="sb-r"><span class="sb-sig"><i></i><i></i><i></i><i></i></span><span class="sb-bat"></span></span></div>
+      <div class="screen" data-screen id="s8">
+        <div class="scroll">
+          <header class="pt">
+            <div class="kicker">Courses</div>
+            <div class="pt-row"><h1>跑步课程</h1></div>
+          </header>
+
+          <section class="course-card">
+            <img src="../../../app/assets/exercises/warmup_course_cover.jpg" alt="跑前热身">
+            <div class="cc-main">
+              <b>跑前热身</b>
+              <div class="desc">从原地慢跑开始，逐步活动全身</div>
+              <div class="cc-meta">6 个动作 · 03:20</div>
+            </div>
+            <span class="cc-play"><span class="ms">play_arrow</span></span>
+          </section>
+
+          <section class="course-card">
+            <img src="../../../app/assets/exercises/bend_left_hamstring_stretch.png" alt="跑后拉伸">
+            <div class="cc-main">
+              <b>跑后拉伸</b>
+              <div class="desc">静态拉伸主要肌群，配合深呼吸帮助身体恢复</div>
+              <div class="cc-meta">10 个动作 · 04:00</div>
+            </div>
+            <span class="cc-play"><span class="ms">play_arrow</span></span>
+          </section>
+        </div>
+        <nav class="nav">
+          <div class="ni"><span class="ms">cottage</span>首页</div>
+          <div class="ni on"><span class="ms">play_circle</span>课程</div>
+          <div class="nav-start"><div class="start-btn"><span class="ms">play_arrow</span></div></div>
+          <div class="ni"><span class="ms">bar_chart</span>统计</div>
+          <div class="ni"><span class="ms">person</span>我的</div>
+        </nav>
+      </div>
+      <div class="homebar"></div>
+    </div>
+  </div>
+
+  <!-- ============ 09 体重记录 ============ -->
+  <div class="phone-wrap">
+    <div class="phone-caption">09 体重记录</div>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="sb-r"><span class="sb-sig"><i></i><i></i><i></i><i></i></span><span class="sb-bat"></span></span></div>
+      <div class="screen" data-screen id="s9">
+        <div class="scroll">
+          <header class="appbar">
+            <span class="icon-btn"><span class="ms">arrow_back</span></span>
+            <span class="ttl">体重记录</span>
+            <span style="width:40px"></span>
+          </header>
+
+          <div style="margin:10px 20px 0"><div class="btn pri"><span class="ms">add</span>记录体重</div></div>
+
+          <div class="wt-note">
+            <b>近 90 天实测记录</b>
+            <span>8月30日 – 11月27日</span>
+          </div>
+
+          <section class="card">
+            <div class="card-b wt-chart" style="padding:14px 16px 12px">
+              <svg viewBox="0 0 318 158">
+                <line x1="0" y1="34" x2="318" y2="34" stroke="#242720" stroke-width="1"/>
+                <line x1="0" y1="78" x2="318" y2="78" stroke="#242720" stroke-width="1"/>
+                <line x1="0" y1="122" x2="318" y2="122" stroke="#242720" stroke-width="1"/>
+                <path d="M8 42 C 40 48, 62 40, 92 56 C 122 70, 142 64, 172 78 C 202 90, 224 86, 250 100 C 272 110, 294 108, 306 116"
+                      fill="none" stroke="#889964" stroke-width="2"/>
+                <circle cx="8" cy="42" r="3" fill="none" stroke="#A3A89C" stroke-width="1.5"/>
+                <circle cx="306" cy="116" r="4.5" fill="#FF7136"/>
+                <text x="20" y="30" font-family="Barlow Condensed" font-weight="700" font-size="14" fill="#A3A89C">65.0 kg</text>
+                <text x="242" y="102" font-family="Barlow Condensed" font-weight="700" font-size="17" fill="#FF7136">62.4 kg</text>
+              </svg>
+              <div class="wt-row">
+                <span class="ms">trending_down</span>
+                <b>-2.6 kg</b>
+                <span class="hint">较最早一次实测</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-h">最近记录</div>
+            <div class="rows">
+              <div class="row hot">
+                <span class="lead">11/27<small>今天</small></span>
+                <span class="main"><b>实测体重</b></span>
+                <span class="val">62.4<span class="u">kg</span></span>
+              </div>
+              <div class="row">
+                <span class="lead">11/20<small>周五</small></span>
+                <span class="main"><b>实测体重</b></span>
+                <span class="val">62.9<span class="u">kg</span></span>
+              </div>
+              <div class="row">
+                <span class="lead">11/13<small>周五</small></span>
+                <span class="main"><b>实测体重</b></span>
+                <span class="val">63.1<span class="u">kg</span></span>
+              </div>
+            </div>
+          </section>
+        </div>
+        <nav class="nav">
+          <div class="ni"><span class="ms">cottage</span>首页</div>
+          <div class="ni"><span class="ms">play_circle</span>课程</div>
+          <div class="nav-start"><div class="start-btn"><span class="ms">play_arrow</span></div></div>
+          <div class="ni"><span class="ms">bar_chart</span>统计</div>
+          <div class="ni"><span class="ms">person</span>我的</div>
+        </nav>
+      </div>
+      <div class="homebar"></div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

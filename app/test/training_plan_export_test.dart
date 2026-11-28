@@ -106,11 +106,7 @@ void main() {
     },
   );
 
-  for (final palette in [
-    AppPalette.light,
-    AppPalette.dark,
-    AppPalette.editorial,
-  ]) {
+  for (final palette in AppPalette.values) {
     testWidgets(
       'full PNG includes every date and both year/month boundaries (${palette.bg})',
       (tester) async {

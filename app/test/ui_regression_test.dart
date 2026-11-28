@@ -231,6 +231,9 @@ void main() {
     AppThemeMode.light,
     AppThemeMode.dark,
     AppThemeMode.editorial,
+    AppThemeMode.readout,
+    AppThemeMode.rhythm,
+    AppThemeMode.journal,
   ]) {
     testWidgets('320px navigation works in ${mode.name} theme', (tester) async {
       tester.view.physicalSize = const Size(320, 800);

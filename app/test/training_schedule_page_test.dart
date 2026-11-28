@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 import 'package:runtrail/core/calendar.dart';
 import 'package:runtrail/core/theme.dart';
 import 'package:runtrail/core/theme_controller.dart';
-import 'package:runtrail/core/training_plan_style.dart';
 import 'package:runtrail/pages/training_schedule_page.dart';
 import 'package:runtrail/services/marathon_training_service.dart';
 import 'package:runtrail/widgets/training_plan_nav_bar.dart';
@@ -28,24 +28,27 @@ Future<void> open(
   DateTime today, {
   double scale = 1,
   List<TrainingTask> plan = tasks,
-  TrainingPlanStyle style = TrainingPlanStyle.rhythm,
+  AppThemeStyle style = AppThemeStyle.rhythm,
   bool weekly = false,
-  bool dark = false,
 }) async {
   tester.view.physicalSize = const Size(320, 700);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
+  // 训练页的外观就是应用主题：安排页从 ThemeController 取当前主题。
+  final controller = ThemeController()
+    ..mode = AppThemeMode.values.byName(style.name);
+  addTearDown(controller.dispose);
   await tester.pumpWidget(
-    MaterialApp(
-      theme: buildTheme(dark ? AppThemeStyle.dark : AppThemeStyle.light),
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context)
-            .copyWith(textScaler: TextScaler.linear(scale)),
-        child: child!,
-      ),
-      home: TrainingPlanAppearance(
-        style: style,
-        child: TrainingSchedulePage(
+    ChangeNotifierProvider.value(
+      value: controller,
+      child: MaterialApp(
+        theme: buildTheme(controller.effectiveStyle),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(scale)),
+          child: child!,
+        ),
+        home: TrainingSchedulePage(
           planName: '我的赛事',
           tasks: plan,
           today: today,
@@ -94,17 +97,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(week, findsOneWidget);
   });
-  for (final style in TrainingPlanStyle.values) {
+  for (final style in AppThemeStyle.values) {
     testWidgets('${style.name} 月份定位与展开在窄屏可用', (tester) async {
       await open(
         tester,
         start,
         plan: longPlan,
         style: style,
-        dark: true,
         scale: 1.6,
       );
-      if (style == TrainingPlanStyle.journal) {
+      if (style == AppThemeStyle.journal) {
         final january = find.byKey(const ValueKey('schedule-month-2027-1'));
         await tester.ensureVisible(january);
         await tap(tester, january);
@@ -133,7 +135,6 @@ void main() {
         tester,
         start,
         weekly: true,
-        dark: true,
         scale: 2,
         style: style,
         plan: const [

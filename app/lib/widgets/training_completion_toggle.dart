@@ -36,7 +36,7 @@ class TrainingCompletionToggle extends StatelessWidget {
     final ring = enabled || busy
         ? palette.textSecondary
         : scaleAlpha(palette.textSecondary, .35);
-    final check = palette.isDark ? palette.bg : palette.onAccent;
+    final check = palette.onAccentSolid;
 
     return MergeSemantics(
       child: Semantics(

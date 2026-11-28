@@ -152,7 +152,7 @@ def prepare_launcher_icons(stage: Path) -> None:
         raise RuntimeError("alternateIcons is supported only for bundleType app")
     if app_config.get("alternateIcons"):
         raise RuntimeError("Existing alternateIcons need review before applying this overlay")
-    styles = ("light", "dark", "editorial")
+    styles = ("light", "dark", "editorial", "readout", "rhythm", "journal")
     app_config["alternateIcons"] = [
         {"name": "runtrail_" + style, "icon": "$media:launcher_" + style}
         for style in styles]

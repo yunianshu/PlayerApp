@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>高燃运动 · C — 我的 / 课程 / 体重记录</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="dark.css">
+</head>
+<body class="board">
+<div class="board-head">
+  <div class="board-title"><span class="ms">bolt</span>高燃运动 · C — 个人与身体</div>
+  <div class="board-note">设置行用发丝线分行 · 开关选中即珊瑚橙 · 课程缩略图为应用内实拍素材</div>
+</div>
+<div class="phones">
+
+  <!-- ==================== 我的 ==================== -->
+  <div class="phone-wrap">
+    <div class="phone-caption"><b>我的</b>累计 · 目标 · 徽章 · 设置</div>
+    <div class="phone">
+      <div class="statusbar">
+        <span>9:41</span>
+        <span class="sb-r"><svg width="58" height="12" viewBox="0 0 58 12" fill="#F5F2EE"><rect x="0" y="7.5" width="2.5" height="4" rx="0.8"/><rect x="4" y="5.5" width="2.5" height="6" rx="0.8"/><rect x="8" y="3.5" width="2.5" height="8" rx="0.8"/><rect x="12" y="1.5" width="2.5" height="10" rx="0.8"/><path d="M22 5.2a8.4 8.4 0 0 1 11 0" stroke="#F5F2EE" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M24.2 7.8a4.8 4.8 0 0 1 6.6 0" stroke="#F5F2EE" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="27.5" cy="10.2" r="1.4"/><rect x="38.5" y="2" width="15" height="8.5" rx="2.5" fill="none" stroke="#F5F2EE" stroke-opacity=".5"/><rect x="40.5" y="4" width="9" height="4.5" rx="1"/><rect x="55" y="4.6" width="2" height="3.3" rx="1" fill-opacity=".5"/></svg></span>
+      </div>
+      <div class="screen" data-screen id="c-profile">
+        <div class="scroll" style="padding-top:12px;">
+
+          <!-- 头部 -->
+          <div class="me-head">
+            <span class="avatar"><span class="ms">person</span></span>
+            <div style="flex:1;">
+              <div style="font-size:20px;font-weight:700;">跑者<span class="lv">LV2</span></div>
+              <div class="sub" style="margin-top:3px;">累计跑步 42 天</div>
+            </div>
+            <span class="ms" style="font-size:22px;color:var(--ink2);">palette</span>
+          </div>
+
+          <!-- 三张统计卡 -->
+          <div class="mgrid" style="margin-top:12px;">
+            <div class="mtile"><div class="v" style="margin-top:0;">128.6</div><div class="lab" style="margin-top:6px;justify-content:center;">累计里程</div></div>
+            <div class="mtile"><div class="v" style="margin-top:0;">14:06</div><div class="lab" style="margin-top:6px;justify-content:center;">总时长</div></div>
+            <div class="mtile"><div class="v" style="margin-top:0;">42</div><div class="lab" style="margin-top:6px;justify-content:center;">累计次数</div></div>
+          </div>
+
+          <!-- 年度目标 -->
+          <div class="card" style="margin-top:10px;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="ic" style="width:34px;height:34px;border-radius:17px;background:var(--s2);display:flex;align-items:center;justify-content:center;"><span class="ms" style="font-size:17px;color:var(--acc);">flag</span></span>
+              <span style="flex:1;font-size:15px;font-weight:700;">年度目标</span>
+              <span style="font-size:20px;font-weight:700;color:var(--acc);">77%</span>
+            </div>
+            <div class="sub" style="margin:6px 2px 8px;">386.2 / 500.0 km · 还差 113.8 km</div>
+            <div class="prog"><i style="width:77%;"></i></div>
+          </div>
+
+          <!-- 徽章 -->
+          <div class="card" style="margin-top:10px;">
+            <div class="card-head" style="margin-bottom:8px;"><span class="h-sec">成就徽章</span><span class="sub">6 / 16</span></div>
+            <div class="badges">
+              <span class="b"><span class="ms">emoji_events</span></span>
+              <span class="b"><span class="ms">military_tech</span></span>
+              <span class="b"><span class="ms">workspace_premium</span></span>
+              <span class="b"><span class="ms">star</span></span>
+              <span class="b"><span class="ms">local_fire_department</span></span>
+              <span class="b"><span class="ms">favorite</span></span>
+            </div>
+          </div>
+
+          <!-- 目标设置 -->
+          <div class="card" style="margin-top:12px;padding:2px 16px;">
+            <div class="row sm">
+              <span class="ic"><span class="ms">update</span></span>
+              <span class="bd"><span class="t" style="font-weight:400;">每周目标</span></span>
+              <span class="rt" style="font-size:14px;">20 km</span>
+              <span class="ms chev">chevron_right</span>
+            </div>
+            <div class="row sm">
+              <span class="ic"><span class="ms">flag</span></span>
+              <span class="bd"><span class="t" style="font-weight:400;">年度目标</span></span>
+              <span class="rt" style="font-size:14px;">500 km</span>
+              <span class="ms chev">chevron_right</span>
+            </div>
+          </div>
+
+          <!-- 记录设置 -->
+          <div class="card" style="margin-top:12px;padding:2px 16px;">
+            <div class="row sm">
+              <span class="ic"><span class="ms">pause_circle_outline</span></span>
+              <span class="bd"><span class="t" style="font-weight:400;">自动暂停</span></span>
+              <span class="tg"></span>
+            </div>
+            <div class="row sm">
+              <span class="ic"><span class="ms">brightness_high</span></span>
+              <span class="bd"><span class="t" style="font-weight:400;">跑步时屏幕常亮</span></span>
+              <span class="tg on"></span>
+            </div>
+            <div class="row sm">
+              <span class="ic"><span class="ms">record_voice_over</span></span>
+              <span class="bd"><span class="t" style="font-weight:400;">语音播报</span></span>
+              <span class="sub" style="font-size:13px;">开</span>
+              <span class="ms chev">chevron_right</span>
+            </div>
+            <div class="row sm">
+              <span class="ic"><span class="ms">speed</span></span>
+              <span class="bd"><span class="t" style="font-weight:400;">配速提醒</span></span>
+              <span class="sub" style="font-size:13px;">关</span>
+              <span class="ms chev">chevron_right</span>
+            </div>
+          </div>
+
+          <!-- 通用设置（向下截断） -->
+          <div class="card" style="margin-top:12px;padding:2px 16px;">
+            <div class="row sm">
+              <span class="ic"><span class="ms">monitor_weight</span></span>
+              <span class="bd"><span class="t" style="font-weight:400;">体重记录</span></span>
+              <span class="ms chev">chevron_right</span>
+            </div>
+            <div class="row sm">
+              <span class="ic"><span class="ms">smart_toy</span></span>
+              <span class="bd"><span class="t" style="font-weight:400;">AI 服务设置</span></span>
+              <span class="ms chev">chevron_right</span>
+            </div>
+            <div class="row sm">
+              <span class="ic"><span class="ms">palette</span></span>
+              <span class="bd"><span class="t" style="font-weight:400;">外观主题</span></span>
+              <span class="rt" style="font-size:14px;color:var(--accLt);">高燃运动</span>
+              <span class="ms chev">chevron_right</span>
+            </div>
+            <div class="row sm">
+              <span class="ic"><span class="ms">cottage</span></span>
+              <span class="bd"><span class="t" style="font-weight:400;">桌面图标跟随主题</span></span>
+              <span class="tg"></span>
+            </div>
+            <div class="row sm">
+              <span class="ic"><span class="ms">translate</span></span>
+              <span class="bd"><span class="t" style="font-weight:400;">语言</span></span>
+              <span class="rt" style="font-size:14px;">简体中文</span>
+              <span class="ms chev">chevron_right</span>
+            </div>
+            <div class="row sm">
+              <span class="ic"><span class="ms">bug_report</span></span>
+              <span class="bd"><span class="t" style="font-weight:400;">诊断日志</span></span>
+              <span class="ms chev">chevron_right</span>
+            </div>
+            <div class="row sm">
+              <span class="ic"><span class="ms">info</span></span>
+              <span class="bd"><span class="t" style="font-weight:400;">关于跑迹</span></span>
+              <span class="rt" style="font-size:14px;">v1.3.16</span>
+              <span class="ms chev">chevron_right</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="dock tabbar">
+        <span class="tab"><span class="ms">cottage</span>首页</span>
+        <span class="tab"><span class="ms">play_circle</span>课程</span>
+        <span class="fab"><span class="ms">play_arrow</span></span>
+        <span class="tab"><span class="ms">bar_chart</span>统计</span>
+        <span class="tab on"><span class="ms">person</span>我的</span>
+      </div>
+      <div class="homebar"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 课程 ==================== -->
+  <div class="phone-wrap">
+    <div class="phone-caption"><b>课程</b>跑前热身 · 跑后拉伸</div>
+    <div class="phone">
+      <div class="statusbar">
+        <span>9:41</span>
+        <span class="sb-r"><svg width="58" height="12" viewBox="0 0 58 12" fill="#F5F2EE"><rect x="0" y="7.5" width="2.5" height="4" rx="0.8"/><rect x="4" y="5.5" width="2.5" height="6" rx="0.8"/><rect x="8" y="3.5" width="2.5" height="8" rx="0.8"/><rect x="12" y="1.5" width="2.5" height="10" rx="0.8"/><path d="M22 5.2a8.4 8.4 0 0 1 11 0" stroke="#F5F2EE" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M24.2 7.8a4.8 4.8 0 0 1 6.6 0" stroke="#F5F2EE" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="27.5" cy="10.2" r="1.4"/><rect x="38.5" y="2" width="15" height="8.5" rx="2.5" fill="none" stroke="#F5F2EE" stroke-opacity=".5"/><rect x="40.5" y="4" width="9" height="4.5" rx="1"/><rect x="55" y="4.6" width="2" height="3.3" rx="1" fill-opacity=".5"/></svg></span>
+      </div>
+      <div class="screen" data-screen id="c-courses">
+        <div class="scroll" style="padding-top:16px;">
+          <div class="h-page" style="margin-bottom:16px;">跑步课程</div>
+
+          <!-- 跑前热身 -->
+          <div class="card course">
+            <img src="../../../app/assets/exercises/warmup_course_cover.jpg" alt="跑前热身">
+            <div style="flex:1;min-width:0;">
+              <div class="t">跑前热身</div>
+              <div class="s">从原地慢跑开始，逐步活动全身</div>
+              <div class="m">6 个动作 · 03:20</div>
+            </div>
+            <span class="ms play">play_circle</span>
+          </div>
+
+          <!-- 跑后拉伸 -->
+          <div class="card course" style="margin-top:12px;">
+            <img src="../../../app/assets/exercises/bend_left_hamstring_stretch.png" alt="跑后拉伸">
+            <div style="flex:1;min-width:0;">
+              <div class="t">跑后拉伸</div>
+              <div class="s">静态拉伸主要肌群，配合深呼吸帮助身体恢复</div>
+              <div class="m">10 个动作 · 04:00</div>
+            </div>
+            <span class="ms play">play_circle</span>
+          </div>
+
+        </div>
+      </div>
+      <div class="dock tabbar">
+        <span class="tab"><span class="ms">cottage</span>首页</span>
+        <span class="tab on"><span class="ms">play_circle</span>课程</span>
+        <span class="fab"><span class="ms">play_arrow</span></span>
+        <span class="tab"><span class="ms">bar_chart</span>统计</span>
+        <span class="tab"><span class="ms">person</span>我的</span>
+      </div>
+      <div class="homebar"></div>
+    </div>
+  </div>
+
+  <!-- ==================== 体重记录 ==================== -->
+  <div class="phone-wrap">
+    <div class="phone-caption"><b>身体</b>体重记录 · 近 90 天</div>
+    <div class="phone">
+      <div class="statusbar">
+        <span>9:41</span>
+        <span class="sb-r"><svg width="58" height="12" viewBox="0 0 58 12" fill="#F5F2EE"><rect x="0" y="7.5" width="2.5" height="4" rx="0.8"/><rect x="4" y="5.5" width="2.5" height="6" rx="0.8"/><rect x="8" y="3.5" width="2.5" height="8" rx="0.8"/><rect x="12" y="1.5" width="2.5" height="10" rx="0.8"/><path d="M22 5.2a8.4 8.4 0 0 1 11 0" stroke="#F5F2EE" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M24.2 7.8a4.8 4.8 0 0 1 6.6 0" stroke="#F5F2EE" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="27.5" cy="10.2" r="1.4"/><rect x="38.5" y="2" width="15" height="8.5" rx="2.5" fill="none" stroke="#F5F2EE" stroke-opacity=".5"/><rect x="40.5" y="4" width="9" height="4.5" rx="1"/><rect x="55" y="4.6" width="2" height="3.3" rx="1" fill-opacity=".5"/></svg></span>
+      </div>
+      <div class="screen" data-screen id="c-weight">
+        <div class="appbar">
+          <span class="iconbtn bare"><span class="ms">arrow_back</span></span>
+          <span style="font-size:20px;font-weight:700;">体重记录</span>
+        </div>
+        <div class="scroll" style="padding-top:10px;">
+
+          <!-- 主按钮 -->
+          <div class="btn-pri"><span class="ms">add</span>记录体重</div>
+
+          <!-- 说明 -->
+          <div style="display:flex;align-items:baseline;justify-content:space-between;margin:16px 2px 10px;">
+            <span class="sub" style="font-size:13px;">近 90 天实测记录</span>
+            <span class="micro">8月30日 – 11月27日</span>
+          </div>
+
+          <!-- 体重曲线 -->
+          <div class="card" style="padding:16px 14px 12px;">
+            <svg width="100%" height="150" viewBox="0 0 322 150" fill="none" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="wfill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#FF6B4A" stop-opacity=".10"/>
+                  <stop offset="1" stop-color="#FF6B4A" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+              <path d="M8 36 C30 46 44 62 62 60 S96 52 108 66 S138 88 158 90 S196 106 214 112 S252 118 268 124 S300 134 314 140 L314 150 L8 150 Z" fill="url(#wfill)"/>
+              <path d="M8 36 C30 46 44 62 62 60 S96 52 108 66 S138 88 158 90 S196 106 214 112 S252 118 268 124 S300 134 314 140" stroke="#FF6B4A" stroke-width="2.5" stroke-linecap="round"/>
+              <circle cx="8" cy="36" r="4" fill="#8E8894"/>
+              <circle cx="314" cy="140" r="5.5" fill="#FF6B4A" stroke="#F5F2EE" stroke-width="2"/>
+              <text x="16" y="26" font-size="12" font-weight="600" fill="#A09AA8">65.0 kg</text>
+              <text x="308" y="122" font-size="13" font-weight="700" fill="#FF6B4A" text-anchor="end">62.4 kg</text>
+            </svg>
+            <hr class="hr" style="margin:12px 2px 0;">
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:11px 2px 2px;">
+              <span style="display:flex;align-items:center;gap:6px;font-size:15px;font-weight:700;color:var(--ink);"><span class="ms" style="font-size:18px;color:var(--acc);">trending_down</span>-2.6 kg</span>
+              <span class="micro">自 8月30日以来</span>
+            </div>
+          </div>
+
+          <!-- 最近记录 -->
+          <div class="card" style="margin-top:12px;padding:2px 16px;">
+            <div class="card-head" style="margin:14px 0 2px;"><span class="h-sec">最近记录</span></div>
+            <div class="row">
+              <span class="ic"><span class="ms">monitor_weight</span></span>
+              <span class="bd"><span class="t" style="font-weight:400;">62.4 kg</span></span>
+              <span class="sub" style="font-size:13px;">11月27日</span>
+            </div>
+            <div class="row">
+              <span class="ic"><span class="ms">monitor_weight</span></span>
+              <span class="bd"><span class="t" style="font-weight:400;">62.9 kg</span></span>
+              <span class="sub" style="font-size:13px;">11月20日</span>
+            </div>
+            <div class="row">
+              <span class="ic"><span class="ms">monitor_weight</span></span>
+              <span class="bd"><span class="t" style="font-weight:400;">63.1 kg</span></span>
+              <span class="sub" style="font-size:13px;">11月13日</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="homebar"></div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

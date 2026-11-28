@@ -294,16 +294,10 @@ class _DetailPageState extends State<DetailPage> {
                           children: [
                             Text(
                               '跑步详情'.tr,
-                              style: TextStyle(
-                                fontFamily: c.isEditorial
-                                    ? 'Playfair Display'
-                                    : null,
-                                fontFamilyFallback: c.isEditorial
-                                    ? const ['Noto Sans SC']
-                                    : null,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                                color: c.textPrimary,
+                              style: titleStyle(
+                                c,
+                                size: 16,
+                                weight: FontWeight.w600,
                               ),
                             ),
                             const SizedBox(height: 1),
@@ -448,7 +442,7 @@ class _DetailPageState extends State<DetailPage> {
               color: c.accentSoft,
               shape: BoxShape.circle,
             ),
-            child: Icon(Icons.edit_note_rounded, size: 18, color: c.accent),
+            child: Icon(Icons.edit_note_rounded, size: 18, color: c.actionForeground),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -488,13 +482,13 @@ class _DetailPageState extends State<DetailPage> {
       height: 64,
       decoration: BoxDecoration(
         color: c.accentSoft,
-        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderRadius: BorderRadius.circular(c.radius),
         border: Border.all(color: c.accentStroke),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.edit_note_rounded, size: 18, color: c.accent),
+          Icon(Icons.edit_note_rounded, size: 18, color: c.actionForeground),
           const SizedBox(width: 8),
           Text(
             '手动记录'.tr,
@@ -521,7 +515,7 @@ class _DetailPageState extends State<DetailPage> {
       height: 220,
       decoration: BoxDecoration(
         gradient: mapGradient(c),
-        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderRadius: BorderRadius.circular(c.radius),
       ),
       child: Stack(
         children: [
@@ -555,12 +549,12 @@ class _DetailPageState extends State<DetailPage> {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
                 color: c.chipBg,
-                borderRadius: BorderRadius.circular(AppRadius.md),
+                borderRadius: BorderRadius.circular(c.chipRadius),
                 border: Border.all(color: c.stroke),
               ),
               child: Row(
                 children: [
-                  Icon(Icons.route_outlined, size: 12, color: c.accent),
+                  Icon(Icons.route_outlined, size: 12, color: c.actionForeground),
                   const SizedBox(width: 5),
                   Text(
                     '${r.distanceKm.toStringAsFixed(2)} ${'公里'.tr} · ${(r.durationS / 60).round()} ${'分钟'.tr}',
@@ -576,25 +570,8 @@ class _DetailPageState extends State<DetailPage> {
   }
 
   Widget _grid(AppPalette c, IconData icon, String label, String value) {
-    final editorial = c.isEditorial;
     return Container(
-      decoration: editorial
-          ? BoxDecoration(
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              border: Border.all(color: c.stroke),
-            )
-          : BoxDecoration(
-              color: c.surface,
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              boxShadow: [
-                BoxShadow(
-                  color: c.cardShadow,
-                  blurRadius: 20,
-                  offset: const Offset(0, 6),
-                  spreadRadius: -8,
-                ),
-              ],
-            ),
+      decoration: cardDecoration(c),
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -603,12 +580,7 @@ class _DetailPageState extends State<DetailPage> {
           const SizedBox(height: 5),
           Text(
             value,
-            style: TextStyle(
-              fontFamily: editorial ? 'Playfair Display' : null,
-              fontSize: 13.5,
-              fontWeight: FontWeight.bold,
-              color: c.textPrimary,
-            ),
+            style: numberStyle(c, size: 13.5),
             overflow: TextOverflow.ellipsis,
           ),
         ],
@@ -625,14 +597,7 @@ class _DetailPageState extends State<DetailPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                '每公里配速'.tr,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: c.textPrimary,
-                ),
-              ),
+              Text('每公里配速'.tr, style: sectionStyle(c, size: 14)),
               if (fastest != null)
                 Text(
                   '${'最快'.tr} ${formatPace(fastest)}',
@@ -699,8 +664,9 @@ class _DetailPageState extends State<DetailPage> {
               width: 22,
               height: h,
               decoration: BoxDecoration(
-                color: secs == fastest ? c.accent : c.accentDeep,
-                borderRadius: BorderRadius.circular(6),
+                // 最快一公里用「今天 / 当前」的强调色，其余用浅一档的强调色。
+                color: secs == fastest ? c.highlight : c.accentDeep,
+                borderRadius: BorderRadius.circular(c.barRadius),
               ),
             ),
           ),
@@ -721,14 +687,7 @@ class _DetailPageState extends State<DetailPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                '海拔变化'.tr,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: c.textPrimary,
-                ),
-              ),
+              Text('海拔变化'.tr, style: sectionStyle(c, size: 14)),
               Text(
                 '${min.round()} – ${max.round()} m',
                 style: TextStyle(fontSize: 11, color: c.textSecondary),
@@ -739,8 +698,8 @@ class _DetailPageState extends State<DetailPage> {
           Container(
             height: 100,
             decoration: BoxDecoration(
-              color: c.surface2,
-              borderRadius: BorderRadius.circular(AppRadius.md),
+              color: c.tileFill,
+              borderRadius: BorderRadius.circular(c.chipRadius),
             ),
             child: CustomPaint(
               painter: _ElevationPainter(elevations, c),

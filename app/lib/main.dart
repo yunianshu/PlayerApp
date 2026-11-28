@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -28,6 +27,7 @@ import 'services/diagnostics.dart';
 import 'services/tts_service.dart';
 import 'widgets/splash_gate.dart';
 import 'widgets/app_toast.dart';
+import 'widgets/app_nav_bar.dart';
 import 'widgets/badges_card.dart';
 import 'widgets/run_start_confirmation.dart';
 
@@ -87,10 +87,10 @@ class RunTrailApp extends StatelessWidget {
         builder: (context) {
           final tc = context.watch<ThemeController>();
           // 沉浸式状态栏：内容延伸至系统栏下方，状态栏/导航栏透明。
-          // 只在风格变化时设置一次，避免每次 build 重复调用系统通道。
-          _syncSystemUi(tc.effectiveStyle != AppThemeStyle.dark);
-          // 编辑风与白天主题为浅色背景 → 深色图标；夜间主题反之。
-          final darkIcons = tc.effectiveStyle != AppThemeStyle.dark;
+          // 只在明暗变化时设置一次，避免每次 build 重复调用系统通道。
+          // 浅色底主题（清透玻璃、编辑风、周节奏、训练手账）用深色图标，深色底主题反之。
+          final darkIcons = !tc.effectivePalette.isDarkSurface;
+          _syncSystemUi(darkIcons);
           final overlayStyle = SystemUiOverlayStyle(
             statusBarColor: Colors.transparent,
             statusBarIconBrightness: darkIcons
@@ -123,12 +123,11 @@ class RunTrailApp extends StatelessWidget {
     );
   }
 
-  static AppThemeStyle? _lastUiStyle;
+  static bool? _lastDarkIcons;
 
   void _syncSystemUi(bool darkIcons) {
-    final style = darkIcons ? AppThemeStyle.light : AppThemeStyle.dark;
-    if (_lastUiStyle == style) return;
-    _lastUiStyle = style;
+    if (_lastDarkIcons == darkIcons) return;
+    _lastDarkIcons = darkIcons;
     unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
     SystemChrome.setSystemUIOverlayStyle(
       SystemUiOverlayStyle(
@@ -163,6 +162,17 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // 训练页曾单独保存外观。合并为六套全局主题后提示一次去哪里选回。
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final tc = context.read<ThemeController>();
+      final legacy = tc.legacyNotice;
+      if (legacy == null || !mounted) return;
+      tc.clearLegacyNotice();
+      showAppToast(
+        context,
+        '${'训练页原用的「'.tr}$legacy${'」外观已并入外观主题，可在“我的 → 外观主题”选回'.tr}',
+      );
+    });
     _dateTimer = Timer.periodic(const Duration(minutes: 1), (_) {
       AppData.instance.refreshForDate();
     });
@@ -294,7 +304,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     // 必须显式 watch 才能在语言切换时重建底栏。
     context.watch<LocaleController>();
     final c = context.colors;
-    final editorial = c.isEditorial;
     return Scaffold(
       // 内容延伸到底部悬浮栏下方，实现透明悬浮效果。
       extendBody: true,
@@ -304,130 +313,26 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       ),
       bottomNavigationBar: SafeArea(
         top: false,
-        child: Container(
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-          decoration: editorial
-              ? BoxDecoration(borderRadius: BorderRadius.circular(999))
-              : BoxDecoration(
-                  borderRadius: BorderRadius.circular(999),
-                  boxShadow: [
-                    BoxShadow(
-                      color: c.cardShadow,
-                      blurRadius: 24,
-                      offset: const Offset(0, 8),
-                      spreadRadius: -8,
-                    ),
-                  ],
-                ),
-          // 左右两端为半圆（胶囊形）。
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(999),
-            child: editorial
-                ? _barBody(c, editorial)
-                : BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-                    child: _barBody(c, editorial),
-                  ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _barBody(AppPalette c, bool editorial) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-      decoration: BoxDecoration(
-        color: c.tabbarBg,
-        borderRadius: BorderRadius.circular(999),
-        border: editorial ? null : Border.all(color: c.stroke),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Expanded(
-            child: _tab(Icons.cottage_outlined, Icons.cottage, '首页'.tr, 0),
-          ),
-          Expanded(
-            child: _tab(
-              Icons.play_circle_outline,
-              Icons.play_circle,
-              '课程'.tr,
-              1,
-            ),
-          ),
-          _startButton(c),
-          Expanded(
-            child: _tab(
-              Icons.bar_chart_rounded,
-              Icons.bar_chart_rounded,
-              '统计'.tr,
-              2,
-            ),
-          ),
-          Expanded(child: _tab(Icons.person_outline, Icons.person, '我的'.tr, 3)),
-        ],
-      ),
-    );
-  }
-
-  Widget _tab(IconData outline, IconData filled, String label, int index) {
-    final c = context.colors;
-    final active = _index == index;
-    // 编辑风底栏是墨底胶囊：textMuted（为米底调的深灰）在墨上不可读，
-    // 用柔化的米白替代；其余主题用 textMuted（已加深到 WCAG 达标）。
-    final inactive = c.isEditorial
-        ? Color.lerp(c.onInverse, c.inverseSurface, 0.45)!
-        : c.textMuted;
-    final duration = MediaQuery.of(context).disableAnimations
-        ? Duration.zero
-        : const Duration(milliseconds: 180);
-    return Semantics(
-      button: true,
-      selected: active,
-      child: InkWell(
-        onTap: () {
-          AppData.instance.refreshForDate();
-          setState(() => _index = index);
-        },
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              AnimatedScale(
-                scale: active ? 1.15 : 1.0,
-                duration: duration,
-                curve: Curves.easeOutBack,
-                child: Icon(
-                  active ? filled : outline,
-                  size: 21,
-                  color: active ? c.accent : inactive,
-                ),
-              ),
-              const SizedBox(height: 3),
-              AnimatedDefaultTextStyle(
-                duration: duration,
-                style: TextStyle(
-                  fontFamilyFallback: const ['Noto Sans SC'],
-                  fontSize: 12,
-                  fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-                  color: active ? c.accent : inactive,
-                ),
-                child: Text(label),
-              ),
-            ],
-          ),
+        child: AppNavBar(
+          items: [
+            NavItem.icon(Icons.cottage_outlined, '首页'.tr),
+            NavItem.icon(Icons.play_circle_outline, '课程'.tr),
+            NavItem.icon(Icons.bar_chart_rounded, '统计'.tr),
+            NavItem.icon(Icons.person_outline, '我的'.tr),
+          ],
+          index: _index,
+          onSelected: (index) {
+            AppData.instance.refreshForDate();
+            setState(() => _index = index);
+          },
+          center: _startButton(c),
         ),
       ),
     );
   }
 
   Widget _startButton(AppPalette c) {
-    // 白天：渐变圆钮；夜间/编辑风：实心圆钮（与原型一致）。
-    final solid = identical(c, AppPalette.dark) || c.isEditorial;
+    final full = c.navLook != NavLook.glass && c.navLook != NavLook.ink;
     final label = (_starting ? '正在准备跑步' : '开始跑步').tr;
     return Semantics(
       label: label,
@@ -436,19 +341,23 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       child: GestureDetector(
         onTap: _starting ? null : _startRun,
         child: Container(
-          width: 58,
-          height: 58,
+          // 悬浮胶囊里是渐变或实心圆钮；通栏条里是主题色的圆角方钮。
+          width: full ? 54 : 58,
+          height: full ? 54 : 58,
           decoration: BoxDecoration(
-            gradient: solid ? null : accentGradient(c),
-            color: solid ? c.accent : null,
-            shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: c.glow,
-                blurRadius: 18,
-                offset: const Offset(0, 6),
-              ),
-            ],
+            gradient: c.startGradient ? accentGradient(c) : null,
+            color: c.startGradient ? null : c.startColor,
+            shape: full ? BoxShape.rectangle : BoxShape.circle,
+            borderRadius: full ? BorderRadius.circular(c.startRadius) : null,
+            boxShadow: c.startGlow
+                ? [
+                    BoxShadow(
+                      color: c.glow,
+                      blurRadius: 18,
+                      offset: const Offset(0, 6),
+                    ),
+                  ]
+                : null,
           ),
           child: Center(
             child: _starting
@@ -456,10 +365,14 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                     dimension: 24,
                     child: CircularProgressIndicator(
                       strokeWidth: 2.5,
-                      color: c.onAccent,
+                      color: c.startInk,
                     ),
                   )
-                : Icon(Icons.play_arrow_rounded, size: 30, color: c.onAccent),
+                : Icon(
+                    Icons.play_arrow_rounded,
+                    size: full ? 26 : 30,
+                    color: c.startInk,
+                  ),
           ),
         ),
       ),
@@ -467,7 +380,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   }
 }
 
-/// 懒加载 IndexedStack：首次切到的 tab 才构建，之后保持存活（保留滚动位置与状态）。
+// 懒加载 IndexedStack：首次切到的 tab 才构建，之后保持存活（保留滚动位置与状态）。
 /// 避免 4 个页面在启动时全部 build + 全部查数据库，拖慢首帧。
 class _LazyIndexedStack extends StatefulWidget {
   final int index;
