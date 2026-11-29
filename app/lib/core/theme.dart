@@ -1212,6 +1212,8 @@ TextStyle sectionStyle(
       );
 
 /// 页面标题：编辑风用衬线体，训练手账用楷体。
+/// 中文一律有随包回退：AppBar 标题不经过页面的 DefaultTextStyle，
+/// 没有回退时中文字形会落到引擎内置字体上。
 TextStyle titleStyle(
   AppPalette p, {
   double size = 26,
@@ -1219,7 +1221,7 @@ TextStyle titleStyle(
   FontWeight weight = FontWeight.bold,
 }) => TextStyle(
   fontFamily: p.titleFont,
-  fontFamilyFallback: p.titleFontFallback,
+  fontFamilyFallback: const ['Noto Sans SC'],
   fontSize: size,
   // 楷体只随包提供常规字重，标题靠字号建立层级，不做伪粗体。
   fontWeight: p.style == AppThemeStyle.journal ? FontWeight.w400 : weight,

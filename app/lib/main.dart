@@ -311,28 +311,25 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         active: _index == 0 || _index == 2,
         child: _LazyIndexedStack(index: _index, children: _pages),
       ),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: AppNavBar(
-          items: [
-            NavItem.icon(Icons.cottage_outlined, '首页'.tr),
-            NavItem.icon(Icons.play_circle_outline, '课程'.tr),
-            NavItem.icon(Icons.bar_chart_rounded, '统计'.tr),
-            NavItem.icon(Icons.person_outline, '我的'.tr),
-          ],
-          index: _index,
-          onSelected: (index) {
-            AppData.instance.refreshForDate();
-            setState(() => _index = index);
-          },
-          center: _startButton(c),
-        ),
+      bottomNavigationBar: AppNavBar(
+        items: [
+          NavItem.icon(Icons.cottage_outlined, '首页'.tr),
+          NavItem.icon(Icons.play_circle_outline, '课程'.tr),
+          NavItem.icon(Icons.bar_chart_rounded, '统计'.tr),
+          NavItem.icon(Icons.person_outline, '我的'.tr),
+        ],
+        index: _index,
+        onSelected: (index) {
+          AppData.instance.refreshForDate();
+          setState(() => _index = index);
+        },
+        center: _startButton(c),
       ),
     );
   }
 
   Widget _startButton(AppPalette c) {
-    final full = c.navLook != NavLook.glass && c.navLook != NavLook.ink;
+    // 底栏已贴住屏幕底边，中央按钮做成刚刚冒头的凸起样式。
     final label = (_starting ? '正在准备跑步' : '开始跑步').tr;
     return Semantics(
       label: label,
@@ -341,20 +338,20 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
       child: GestureDetector(
         onTap: _starting ? null : _startRun,
         child: Container(
-          // 悬浮胶囊里是渐变或实心圆钮；通栏条里是主题色的圆角方钮。
-          width: full ? 54 : 58,
-          height: full ? 54 : 58,
+          width: 54,
+          height: 54,
+          margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(
             gradient: c.startGradient ? accentGradient(c) : null,
             color: c.startGradient ? null : c.startColor,
-            shape: full ? BoxShape.rectangle : BoxShape.circle,
-            borderRadius: full ? BorderRadius.circular(c.startRadius) : null,
+            shape: BoxShape.rectangle,
+            borderRadius: BorderRadius.circular(c.startRadius),
             boxShadow: c.startGlow
                 ? [
                     BoxShadow(
                       color: c.glow,
-                      blurRadius: 18,
-                      offset: const Offset(0, 6),
+                      blurRadius: 16,
+                      offset: const Offset(0, 4),
                     ),
                   ]
                 : null,
@@ -368,11 +365,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                       color: c.startInk,
                     ),
                   )
-                : Icon(
-                    Icons.play_arrow_rounded,
-                    size: full ? 26 : 30,
-                    color: c.startInk,
-                  ),
+                : Icon(Icons.play_arrow_rounded, size: 28, color: c.startInk),
           ),
         ),
       ),

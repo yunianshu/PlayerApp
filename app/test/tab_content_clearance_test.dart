@@ -86,8 +86,9 @@ void main() {
                       top: false,
                       child: Container(
                         key: const ValueKey('bar'),
-                        margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                        height: 76 * scale,
+                        // 与真实底栏一致：贴住底边、无外边距。
+                        margin: EdgeInsets.zero,
+                        height: 56 * scale,
                         color: Colors.black,
                         child: const Center(
                           child: Text(
@@ -129,7 +130,7 @@ void main() {
           final padding = tester.widget<ListView>(list).padding! as EdgeInsets;
           expect(
             padding.bottom,
-            closeTo(keyboard > 0 ? 24 : 76 * scale + 12 + inset + 24, .01),
+            closeTo(keyboard > 0 ? 16 : 56 * scale + inset + 16, .01),
           );
           final last = profile
               ? find.text('从文件恢复')
@@ -201,7 +202,7 @@ void main() {
           ),
         ),
       );
-      expect(padding, 58);
+      expect(padding, 50);
     },
   );
 }

@@ -36,7 +36,6 @@ class TrainingPlanNavBar extends StatelessWidget {
     return AppNavBar(
       index: index,
       onSelected: onSelected,
-      filledSelection: true,
       items: [
         for (var i = 0; i < 3; i++)
           NavItem(

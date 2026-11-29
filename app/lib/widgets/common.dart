@@ -13,10 +13,10 @@ const ScrollPhysics dampedPhysics = BouncingScrollPhysics(
 );
 
 /// Tab 页需在自己的 Scaffold / SafeArea 外调用：HomeShell 的 extendBody
-/// 会把实际底栏高度（含外边距和设备安全区）写入这里的 padding.bottom。
-/// 不再猜测一个固定高度；独立路由下则只避让系统安全区。
+/// 会把实际底栏高度写入 MediaQuery.padding.bottom（含设备安全区），
+/// 这里再加 16 的呼吸间距。独立路由下没有底栏，只避让系统安全区。
 double tabScrollBottomPadding(BuildContext context) =>
-    MediaQuery.paddingOf(context).bottom + 24;
+    MediaQuery.paddingOf(context).bottom + 16;
 
 /// 页面背景容器：清透玻璃套纵向微渐变，其余主题纯色透明。
 class Backdrop extends StatelessWidget {
