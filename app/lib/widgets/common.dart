@@ -494,9 +494,11 @@ class AppTitle extends StatelessWidget {
 
 /// 页首的眉题 + 标题，下方可带一行内容（如分段控件）。
 /// [trailing] 放在标题右侧；宽度不足时自动换到下一行。
+/// [overline] 是标题上方的一行小字（如问候语），与眉题同时出现时排在眉题之后。
 class PageHeading extends StatelessWidget {
   final String title;
   final String? kicker;
+  final String? overline;
   final Widget? trailing;
   final double titleSize;
 
@@ -504,6 +506,7 @@ class PageHeading extends StatelessWidget {
     super.key,
     required this.title,
     this.kicker,
+    this.overline,
     this.trailing,
     this.titleSize = 26,
   });
@@ -514,6 +517,7 @@ class PageHeading extends StatelessWidget {
     final heading = <Widget>[AppTitle(title, size: titleSize)];
     final side = trailing;
     if (side != null) heading.add(side);
+    final caption = overline;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -521,6 +525,13 @@ class PageHeading extends StatelessWidget {
           Kicker(kicker!),
           SizedBox(height: c.hasKicker ? 2 : 0),
         ],
+        if (caption != null)
+          Text(
+            caption,
+            style: TextStyle(fontSize: 13, color: c.textSecondary),
+          ),
+        // 小字行与标题之间留一点距离，没有小字行时保持原来的紧凑排布。
+        if (caption != null) const SizedBox(height: 2),
         Wrap(
           alignment: WrapAlignment.spaceBetween,
           crossAxisAlignment: WrapCrossAlignment.center,

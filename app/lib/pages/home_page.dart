@@ -279,30 +279,12 @@ class HomePageState extends State<HomePage> {
   }
 
   Widget _header(AppPalette c) {
-    final hour = DateTime.now().hour;
-    final greet = hour < 11
-        ? '早上好'.tr
-        : hour < 14
-        ? '中午好'.tr
-        : hour < 19
-        ? '下午好'.tr
-        : '晚上好'.tr;
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Kicker('RUN'),
-              Text(
-                '$greet${'，'.tr}${'跑者'.tr}',
-                style: TextStyle(fontSize: 13, color: c.textSecondary),
-              ),
-              const SizedBox(height: 2),
-              const AppTitle('跑迹 RunTrail'),
-            ],
-          ),
+        const Expanded(
+          // 问候语与品牌名移到统计页，这里只留数据统计的标题。
+          child: PageHeading(title: '数据统计', kicker: 'STATS'),
         ),
         const SizedBox(width: 8),
         // 右上角入口：记录体重（替代原"我的"头像，进入体重记录页并弹出今日录入）。

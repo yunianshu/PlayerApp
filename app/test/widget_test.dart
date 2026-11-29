@@ -37,7 +37,7 @@ void main() {
       await tester.pump();
     }
 
-    expect(find.text('跑迹 RunTrail'), findsOneWidget);
+    expect(find.text('数据统计'), findsOneWidget);
     expect(find.text('本周活动'), findsOneWidget);
     final logWeight = find.text('记录体重');
     expect(logWeight.hitTestable(), findsOneWidget);

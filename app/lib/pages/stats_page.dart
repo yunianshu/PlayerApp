@@ -133,6 +133,19 @@ class _StatsPageState extends State<StatsPage> {
     return streak;
   }
 
+  /// 按时段给出的问候语。
+  String _greeting(AppPalette c) {
+    final hour = DateTime.now().hour;
+    final greet = hour < 11
+        ? '早上好'.tr
+        : hour < 14
+        ? '中午好'.tr
+        : hour < 19
+        ? '下午好'.tr
+        : '晚上好'.tr;
+    return '$greet${'，'.tr}${'跑者'.tr}';
+  }
+
   @override
   Widget build(BuildContext context) {
     context.watch<LocaleController>();
@@ -171,9 +184,11 @@ class _StatsPageState extends State<StatsPage> {
                     tabScrollBottomPadding(context),
                   ),
                   children: [
+                    // 问候与品牌名放在统计页，数据统计标题在首页。
                     PageHeading(
-                      title: '数据统计'.tr,
-                      kicker: 'STATS',
+                      title: '跑迹 RunTrail',
+                      kicker: 'RUN',
+                      overline: _greeting(c),
                       trailing: Segmented<int>(
                         key: const ValueKey('stats-segment'),
                         options: [(0, '周'.tr), (1, '月'.tr), (2, '年'.tr)],

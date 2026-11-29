@@ -109,9 +109,11 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(_app(const HomeShell()));
       await _load(tester);
-      expect(find.text('数据统计').hitTestable(), findsOneWidget);
+      // 首页 tab 渲染 StatsPage：问候语与品牌名。记录体重入口在统计 tab。
+      expect(find.text('跑迹 RunTrail').hitTestable(), findsOneWidget);
       await tester.tap(find.text('统计').last);
       await _load(tester);
+      expect(find.text('数据统计').hitTestable(), findsOneWidget);
       await tester.tap(find.text('记录体重').hitTestable());
       await _load(tester);
       expect(find.byType(BodyWeightPage), findsOneWidget);
@@ -133,7 +135,7 @@ void main() {
       });
       await tester.pumpWidget(_app(const StatsPage()));
       await _load(tester);
-      expect(find.text('数据统计').hitTestable(), findsOneWidget);
+      expect(find.text('跑迹 RunTrail').hitTestable(), findsOneWidget);
       final retry = find.text('重新加载个人纪录');
       await tester.scrollUntilVisible(
         retry.hitTestable(),
@@ -392,9 +394,8 @@ void main() {
       expect(find.text('首跑完成'), findsOneWidget);
       await tester.tap(find.text('收下勋章'));
       await _load(tester);
-      expect(find.text('数据统计').hitTestable(), findsOneWidget);
-      await tester.tap(find.text('统计').last);
-      await _load(tester);
+      // 回到首页 tab（StatsPage）：品牌名可见，徽章弹窗已关闭。
+      expect(find.text('跑迹 RunTrail').hitTestable(), findsOneWidget);
       expect(find.text('恭喜解锁新徽章'), findsNothing);
       await tester.tap(find.text('课程').last);
       await _load(tester);

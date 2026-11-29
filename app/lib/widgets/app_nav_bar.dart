@@ -53,11 +53,18 @@ class AppNavBar extends StatelessWidget {
     final rule = c.heroRule;
     final blur = c.navLook == NavLook.glass;
     // 玻璃条：先让下面滚动的内容被模糊，再叠一层半透明底色。
-    Widget bar = ColoredBox(color: c.tabbarBg, child: _body(c, floating: blur || c.navLook == NavLook.ink));
+    Widget bar = ColoredBox(
+      color: c.tabbarBg,
+      child: _body(c, floating: blur || c.navLook == NavLook.ink),
+    );
     if (blur) {
-      bar = BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-        child: bar,
+      // BackdropFilter 会模糊它所在图层里已经画过的全部内容；没有 ClipRect
+      // 时整页都会发虚，所以这里必须把模糊裁进底栏自己的矩形。
+      bar = ClipRect(
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+          child: bar,
+        ),
       );
     }
     return Material(
