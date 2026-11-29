@@ -189,8 +189,10 @@ class _StatsPageState extends State<StatsPage> {
                       title: '跑迹 RunTrail',
                       kicker: 'RUN',
                       overline: _greeting(c),
+                      // 页首的周/月/年放在标题右侧，用紧凑版避免压过标题。
                       trailing: Segmented<int>(
                         key: const ValueKey('stats-segment'),
+                        compact: true,
                         options: [(0, '周'.tr), (1, '月'.tr), (2, '年'.tr)],
                         value: _segment,
                         onChanged: (value) => setState(() => _segment = value),

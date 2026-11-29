@@ -127,41 +127,56 @@ class _OptionCard extends StatelessWidget {
           borderRadius: radius,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(height: 64, width: double.infinity, child: preview),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          color: c.textPrimary,
+            // GridView 的格子高度固定；放大字号后文字变高，这里用 FittedBox
+            // 把整块内容按比例缩进格子里，避免竖向溢出。
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.topLeft,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: 148,
+                    height: 64,
+                    child: preview,
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      SizedBox(
+                        width: 110,
+                        child: Text(
+                          label,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: c.textPrimary,
+                          ),
                         ),
                       ),
+                      if (selected)
+                        Icon(
+                          Icons.check_circle,
+                          size: 18,
+                          color: c.actionForeground,
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  SizedBox(
+                    width: 148,
+                    child: Text(
+                      summary,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 11, color: c.textSecondary),
                     ),
-                    if (selected)
-                      Icon(
-                        Icons.check_circle,
-                        size: 18,
-                        color: c.actionForeground,
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  summary,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11, color: c.textSecondary),
-                ),
-              ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),

@@ -514,9 +514,8 @@ class PageHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final heading = <Widget>[AppTitle(title, size: titleSize)];
     final side = trailing;
-    if (side != null) heading.add(side);
+    final headingTitle = AppTitle(title, size: titleSize);
     final caption = overline;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -532,12 +531,14 @@ class PageHeading extends StatelessWidget {
           ),
         // 小字行与标题之间留一点距离，没有小字行时保持原来的紧凑排布。
         if (caption != null) const SizedBox(height: 2),
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 8,
-          runSpacing: 4,
-          children: heading,
+        // 标题占满剩余宽度，控件始终贴右；控件放不下时整行交给标题换行，
+        // 而不是把控件挤到下一行的左边。
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(child: headingTitle),
+            if (side != null) ...[const SizedBox(width: 8), side],
+          ],
         ),
       ],
     );
@@ -778,7 +779,11 @@ class HeroStats extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 4),
-              Text(item.value, style: heroValueStyle(c, size: 15)),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(item.value, style: heroValueStyle(c, size: 15)),
+              ),
             ],
           ),
         );
@@ -814,7 +819,12 @@ class HeroStats extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 4),
-              Text(item.value, style: tone.valueText(size: 14)),
+              // 数值放不下时按比例缩小，不折成两行把色块撑高一倍。
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(item.value, style: tone.valueText(size: 14)),
+              ),
             ],
           ),
         );
@@ -1091,14 +1101,23 @@ class _WeekBar extends StatelessWidget {
 class SegmentedContainer extends StatelessWidget {
   final Widget child;
 
-  const SegmentedContainer({super.key, required this.child});
+  /// 页首用的紧凑版：更小的内边距与控件高度。
+  final bool compact;
+
+  const SegmentedContainer({
+    super.key,
+    required this.child,
+    this.compact = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final border = c.segmentedOutline ? null : controlBorder(c)?.color;
     return Container(
-      padding: c.segmentedOutline ? EdgeInsets.zero : const EdgeInsets.all(3),
+      padding: c.segmentedOutline
+          ? EdgeInsets.zero
+          : EdgeInsets.all(compact ? 2 : 3),
       decoration: BoxDecoration(
         color: c.segmentedOutline ? Colors.transparent : controlSurface(c),
         borderRadius: BorderRadius.circular(c.chipRadius),
@@ -1117,6 +1136,9 @@ class SegmentedOption extends StatelessWidget {
   final Widget? child;
   final EdgeInsetsGeometry padding;
 
+  /// 页首用的紧凑版：视觉尺寸约为标准版的三分之二。
+  final bool compact;
+
   const SegmentedOption({
     super.key,
     required this.selected,
@@ -1124,6 +1146,7 @@ class SegmentedOption extends StatelessWidget {
     this.label = '',
     this.child,
     this.padding = const EdgeInsets.symmetric(horizontal: 12),
+    this.compact = false,
   });
 
   @override
@@ -1144,8 +1167,12 @@ class SegmentedOption extends StatelessWidget {
               ? Duration.zero
               : const Duration(milliseconds: 160),
           alignment: Alignment.center,
-          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-          padding: padding,
+          constraints: compact
+              ? const BoxConstraints(minWidth: 36, minHeight: 32)
+              : const BoxConstraints(minWidth: 48, minHeight: 48),
+          padding: compact
+              ? const EdgeInsets.symmetric(horizontal: 8)
+              : padding,
           decoration: BoxDecoration(
             color: fill,
             border: border,
@@ -1155,7 +1182,7 @@ class SegmentedOption extends StatelessWidget {
               Text(
                 label,
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: compact ? 11 : 12,
                   fontWeight: selected ? FontWeight.bold : FontWeight.w500,
                   color: ink,
                 ),
@@ -1172,16 +1199,21 @@ class Segmented<T> extends StatelessWidget {
   final T value;
   final ValueChanged<T> onChanged;
 
+  /// 页首用的紧凑版。
+  final bool compact;
+
   const Segmented({
     super.key,
     required this.options,
     required this.value,
     required this.onChanged,
+    this.compact = false,
   });
 
   @override
   Widget build(BuildContext context) {
     return SegmentedContainer(
+      compact: compact,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -1193,6 +1225,7 @@ class Segmented<T> extends StatelessWidget {
               child: SegmentedOption(
                 selected: option.$1 == value,
                 label: option.$2,
+                compact: compact,
                 onTap: () => onChanged(option.$1),
               ),
             ),
