@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
@@ -28,6 +30,7 @@ import 'services/diagnostics.dart';
 import 'services/tts_service.dart';
 import 'widgets/splash_gate.dart';
 import 'widgets/app_toast.dart';
+import 'widgets/harmony_bottom_dock.dart';
 import 'widgets/run_start_confirmation.dart';
 
 Future<void> main() async {
@@ -293,50 +296,58 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     context.watch<LocaleController>();
     final c = context.colors;
     final editorial = c.isEditorial;
+    final harmony = !kIsWeb && Platform.operatingSystem == 'ohos';
     return Scaffold(
-      // 内容延伸到底部悬浮栏下方，实现透明悬浮效果。
+      // 内容延伸到底部栏下方，鸿蒙底栏连同系统手势安全区一起着色。
       extendBody: true,
       body: _LazyIndexedStack(index: _index, children: _pages),
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Container(
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-          decoration: editorial
-              ? BoxDecoration(borderRadius: BorderRadius.circular(999))
-              : BoxDecoration(
+      bottomNavigationBar: harmony
+          ? HarmonyBottomDock(
+              color: Color.alphaBlend(c.tabbarBg, c.bg),
+              child: _barBody(c, editorial, docked: true),
+            )
+          : SafeArea(
+              top: false,
+              child: Container(
+                margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                decoration: editorial
+                    ? BoxDecoration(borderRadius: BorderRadius.circular(999))
+                    : BoxDecoration(
+                        borderRadius: BorderRadius.circular(999),
+                        boxShadow: [
+                          BoxShadow(
+                            color: c.cardShadow,
+                            blurRadius: 24,
+                            offset: const Offset(0, 8),
+                            spreadRadius: -8,
+                          ),
+                        ],
+                      ),
+                // 左右两端为半圆（胶囊形）。
+                child: ClipRRect(
                   borderRadius: BorderRadius.circular(999),
-                  boxShadow: [
-                    BoxShadow(
-                      color: c.cardShadow,
-                      blurRadius: 24,
-                      offset: const Offset(0, 8),
-                      spreadRadius: -8,
-                    ),
-                  ],
+                  child: editorial
+                      ? _barBody(c, editorial)
+                      : BackdropFilter(
+                          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+                          child: _barBody(c, editorial),
+                        ),
                 ),
-          // 左右两端为半圆（胶囊形）。
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(999),
-            child: editorial
-                ? _barBody(c, editorial)
-                : BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-                    child: _barBody(c, editorial),
-                  ),
-          ),
-        ),
-      ),
+              ),
+            ),
     );
   }
 
-  Widget _barBody(AppPalette c, bool editorial) {
+  Widget _barBody(AppPalette c, bool editorial, {bool docked = false}) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-      decoration: BoxDecoration(
-        color: c.tabbarBg,
-        borderRadius: BorderRadius.circular(999),
-        border: editorial ? null : Border.all(color: c.stroke),
-      ),
+      decoration: docked
+          ? null
+          : BoxDecoration(
+              color: c.tabbarBg,
+              borderRadius: BorderRadius.circular(999),
+              border: editorial ? null : Border.all(color: c.stroke),
+            ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
