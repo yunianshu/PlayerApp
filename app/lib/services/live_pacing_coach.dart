@@ -309,22 +309,6 @@ class CoachVoiceEvent {
 }
 
 /// 供跑步页实时展示的教练分析快照。
-enum PacingMilestoneStatus { planned, predicted, reached }
-
-class PacingMilestone {
-  final double distanceKm;
-  final bool isFinish;
-  final int? cumulativeSeconds;
-  final PacingMilestoneStatus status;
-
-  const PacingMilestone({
-    required this.distanceKm,
-    required this.isFinish,
-    required this.cumulativeSeconds,
-    required this.status,
-  });
-}
-
 class LivePacingSnapshot {
   final RunPacingGoal goal;
   final double progress;
@@ -338,7 +322,6 @@ class LivePacingSnapshot {
 
   /// 动态加权预计完赛总用时（秒）。
   final int? projectedFinishSec;
-  final List<PacingMilestone> milestones;
 
   /// 剩余里程准时完赛所需配速（秒/公里）；已跑完目标距离时为 null。
   final double? requiredRemainingPaceSec;
@@ -367,7 +350,6 @@ class LivePacingSnapshot {
     required this.phaseKey,
     required this.timeBankSec,
     required this.projectedFinishSec,
-    this.milestones = const [],
     required this.requiredRemainingPaceSec,
     required this.safetyFuseActive,
     required this.liveDeviation,
@@ -744,7 +726,6 @@ class LivePacingCoach {
         : 0.0;
     double? timeBank;
     int? projectedSec;
-    double? weightedRemPace;
     double? reqPace;
     var safetyFuse = false;
 
@@ -754,17 +735,15 @@ class LivePacingCoach {
       final avgPace = elapsedSeconds / kmNow;
       final recentPace = _recentPaceEstimate(avgPace);
       final remKm = math.max(0.0, goal.targetKm - kmNow);
-      if (remKm > 0) {
-        weightedRemPace = 0.35 * avgPace + 0.65 * recentPace;
-        projectedSec = (elapsedSeconds + remKm * weightedRemPace).round();
-      } else {
-        projectedSec = elapsedSeconds;
-      }
       if (remKm > 0.05) {
+        final weightedRemPace = 0.35 * avgPace + 0.65 * recentPace;
+        projectedSec = (elapsedSeconds + remKm * weightedRemPace).round();
         reqPace = (goal.targetDurationSec - elapsedSeconds) / remKm;
         if (goal.basePaceSecPerKm - reqPace > 22) {
           safetyFuse = true;
         }
+      } else {
+        projectedSec = elapsedSeconds;
       }
     }
 
@@ -798,7 +777,6 @@ class LivePacingCoach {
       phaseKey: phase.phaseKey,
       timeBankSec: timeBank,
       projectedFinishSec: projectedSec,
-      milestones: _milestones(kmNow, elapsedSeconds, weightedRemPace),
       requiredRemainingPaceSec: reqPace,
       safetyFuseActive: safetyFuse,
       liveDeviation: _liveDeviation,
@@ -807,62 +785,6 @@ class LivePacingCoach {
           ? (_latestAdviceEn ?? defaultEn)
           : (_latestAdviceZh ?? defaultZh),
       splits: splits,
-    );
-  }
-
-  List<PacingMilestone> _milestones(
-    double kmNow,
-    int elapsedSeconds,
-    double? weightedRemPace,
-  ) {
-    if (!goal.isActive) return const [];
-    final distances = [
-      for (final km in [5.0, 10.0, 20.0, 30.0])
-        if (km < goal.targetKm) km,
-      goal.targetKm,
-    ];
-    return List.unmodifiable([
-      for (final km in distances)
-        _milestone(km, kmNow, elapsedSeconds, weightedRemPace),
-    ]);
-  }
-
-  PacingMilestone _milestone(
-    double km,
-    double kmNow,
-    int elapsedSeconds,
-    double? weightedRemPace,
-  ) {
-    final isFinish = km == goal.targetKm;
-    if (kmNow >= km) {
-      // Whole-kilometre cumulative splits capture the crossing; the current
-      // elapsed time may already include distance beyond this checkpoint.
-      int? cumulative;
-      if (km == km.roundToDouble()) {
-        final index = km.toInt() - 1;
-        if (index >= 0 &&
-            index < _splits.length &&
-            _splits[index].kmIndex == km.toInt()) {
-          cumulative = _splits[index].cumulativeSeconds;
-        }
-      }
-      return PacingMilestone(
-        distanceKm: km,
-        isFinish: isFinish,
-        cumulativeSeconds: cumulative,
-        status: PacingMilestoneStatus.reached,
-      );
-    }
-    final pace = weightedRemPace;
-    return PacingMilestone(
-      distanceKm: km,
-      isFinish: isFinish,
-      cumulativeSeconds: pace == null
-          ? goal.plannedSecondsAtMeters(km * 1000).round()
-          : (elapsedSeconds + (km - kmNow) * pace).round(),
-      status: pace == null
-          ? PacingMilestoneStatus.planned
-          : PacingMilestoneStatus.predicted,
     );
   }
 

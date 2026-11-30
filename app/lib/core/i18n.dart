@@ -534,13 +534,10 @@ const Map<String, String> _en = {
   '全程匀速': 'Even pace',
   '有氧区间': 'Aerobic zone',
   '本次跑步目标与智能领跑': 'Run goal & smart pacer',
-  '开启后每 1 公里语音分析配速变化、完赛预测并给出调整建议，段间严重偏离即时提醒。':
-      'Analyzes split trends, finish ETA & adjustments every 1 km, plus live drift alerts.',
+  '开启后每 1 公里语音分析配速变化、完赛预测并给出调整建议，段间严重偏离即时提醒。': 'Analyzes split trends, finish ETA & adjustments every 1 km, plus live drift alerts.',
   '自定义目标': 'Custom goal',
-  '自由跑不设完赛时间要求，保留基础里程与配速播报。':
-      'Free run has no target finish time and keeps standard distance/pace voice prompts.',
-  '今日无跑步训练安排（休息日）。保存后有跑步课表的日期将自动启用领跑指导。':
-      'No run scheduled today (rest day). Scheduled run days will activate pacing automatically.',
+  '自由跑不设完赛时间要求，保留基础里程与配速播报。': 'Free run has no target finish time and keeps standard distance/pace voice prompts.',
+  '今日无跑步训练安排（休息日）。保存后有跑步课表的日期将自动启用领跑指导。': 'No run scheduled today (rest day). Scheduled run days will activate pacing automatically.',
   '半马 21.1': 'Half 21.1',
   '全马 42.2': 'Full 42.2',
   '目标距离': 'Target distance',
@@ -559,14 +556,13 @@ const Map<String, String> _en = {
   '区间跑': 'Zone',
   '匀速段': 'Even',
   '预计完赛': 'Est. finish',
-  '配速预测完赛表': 'Pacing forecast',
-  '累计跑步时间，不含暂停；并非赛事净计时。':
-      'Cumulative active time, excluding pauses. Not official chip time.',
-  '已到达（无分段计时）': 'Reached (no recorded split)',
-  '计划': 'Plan',
-  '终点': 'Finish',
-  '预计': 'Est.',
-  '实测': 'Recorded',
+  '配速预测完赛表': 'Finish time calculator',
+  '按固定平均配速估算，不会修改跑步目标。':
+      'Estimates at a steady average pace. Your run goal is not changed.',
+  '例如 7:06（每公里 7 分 06 秒）': 'For example, 7:06 per km',
+  '请输入 1:30–30:00 的配速': 'Enter a pace from 1:30 to 30:00',
+  '全马': 'Full marathon',
+  '半马': 'Half marathon',
   '准点': 'On pace',
 };
 

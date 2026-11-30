@@ -696,77 +696,11 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
                 color: snap.liveDeviation != null ? c.danger : c.textPrimary,
               ),
             ),
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: TextButton.icon(
-                key: const ValueKey('running-pacing-milestones'),
-                onPressed: () => _showPacingMilestones(t),
-                icon: const Icon(Icons.table_chart_outlined, size: 16),
-                label: Text('配速预测完赛表'.tr),
-              ),
-            ),
             if (!compact && recentSplits.isNotEmpty) ...[
               const SizedBox(height: 8),
               _splitTrendBars(c, recentSplits),
             ],
           ],
-        ),
-      ),
-    );
-  }
-
-  void _showPacingMilestones(RunTracker tracker) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        top: false,
-        child: ListenableBuilder(
-          listenable: tracker,
-          builder: (context, _) {
-            final milestones =
-                tracker.coachSnapshot?.milestones ?? const <PacingMilestone>[];
-            final theme = Theme.of(context);
-            return SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text('配速预测完赛表'.tr, style: theme.textTheme.titleLarge),
-                  const SizedBox(height: 4),
-                  Text('累计跑步时间，不含暂停；并非赛事净计时。'.tr),
-                  const SizedBox(height: 12),
-                  for (final row in milestones)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        spacing: 12,
-                        runSpacing: 4,
-                        children: [
-                          Text(
-                            '${row.isFinish ? "${'终点'.tr} · " : ""}${row.distanceKm.toStringAsFixed(3).replaceFirst(RegExp(r'\.?0+$'), '')} km',
-                            style: theme.textTheme.titleSmall,
-                          ),
-                          Text(
-                            row.cumulativeSeconds == null
-                                ? '已到达（无分段计时）'.tr
-                                : '${switch (row.status) {
-                                    PacingMilestoneStatus.planned => '计划'.tr,
-                                    PacingMilestoneStatus.predicted => '预计'.tr,
-                                    PacingMilestoneStatus.reached => '实测'.tr,
-                                  }} · ${LivePacingCoach.formatClock(row.cumulativeSeconds!)}',
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            );
-          },
         ),
       ),
     );
