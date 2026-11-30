@@ -559,6 +559,14 @@ const Map<String, String> _en = {
   '区间跑': 'Zone',
   '匀速段': 'Even',
   '预计完赛': 'Est. finish',
+  '配速预测完赛表': 'Pacing forecast',
+  '累计跑步时间，不含暂停；并非赛事净计时。':
+      'Cumulative active time, excluding pauses. Not official chip time.',
+  '已到达（无分段计时）': 'Reached (no recorded split)',
+  '计划': 'Plan',
+  '终点': 'Finish',
+  '预计': 'Est.',
+  '实测': 'Recorded',
   '准点': 'On pace',
 };
 

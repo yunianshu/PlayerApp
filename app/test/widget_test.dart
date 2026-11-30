@@ -38,9 +38,11 @@ void main() {
     }
 
     expect(find.text('跑迹 RunTrail'), findsOneWidget);
-    expect(find.text('本周活动'), findsOneWidget);
     final logWeight = find.text('记录体重');
     expect(logWeight.hitTestable(), findsOneWidget);
+    final weekly = find.text('本周活动');
+    await tester.scrollUntilVisible(weekly, 150);
+    expect(weekly.hitTestable(), findsOneWidget);
     // 最近跑步在首页列表靠下，先滚动到空库提示再回到快捷入口。
     final noRuns = find.textContaining('还没有跑步记录');
     await tester.scrollUntilVisible(noRuns, 150);
