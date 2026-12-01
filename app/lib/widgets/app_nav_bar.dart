@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../core/theme.dart';
 import 'common.dart';
+import 'harmony_bottom_dock.dart';
 
 /// 底部导航的一项。
 class NavItem {
@@ -54,33 +55,6 @@ class AppNavBar extends StatelessWidget {
     final rule = c.heroRule;
     final solidBar = c.tabbarBg.withAlpha(255);
     final blur = c.navLook == NavLook.glass && c.tabbarBg != solidBar;
-    Widget bar = ColoredBox(
-      color: c.tabbarBg,
-      child: SafeArea(
-        top: false,
-        bottom: !blur,
-        child: PageColumn(child: _body()),
-      ),
-    );
-    if (blur) {
-      // 只采样可操作的玻璃条。系统按钮下铺实色，以免读到列表文字。
-      bar = Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ClipRect(
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-              child: bar,
-            ),
-          ),
-          SizedBox(
-            width: double.infinity,
-            height: MediaQuery.paddingOf(context).bottom,
-            child: ColoredBox(color: solidBar),
-          ),
-        ],
-      );
-    }
     return Material(
       type: MaterialType.transparency,
       child: DecoratedBox(
@@ -93,7 +67,11 @@ class AppNavBar extends StatelessWidget {
           ),
         ),
         position: DecorationPosition.foreground,
-        child: bar,
+        child: HarmonyBottomDock(
+          color: c.tabbarBg,
+          filter: blur ? ImageFilter.blur(sigmaX: 24, sigmaY: 24) : null,
+          child: PageColumn(child: _body()),
+        ),
       ),
     );
   }

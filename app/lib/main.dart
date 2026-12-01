@@ -310,7 +310,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     // 必须显式 watch 才能在语言切换时重建底栏。
     context.watch<LocaleController>();
     return Scaffold(
-      // 内容延伸到底部悬浮栏下方，实现透明悬浮效果。
+      // 底部导航将底色延伸至系统手势区，操作控件位于安全区内。
       extendBody: true,
       body: BadgeUnlockListener(
         active: _index == 0 || _index == 2,

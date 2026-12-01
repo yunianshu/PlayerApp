@@ -72,6 +72,52 @@ void main() {
     expect(find.byKey(const ValueKey('home-pacing-goal-card')), findsOneWidget);
     expect(find.text('本次目标'), findsOneWidget);
 
+    final forecastEntry = find.byKey(const ValueKey('home-pacing-forecast'));
+    await tester.ensureVisible(forecastEntry);
+    await tester.tap(forecastEntry);
+    await tester.pumpAndSettle();
+
+    final finishTime = find.byKey(const ValueKey('forecast-finish-time'));
+    expect(find.text('预计完赛 · 42.195 km'), findsOneWidget);
+    expect(tester.widget<Text>(finishTime).data, '4:59:35');
+    for (final km in [5, 10, 20, 30]) {
+      expect(find.byKey(ValueKey('forecast-checkpoint-$km')), findsOneWidget);
+    }
+    final paceInput = find.byKey(const ValueKey('forecast-pace-input'));
+    await tester.enterText(paceInput, '7:30');
+    await tester.pump();
+    expect(tester.widget<Text>(finishTime).data, '5:16:28');
+    expect(find.text('37:30'), findsOneWidget);
+    expect(find.text('1:15:00'), findsOneWidget);
+    expect(find.text('2:30:00'), findsOneWidget);
+    expect(find.text('3:45:00'), findsOneWidget);
+
+    await tester.enterText(paceInput, '7:75');
+    await tester.pump();
+    expect(tester.widget<Text>(finishTime).data, '—');
+    expect(find.text('请输入 1:30–30:00 的配速'), findsOneWidget);
+    await tester.enterText(paceInput, '7:30');
+    await tester.pump();
+
+    final half = find.byKey(const ValueKey('forecast-distance-21.0975'));
+    await tester.ensureVisible(half);
+    await tester.tap(half);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(finishTime).data, '2:38:14');
+    expect(find.byKey(const ValueKey('forecast-checkpoint-30')), findsNothing);
+
+    final ten = find.byKey(const ValueKey('forecast-distance-10.0'));
+    await tester.ensureVisible(ten);
+    await tester.tap(ten);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(finishTime).data, '1:15:00');
+    expect(find.byKey(const ValueKey('forecast-checkpoint-10')), findsNothing);
+
+    await tester.tap(find.byTooltip('关闭'));
+    await tester.pumpAndSettle();
+    expect(PacingGoalStore.instance.saved.mode, PacingGoalMode.free);
+    expect(find.byKey(const ValueKey('forecast-pace-input')), findsNothing);
+
     await tester.tap(find.byKey(const ValueKey('home-pacing-goal-card')));
     for (var i = 0; i < 6; i++) {
       await tester.runAsync(

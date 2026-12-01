@@ -9,6 +9,7 @@ import '../services/live_pacing_coach.dart';
 import '../services/marathon_training_service.dart';
 import '../services/tracking_policies.dart';
 import 'common.dart';
+import 'pacing_forecast.dart';
 
 /// 首页常驻「本次目标卡片」：展示当前开跑目标与策略，点击打开配置弹层。
 class PacingGoalCard extends StatefulWidget {
@@ -58,8 +59,7 @@ class _PacingGoalCardState extends State<PacingGoalCard> {
     final active = _resolved.isActive;
     final badgeText = switch (_resolved.mode) {
       PacingGoalMode.free => '自由跑'.tr,
-      PacingGoalMode.dailyPlan =>
-        _resolved.planRestDay ? '今日休息'.tr : '今日课表'.tr,
+      PacingGoalMode.dailyPlan => _resolved.planRestDay ? '今日休息'.tr : '今日课表'.tr,
       PacingGoalMode.custom => '智能领跑'.tr,
     };
 
@@ -85,9 +85,7 @@ class _PacingGoalCardState extends State<PacingGoalCard> {
         final phase = _resolved.phaseTargetAtKm(0);
         final range =
             '${formatPaceInput(phase.minSec)}–${formatPaceInput(phase.maxSec)}';
-        summary = en
-            ? '$kmText km · $range/km'
-            : '$kmText km · 区间 $range/公里';
+        summary = en ? '$kmText km · $range/km' : '$kmText km · 区间 $range/公里';
       } else {
         final avg = formatPaceInput(_resolved.basePaceSecPerKm);
         summary = en
@@ -100,99 +98,122 @@ class _PacingGoalCardState extends State<PacingGoalCard> {
     }
 
     return AppCard(
-      key: const ValueKey('home-pacing-goal-card'),
       padding: EdgeInsets.zero,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        onTap: () => showPacingGoalSheet(context),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: c.accentSoft,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  active ? Icons.speed_rounded : Icons.flag_outlined,
-                  size: 19,
-                  color: c.actionForeground,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            key: const ValueKey('home-pacing-goal-card'),
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            onTap: () => showPacingGoalSheet(context),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: c.accentSoft,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      active ? Icons.speed_rounded : Icons.flag_outlined,
+                      size: 19,
+                      color: c.actionForeground,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              '本次目标'.tr,
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: c.textPrimary,
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: c.surface2,
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.sm,
+                                ),
+                                border: Border.all(color: c.stroke),
+                              ),
+                              child: Text(
+                                badgeText,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: active
+                                      ? c.actionForeground
+                                      : c.textSecondary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
                         Text(
-                          '本次目标'.tr,
+                          summary,
                           style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
+                            fontWeight: active
+                                ? FontWeight.w600
+                                : FontWeight.w500,
                             color: c.textPrimary,
                           ),
                         ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: c.surface2,
-                            borderRadius: BorderRadius.circular(AppRadius.sm),
-                            border: Border.all(color: c.stroke),
-                          ),
-                          child: Text(
-                            badgeText,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: active
-                                  ? c.actionForeground
-                                  : c.textSecondary,
-                            ),
+                        const SizedBox(height: 2),
+                        Text(
+                          detail,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: c.textSecondary,
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      summary,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-                        color: c.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      detail,
-                      style: TextStyle(fontSize: 11.5, color: c.textSecondary),
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 6),
+                  Icon(Icons.tune_rounded, size: 18, color: c.textMuted),
+                ],
               ),
-              const SizedBox(width: 6),
-              Icon(Icons.tune_rounded, size: 18, color: c.textMuted),
-            ],
+            ),
           ),
-        ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                key: const ValueKey('home-pacing-forecast'),
+                onPressed: () => showPacingForecast(context),
+                icon: const Icon(Icons.calculate_outlined, size: 18),
+                label: Text('配速预测完赛表'.tr),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-String _formatKm(double km) =>
-    (km - km.roundToDouble()).abs() < 0.05
+String _formatKm(double km) => (km - km.roundToDouble()).abs() < 0.05
     ? km.round().toString()
     : km.toStringAsFixed(1);
 
@@ -462,7 +483,7 @@ class _PacingGoalSheetState extends State<_PacingGoalSheet> {
                       onSelected: _saving
                           ? null
                           : (_) =>
-                              setState(() => _strategy = PacingStrategy.even),
+                                setState(() => _strategy = PacingStrategy.even),
                     ),
                     ChoiceChip(
                       key: const ValueKey('pacing-strategy-zone'),
@@ -471,7 +492,7 @@ class _PacingGoalSheetState extends State<_PacingGoalSheet> {
                       onSelected: _saving
                           ? null
                           : (_) =>
-                              setState(() => _strategy = PacingStrategy.zone),
+                                setState(() => _strategy = PacingStrategy.zone),
                     ),
                   ],
                 ),
@@ -479,6 +500,14 @@ class _PacingGoalSheetState extends State<_PacingGoalSheet> {
                 if (previewGoal != null)
                   _customStrategyBreakdown(c, previewGoal, en),
               ],
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  onPressed: () => showPacingForecast(context),
+                  icon: const Icon(Icons.calculate_outlined, size: 18),
+                  label: Text('配速预测完赛表'.tr),
+                ),
+              ),
               if (_error != null) ...[
                 const SizedBox(height: 10),
                 Text(_error!, style: TextStyle(fontSize: 12, color: c.danger)),
@@ -501,9 +530,7 @@ class _PacingGoalSheetState extends State<_PacingGoalSheet> {
                         } else {
                           if (parsedKm == null ||
                               !RunPacingGoal.validDistance(parsedKm)) {
-                            setState(
-                              () => _error = '请输入 1–100 公里之间的目标距离'.tr,
-                            );
+                            setState(() => _error = '请输入 1–100 公里之间的目标距离'.tr);
                             return;
                           }
                           if (parsedSec == null ||
@@ -516,8 +543,7 @@ class _PacingGoalSheetState extends State<_PacingGoalSheet> {
                           final basePace = parsedSec / parsedKm;
                           if (!PrefsPaceGuard.valid(basePace)) {
                             setState(
-                              () =>
-                                  _error = '换算平均配速需在 1:30–30:00 /公里 之间'.tr,
+                              () => _error = '换算平均配速需在 1:30–30:00 /公里 之间'.tr,
                             );
                             return;
                           }
