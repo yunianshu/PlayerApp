@@ -4,7 +4,9 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../core/i18n.dart';
 import '../core/theme.dart';
+import '../widgets/common.dart';
 import '../services/diagnostics.dart';
 import '../services/share_service.dart';
 import '../services/training_plan_export.dart';
@@ -111,7 +113,7 @@ class _TrainingPlanSharePageState extends State<TrainingPlanSharePage> {
       // Cancellation is deliberate and never opens the system share sheet.
     } catch (error, stack) {
       await Diagnostics.logError('TRAINING_SHARE export failed', error, stack);
-      if (mounted) setState(() => _error = '图片生成失败，请重试。');
+      if (mounted) setState(() => _error = '图片生成失败，请重试。'.tr);
     } finally {
       // A completed export still belongs to generation until the preview adopts
       // it. Clean it if navigation or removal of an old preview interrupted us.
@@ -153,7 +155,7 @@ class _TrainingPlanSharePageState extends State<TrainingPlanSharePage> {
           : [_result!.images[imageIndex]];
       await ShareService.files(
         images.map((image) => image.path).toList(),
-        subject: '${widget.data.name} · 完整训练计划',
+        subject: '{0} · 完整训练计划'.trArgs([widget.data.name]),
         mimeType: 'image/png',
         sharePositionOrigin: origin,
       );
@@ -166,8 +168,8 @@ class _TrainingPlanSharePageState extends State<TrainingPlanSharePage> {
       if (mounted) {
         setState(
           () => _error = _result!.images.length > 1
-              ? '系统分享未完成，可在各张长图上方逐张分享。预览仍保留。'
-              : '系统分享未完成，请重试。预览仍保留。',
+              ? '系统分享未完成，可在各张长图上方逐张分享。预览仍保留。'.tr
+              : '系统分享未完成，请重试。预览仍保留。'.tr,
         );
       }
     } finally {
@@ -197,8 +199,8 @@ class _TrainingPlanSharePageState extends State<TrainingPlanSharePage> {
     );
     return Scaffold(
       backgroundColor: p.bg,
-      appBar: AppBar(title: const Text('分享完整训练计划')),
-      body: SafeArea(
+      appBar: AppBar(title: Text('分享完整训练计划'.tr)),
+      body: PageSafeArea(
         child: CustomScrollView(
           key: const Key('training-export-scroll'),
           slivers: [
@@ -209,7 +211,7 @@ class _TrainingPlanSharePageState extends State<TrainingPlanSharePage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${widget.data.range} · 共 ${widget.data.tasks.length} 天',
+                      '{0} · 共 {1} 天'.trArgs([widget.data.range, widget.data.tasks.length]),
                       style: TextStyle(
                         color: p.textPrimary,
                         fontWeight: FontWeight.bold,
@@ -217,29 +219,29 @@ class _TrainingPlanSharePageState extends State<TrainingPlanSharePage> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      '包含全部日期、标题、距离、配速、完成状态及实际跑量。不附带体重和身体反馈原始记录、GPS、API Key 或 AI 对话。',
+                      '包含全部日期、标题、距离、配速、完成状态及实际跑量。不附带体重和身体反馈原始记录、GPS、API Key 或 AI 对话。'.tr,
                       style: TextStyle(color: p.textSecondary, fontSize: 12),
                     ),
                     SwitchListTile.adaptive(
                       contentPadding: EdgeInsets.zero,
                       dense: true,
-                      title: const Text('附带完整训练说明'),
-                      subtitle: const Text(
-                        '包括间歇组数等文字细节。AI 说明也可能涉及身体情况，开启后请检查预览。',
+                      title: Text('附带完整训练说明'.tr),
+                      subtitle: Text(
+                        '包括间歇组数等文字细节。AI 说明也可能涉及身体情况，开启后请检查预览。'.tr,
                       ),
                       value: _includeNotes,
                       onChanged: _busy || _sharing ? null : _setIncludeNotes,
                     ),
                     if (!_includeNotes)
                       Text(
-                        '当前不附带训练说明，部分细节可能只在说明中；需要完整文字时请开启。',
+                        '当前不附带训练说明，部分细节可能只在说明中；需要完整文字时请开启。'.tr,
                         style: TextStyle(color: p.textSecondary, fontSize: 12),
                       ),
                     if (_layout.imageCount > 1)
                       Padding(
                         padding: const EdgeInsets.only(top: 8),
                         child: Text(
-                          '计划较长，将按顺序生成 ${_layout.imageCount} 张清晰长图，包含全部日期，不截断内容。可一起分享，或在预览中逐张分享、保存。',
+                          '计划较长，将按顺序生成 {0} 张清晰长图，包含全部日期，不截断内容。可一起分享，或在预览中逐张分享、保存。'.trArgs([_layout.imageCount]),
                           style: TextStyle(color: p.textPrimary),
                         ),
                       ),
@@ -262,12 +264,12 @@ class _TrainingPlanSharePageState extends State<TrainingPlanSharePage> {
                         value: _progress / _layout.pageCount,
                       ),
                       const SizedBox(height: 12),
-                      Text('正在生成内容 $_progress / ${_layout.pageCount} 段'),
+                      Text('正在生成内容 {0} / {1} 段'.trArgs([_progress, _layout.pageCount])),
                       TextButton(
                         onPressed: _cancelled
                             ? null
                             : () => setState(() => _cancelled = true),
-                        child: Text(_cancelled ? '正在取消…' : '取消生成'),
+                        child: Text(_cancelled ? '正在取消…'.tr : '取消生成'.tr),
                       ),
                     ],
                   ),
@@ -278,7 +280,7 @@ class _TrainingPlanSharePageState extends State<TrainingPlanSharePage> {
                 child: Padding(
                   padding: const EdgeInsets.all(24),
                   child: Text(
-                    '生成后可向下预览全部图片\n包含屏幕外的训练安排',
+                    '生成后可向下预览全部图片\n包含屏幕外的训练安排'.tr,
                     textAlign: TextAlign.center,
                     style: TextStyle(color: p.textSecondary),
                   ),
@@ -304,23 +306,21 @@ class _TrainingPlanSharePageState extends State<TrainingPlanSharePage> {
                               crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
                                 Text(
-                                  '第 ${part + 1} / ${_result!.images.length} 张长图',
+                                  '第 {0} / {1} 张长图'.trArgs([part + 1, _result!.images.length]),
                                 ),
                                 TextButton.icon(
                                   onPressed: _busy || _sharing
                                       ? null
                                       : () => _share(imageIndex: part),
                                   icon: const Icon(Icons.ios_share, size: 18),
-                                  label: Text('分享第 ${part + 1} 张'),
+                                  label: Text('分享第 {0} 张'.trArgs([part + 1])),
                                 ),
                               ],
                             ),
                           ),
                         Semantics(
                           label:
-                              '第 ${part + 1} 张长图，'
-                              '内容 ${index + 1} / ${_result!.previews.length}。'
-                              '\n${_layout.pageText(index)}',
+                              '第 {0} 张长图，内容 {1} / {2}。\n{3}'.trArgs([part + 1, index + 1, _result!.previews.length, _layout.pageText(index)]),
                           child: _PreviewImage(
                             key: ValueKey(_result!.previews[index].path),
                             file: _result!.previews[index],
@@ -334,7 +334,7 @@ class _TrainingPlanSharePageState extends State<TrainingPlanSharePage> {
           ],
         ),
       ),
-      bottomNavigationBar: SafeArea(
+      bottomNavigationBar: PageSafeArea(
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
@@ -357,16 +357,16 @@ class _TrainingPlanSharePageState extends State<TrainingPlanSharePage> {
                     : const Duration(milliseconds: 180),
                 child: Text(
                   _busy
-                      ? '正在生成长图…'
+                      ? '正在生成长图…'.tr
                       : _result == null
                       ? (_layout.imageCount == 1
-                            ? '生成完整长图'
-                            : '生成完整长图（${_layout.imageCount} 张）')
+                            ? '生成完整长图'.tr
+                            : '生成完整长图（{0} 张）'.trArgs([_layout.imageCount]))
                       : _sharing
-                      ? '正在打开系统分享…'
+                      ? '正在打开系统分享…'.tr
                       : _layout.imageCount > 1
-                      ? '确认预览并分享全部 ${_layout.imageCount} 张长图'
-                      : '确认预览并分享长图',
+                      ? '确认预览并分享全部 {0} 张长图'.trArgs([_layout.imageCount])
+                      : '确认预览并分享长图'.tr,
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -403,7 +403,7 @@ class _PreviewImageState extends State<_PreviewImage> {
             child: TextButton(
               onPressed: () =>
                   setState(() => _bytes = widget.file.readAsBytes()),
-              child: const Text('预览读取失败，重新加载'),
+              child: Text('预览读取失败，重新加载'.tr),
             ),
           );
         }

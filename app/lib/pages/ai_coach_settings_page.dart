@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../core/i18n.dart';
 import '../services/ai_coach_settings.dart';
 import '../services/ai_provider_catalog.dart';
 import '../services/ai_training_coach.dart';
 import '../widgets/ai_plan_design.dart';
 import '../widgets/app_toast.dart';
+import '../widgets/common.dart';
 
 /// Only the credential is typed. Provider destinations are app-owned constants.
 class AiCoachSettingsPage extends StatefulWidget {
@@ -96,7 +98,7 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
         _mode = saved.config?.accessMode ?? 'standard';
         _model = saved.config?.model;
         _models = _model == null ? [] : [_model!];
-        _modelSource = _model == null ? null : '当前已保存模型 · 尚未重新获取';
+        _modelSource = _model == null ? null : '当前已保存模型 · 尚未重新获取'.tr;
         _key.clear();
         _obscure = true;
         _modelStatus = null;
@@ -123,7 +125,7 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
       _obscure = true;
       _model = _legacy ? _saved!.config!.model : null;
       _models = _model == null ? [] : [_model!];
-      _modelSource = _legacy ? '保留原有配置，不自动迁移' : null;
+      _modelSource = _legacy ? '保留原有配置，不自动迁移'.tr : null;
       _status = null;
       _modelStatus = null;
     });
@@ -145,7 +147,7 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
 
   bool _validateKey() {
     if (!_eligible) {
-      setState(() => _status = '请先选择可用于训练分析的平台与接入类型');
+      setState(() => _status = '请先选择可用于训练分析的平台与接入类型'.tr);
       return false;
     }
     return _form.currentState?.validate() ?? false;
@@ -154,7 +156,7 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
   (AiCoachConfig, String)? _input() {
     if (!_validateKey()) return null;
     if (_model == null) {
-      setState(() => _status = '请先获取并选择模型');
+      setState(() => _status = '请先获取并选择模型'.tr);
       return null;
     }
     return (
@@ -203,7 +205,7 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.pop(ctx, false),
-                    child: const Text('取消'),
+                    child: Text('取消'.tr),
                   ),
                   FilledButton(
                     onPressed: () => Navigator.pop(ctx, true),
@@ -243,12 +245,9 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
     try {
       if (provider.modelsEndpoint != null) {
         final approved = await _confirm(
-          '向平台获取模型？',
-          '${provider.label} · ${mode == 'tokenPlan' ? 'Token Plan / M Plan' : '标准 API'}\n'
-              '目标：${provider.modelsEndpoint}\n\n'
-              '将向以上官方地址发送 API Key 获取模型列表。密钥泄露可能导致额度被他人使用，请确认平台无误。'
-              '不发送训练记录、健康信息或测试对话，也不会自动保存设置。',
-          '同意并获取',
+          '向平台获取模型？'.tr,
+          '{0} · {1}\n目标：{2}\n\n将向以上官方地址发送 API Key 获取模型列表。密钥泄露可能导致额度被他人使用，请确认平台无误。不发送训练记录、健康信息或测试对话，也不会自动保存设置。'.trArgs([provider.label, mode == 'tokenPlan' ? 'Token Plan / M Plan' : '标准 API'.tr, provider.modelsEndpoint]),
+          '同意并获取'.tr,
         );
         if (!approved || !mounted) return;
       }
@@ -271,8 +270,8 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
         _models = result.models;
         if (!_models.contains(_model)) _model = null;
         _modelSource = result.live
-            ? '平台返回的模型列表 · 不代表全部具有调用权限'
-            : '官方预置模型 · 未在线验证密钥或权限';
+            ? '平台返回的模型列表 · 不代表全部具有调用权限'.tr
+            : '官方预置模型 · 未在线验证密钥或权限'.tr;
       });
       _showModelFeedback(result.note);
     } on AiModelDiscoveryException catch (error) {
@@ -280,7 +279,7 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
       // platform response bodies, URLs containing secrets, or the credential.
       _showModelFeedback(error.message, error: true);
     } catch (_) {
-      _showModelFeedback('获取模型失败，请稍后重试。', error: true);
+      _showModelFeedback('获取模型失败，请稍后重试。'.tr, error: true);
     } finally {
       if (mounted) {
         setState(() {
@@ -313,14 +312,14 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
         _key.clear();
         _obscure = true;
         _status = _persistKey
-            ? '设置已保存，API Key 已安全存储'
-            : '设置已保存，API Key 仅在本次运行中可用';
+            ? '设置已保存，API Key 已安全存储'.tr
+            : '设置已保存，API Key 仅在本次运行中可用'.tr;
       });
       showAppToast(context, _status!);
     } on AiSettingsException catch (error) {
       if (mounted) setState(() => _status = error.message);
     } catch (_) {
-      if (mounted) setState(() => _status = '设置保存失败，请重试');
+      if (mounted) setState(() => _status = '设置保存失败，请重试'.tr);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -333,14 +332,12 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
     setState(() => _busy = true);
     try {
       final approved = await _confirm(
-        '测试模型连接',
-        '目标地址：${input.$1.endpoint}\n模型：${input.$1.model}\n\n'
-            '将发送 API Key 和一句固定测试文本，不发送跑步记录、恢复评分或 GPS。'
-            '密钥泄露可能导致额度被他人使用。服务商可能收取少量调用费用，Token Plan 可能消耗套餐额度。测试不会保存设置。',
-        '发送测试',
+        '测试模型连接'.tr,
+        '目标地址：{0}\n模型：{1}\n\n将发送 API Key 和一句固定测试文本，不发送跑步记录、恢复评分或 GPS。密钥泄露可能导致额度被他人使用。服务商可能收取少量调用费用，Token Plan 可能消耗套餐额度。测试不会保存设置。'.trArgs([input.$1.endpoint, input.$1.model]),
+        '发送测试'.tr,
       );
       if (!approved || !mounted) return;
-      setState(() => _status = '正在测试连接…');
+      setState(() => _status = '正在测试连接…'.tr);
       if (!await _unchanged() || !mounted) return;
       await AiTrainingCoach.testConnection(
         endpoint: input.$1.uri,
@@ -349,11 +346,11 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
         transport: widget.transport,
       );
       if (!mounted || !await _unchanged() || !mounted) return;
-      setState(() => _status = '连接成功。若修改了设置，请记得保存。');
+      setState(() => _status = '连接成功。若修改了设置，请记得保存。'.tr);
     } on AiCoachException catch (error) {
       if (mounted) setState(() => _status = error.message);
     } catch (_) {
-      if (mounted) setState(() => _status = '连接测试失败，请检查网络和服务设置');
+      if (mounted) setState(() => _status = '连接测试失败，请检查网络和服务设置'.tr);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -364,20 +361,20 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
     setState(() => _busy = true);
     try {
       final approved = await _confirm(
-        '清除 AI 设置？',
-        '将删除本机保存的服务地址、模型和 API Key。不会删除训练记录。',
-        '确认清除',
+        '清除 AI 设置？'.tr,
+        '将删除本机保存的服务地址、模型和 API Key。不会删除训练记录。'.tr,
+        '确认清除'.tr,
       );
       if (!approved || !mounted) return;
       if (!await _unchanged() || !mounted) return;
       await _store.clear();
       if (!mounted) return;
       await _load();
-      if (mounted) setState(() => _status = 'AI 设置和密钥已清除');
+      if (mounted) setState(() => _status = 'AI 设置和密钥已清除'.tr);
     } on AiSettingsException catch (error) {
       if (mounted) setState(() => _status = error.message);
     } catch (_) {
-      if (mounted) setState(() => _status = '清除失败，请重试');
+      if (mounted) setState(() => _status = '清除失败，请重试'.tr);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -434,25 +431,26 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
         final legacyAvailable =
             _saved?.config != null && _saved!.config!.providerId == null;
         return Scaffold(
-          appBar: AppBar(title: const Text('AI 服务设置')),
+          appBar: AppBar(title: Text('AI 服务设置'.tr)),
           body: _loading
               ? const Center(child: CircularProgressIndicator())
               : _loadFailed
               ? Center(
                   child: TextButton(
                     onPressed: _load,
-                    child: const Text('读取设置失败，点击重试'),
+                    child: Text('读取设置失败，点击重试'.tr),
                   ),
                 )
-              : SafeArea(
+              : PageSafeArea(
                   top: false,
                   child: Form(
                     key: _form,
                     child: ListView(
+                      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
                       padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
                       children: [
                         Text(
-                          '连接你的训练助手',
+                          '连接你的训练助手'.tr,
                           style: TextStyle(
                             fontSize: 25,
                             fontWeight: FontWeight.w800,
@@ -461,13 +459,13 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          '只需输入一项密钥，其余交给选择。\n保存不会联网，分析前仍会征求你的同意。',
+                          '只需输入一项密钥，其余交给选择。\n保存不会联网，分析前仍会征求你的同意。'.tr,
                           style: TextStyle(color: p.textSecondary, height: 1.6),
                         ),
                         const SizedBox(height: 28),
                         _step(
                           '01',
-                          '选择国内平台',
+                          '选择国内平台'.tr,
                           DropdownButtonFormField<String>(
                             key: ValueKey(
                               'ai-provider-${_legacy ? 'legacy' : _provider?.id}',
@@ -476,15 +474,15 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
                             // ignore: deprecated_member_use
                             value: _legacy ? 'legacy' : _provider?.id,
                             isExpanded: true,
-                            decoration: const InputDecoration(
-                              labelText: 'AI 平台',
+                            decoration: InputDecoration(
+                              labelText: 'AI 平台'.tr,
                             ),
-                            hint: const Text('选择服务商'),
+                            hint: Text('选择服务商'.tr),
                             items: [
                               if (legacyAvailable || _legacy)
-                                const DropdownMenuItem(
+                                DropdownMenuItem(
                                   value: 'legacy',
-                                  child: Text('原有自定义配置'),
+                                  child: Text('原有自定义配置'.tr),
                                 ),
                               for (final provider
                                   in AiProviderCatalog.providers)
@@ -501,7 +499,7 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
                         ),
                         if (_legacy) ...[
                           Text(
-                            '原有自定义配置已保留',
+                            '原有自定义配置已保留'.tr,
                             style: TextStyle(
                               color: p.textPrimary,
                               fontWeight: FontWeight.w700,
@@ -509,7 +507,7 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            '${_saved!.config!.endpoint}\n模型：${_saved!.config!.model}\n地址与模型只读。选择国内平台后，原配置仅在你保存时替换。',
+                            '{0}\n模型：{1}\n地址与模型只读。选择国内平台后，原配置仅在你保存时替换。'.trArgs([_saved!.config!.endpoint, _saved!.config!.model]),
                             style: TextStyle(
                               color: p.textSecondary,
                               height: 1.5,
@@ -519,7 +517,7 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
                         ] else if (_provider != null) ...[
                           _step(
                             '02',
-                            '选择接入类型',
+                            '选择接入类型'.tr,
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
@@ -531,17 +529,17 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
                                   // ignore: deprecated_member_use
                                   value: _mode,
                                   isExpanded: true,
-                                  decoration: const InputDecoration(
-                                    labelText: '接入类型',
+                                  decoration: InputDecoration(
+                                    labelText: '接入类型'.tr,
                                   ),
-                                  items: const [
+                                  items: [
                                     DropdownMenuItem(
                                       value: 'standard',
-                                      child: Text('标准 API · 按量计费'),
+                                      child: Text('标准 API · 按量计费'.tr),
                                     ),
                                     DropdownMenuItem(
                                       value: 'tokenPlan',
-                                      child: Text('Token Plan / 订阅套餐'),
+                                      child: Text('Token Plan / 订阅套餐'.tr),
                                     ),
                                   ],
                                   onChanged: _busy ? null : _chooseMode,
@@ -550,7 +548,7 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
                                 Text(
                                   _mode == 'tokenPlan'
                                       ? _provider!.tokenPlanNote
-                                      : '使用该平台标准 API Key；网页会员与 API 额度通常不通用。',
+                                      : '使用该平台标准 API Key；网页会员与 API 额度通常不通用。'.tr,
                                   style: TextStyle(
                                     color: p.textSecondary,
                                     height: 1.5,
@@ -560,7 +558,7 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
                                     !_provider!.supportsTokenPlan) ...[
                                   const SizedBox(height: 8),
                                   Text(
-                                    '此接入类型暂不可用于训练助手，请选择标准 API。',
+                                    '此接入类型暂不可用于训练助手，请选择标准 API。'.tr,
                                     style: TextStyle(color: p.danger),
                                   ),
                                 ],
@@ -571,7 +569,7 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
                         if (_eligible) ...[
                           _step(
                             '03',
-                            '输入 API Key',
+                            '输入 API Key'.tr,
                             TextFormField(
                               key: const Key('ai-key'),
                               controller: _key,
@@ -583,12 +581,12 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
                               decoration: InputDecoration(
                                 labelText: 'API Key',
                                 hintText: _canReuseKey
-                                    ? '已配置，留空保留现有密钥'
-                                    : '输入当前平台与接入类型的密钥',
-                                helperText: '已保存的密钥不会回填。切换平台或接入类型会清空输入。',
+                                    ? '已配置，留空保留现有密钥'.tr
+                                    : '输入当前平台与接入类型的密钥'.tr,
+                                helperText: '已保存的密钥不会回填。切换平台或接入类型会清空输入。'.tr,
                                 helperMaxLines: 3,
                                 suffixIcon: IconButton(
-                                  tooltip: _obscure ? '显示输入的密钥' : '隐藏输入的密钥',
+                                  tooltip: _obscure ? '显示输入的密钥'.tr : '隐藏输入的密钥'.tr,
                                   onPressed: _busy
                                       ? null
                                       : () => setState(
@@ -620,7 +618,7 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
                           if (!_legacy)
                             _step(
                               '04',
-                              '获取并选择模型',
+                              '获取并选择模型'.tr,
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
@@ -628,21 +626,21 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
                                     key: const Key('ai-fetch-models'),
                                     onPressed: _busy ? null : _fetchModels,
                                     icon: _fetchingModels
-                                        ? const SizedBox(
+                                        ? SizedBox(
                                             width: 16,
                                             height: 16,
                                             child: CircularProgressIndicator(
                                               strokeWidth: 2,
-                                              semanticsLabel: '正在获取模型',
+                                              semanticsLabel: '正在获取模型'.tr,
                                             ),
                                           )
                                         : const Icon(Icons.refresh_rounded),
                                     label: Text(
                                       _fetchingModels
-                                          ? '正在获取…'
+                                          ? '正在获取…'.tr
                                           : _provider!.modelsEndpoint == null
-                                          ? '查看官方预置模型'
-                                          : '获取模型',
+                                          ? '查看官方预置模型'.tr
+                                          : '获取模型'.tr,
                                     ),
                                   ),
                                   if (_modelStatus != null)
@@ -666,7 +664,7 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
                                     Padding(
                                       padding: const EdgeInsets.only(top: 8),
                                       child: Text(
-                                        '当前简化接入不支持在线模型列表，使用官方预置选项，不会发送密钥。',
+                                        '当前简化接入不支持在线模型列表，使用官方预置选项，不会发送密钥。'.tr,
                                         style: TextStyle(
                                           color: p.textSecondary,
                                           height: 1.5,
@@ -683,10 +681,10 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
                                       // ignore: deprecated_member_use
                                       value: _model,
                                       isExpanded: true,
-                                      decoration: const InputDecoration(
-                                        labelText: '模型',
+                                      decoration: InputDecoration(
+                                        labelText: '模型'.tr,
                                       ),
-                                      hint: const Text('选择一个模型'),
+                                      hint: Text('选择一个模型'.tr),
                                       items: [
                                         for (final model in _models)
                                           DropdownMenuItem(
@@ -719,11 +717,11 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
                             ),
                           SwitchListTile(
                             contentPadding: EdgeInsets.zero,
-                            title: const Text('在本机安全保存 API Key'),
+                            title: Text('在本机安全保存 API Key'.tr),
                             subtitle: Text(
                               _persistKey
-                                  ? '由系统安全存储保护，不加入应用 JSON 备份'
-                                  : '仅本次运行使用，退出应用后需重新输入',
+                                  ? '由系统安全存储保护，不加入应用 JSON 备份'.tr
+                                  : '仅本次运行使用，退出应用后需重新输入'.tr,
                             ),
                             value: _persistKey,
                             onChanged:
@@ -734,7 +732,7 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
                                       setState(() => _persistKey = value),
                           ),
                           if (!(_saved?.secureStorageAvailable ?? false))
-                            const Text('当前安全存储不可用。不会明文保存密钥，可仅本次使用。'),
+                            Text('当前安全存储不可用。不会明文保存密钥，可仅本次使用。'.tr),
                         ],
                         if (_status != null)
                           Padding(
@@ -756,21 +754,21 @@ class _AiCoachSettingsPageState extends State<AiCoachSettingsPage> {
                         FilledButton.icon(
                           onPressed: _busy || !_eligible ? null : _save,
                           icon: const Icon(Icons.check_rounded),
-                          label: Text(_persistKey ? '保存设置' : '保存（密钥仅本次）'),
+                          label: Text(_persistKey ? '保存设置'.tr : '保存（密钥仅本次）'.tr),
                         ),
                         OutlinedButton.icon(
                           onPressed: _busy || !_eligible ? null : _test,
                           icon: const Icon(Icons.wifi_tethering),
-                          label: const Text('测试连接'),
+                          label: Text('测试连接'.tr),
                         ),
                         TextButton(
                           onPressed: _busy ? null : _load,
-                          child: const Text('重新读取已保存设置'),
+                          child: Text('重新读取已保存设置'.tr),
                         ),
                         if (_saved?.config != null || _saved?.apiKey != null)
                           TextButton(
                             onPressed: _busy ? null : _clear,
-                            child: const Text('清除设置和密钥'),
+                            child: Text('清除设置和密钥'.tr),
                           ),
                       ],
                     ),

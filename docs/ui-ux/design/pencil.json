@@ -1,0 +1,1801 @@
+{
+  "schemaVersion": 1,
+  "source": "../../../design/runtrail.pen",
+  "sourceUnit": "Flutter logical pixel (dp)",
+  "frames": [
+    {
+      "node": "OtUYZ",
+      "name": "跑迹 / 组件与版式",
+      "theme": "light",
+      "width": 470,
+      "height": 451
+    },
+    {
+      "node": "oy7m7",
+      "name": "实装规范 / 首页 / StatsPage",
+      "theme": "rhythm",
+      "width": 390,
+      "height": 1128
+    },
+    {
+      "node": "LvJmZ",
+      "name": "实装规范 / 课程 / CoursesPage",
+      "theme": "light",
+      "width": 390,
+      "height": 638
+    },
+    {
+      "node": "z998gC",
+      "name": "实装规范 / 统计 / HomePage",
+      "theme": "readout",
+      "width": 390,
+      "height": 990
+    },
+    {
+      "node": "Q7vmc",
+      "name": "实装规范 / 我的 / ProfilePage",
+      "theme": "journal",
+      "width": 390,
+      "height": 1786
+    },
+    {
+      "node": "CUhjX",
+      "name": "实装规范 / 历史 / HistoryPage",
+      "theme": "editorial",
+      "width": 390,
+      "height": 532
+    },
+    {
+      "node": "dtBYY",
+      "name": "实装规范 / 记录详情 / DetailPage",
+      "theme": "light",
+      "width": 390,
+      "height": 796
+    },
+    {
+      "node": "KS3j3",
+      "name": "实装规范 / 补录 / ManualEntryPage",
+      "theme": "journal",
+      "width": 390,
+      "height": 667
+    },
+    {
+      "node": "LcOX8",
+      "name": "实装规范 / 体重 / BodyWeightPage",
+      "theme": "rhythm",
+      "width": 390,
+      "height": 319
+    },
+    {
+      "node": "II7fC",
+      "name": "实装规范 / 课程播放 / CoursePage",
+      "theme": "dark",
+      "width": 390,
+      "height": 627
+    },
+    {
+      "node": "q6kmwN",
+      "name": "实装规范 / 倒计时 / CountdownPage",
+      "theme": "readout",
+      "width": 390,
+      "height": 522
+    },
+    {
+      "node": "wk5tP",
+      "name": "实装规范 / 运动 / RunningPage",
+      "theme": "readout",
+      "width": 390,
+      "height": 671
+    },
+    {
+      "node": "uTIiC",
+      "name": "实装规范 / 完成 / SummaryPage",
+      "theme": "dark",
+      "width": 390,
+      "height": 757
+    },
+    {
+      "node": "tXY5w",
+      "name": "实装规范 / 训练主界面 / MarathonTrainingPage",
+      "theme": "rhythm",
+      "width": 390,
+      "height": 1031
+    },
+    {
+      "node": "Aj1i4",
+      "name": "实装规范 / 计划安排 / TrainingSchedulePage",
+      "theme": "journal",
+      "width": 390,
+      "height": 582
+    },
+    {
+      "node": "fKlPt",
+      "name": "实装规范 / 长图分享 / TrainingPlanSharePage",
+      "theme": "light",
+      "width": 390,
+      "height": 399
+    },
+    {
+      "node": "tlssE",
+      "name": "实装规范 / AI 设置 / AiCoachSettingsPage",
+      "theme": "dark",
+      "width": 390,
+      "height": 793
+    },
+    {
+      "node": "aZL60",
+      "name": "实装规范 / 创建计划 / AiPlanCreationPage",
+      "theme": "rhythm",
+      "width": 390,
+      "height": 501
+    },
+    {
+      "node": "kKSoh",
+      "name": "实装规范 / 调整请求 / AiPlanAdjustmentRequestPage",
+      "theme": "editorial",
+      "width": 390,
+      "height": 702
+    },
+    {
+      "node": "fooLP",
+      "name": "实装规范 / 调整预览 / AiPlanAdjustmentPage",
+      "theme": "journal",
+      "width": 390,
+      "height": 540
+    },
+    {
+      "node": "WJDZe",
+      "name": "状态与分支 / TrainingSchedulePage.week",
+      "theme": "readout",
+      "width": 390,
+      "height": 881
+    },
+    {
+      "node": "tgWyW",
+      "name": "状态与分支 / AiPlanCreationPage.ability",
+      "theme": "journal",
+      "width": 390,
+      "height": 536
+    },
+    {
+      "node": "HMlPj",
+      "name": "状态与分支 / AiPlanCreationPage.schedule",
+      "theme": "editorial",
+      "width": 390,
+      "height": 438
+    },
+    {
+      "node": "Er7it",
+      "name": "状态与分支 / AiPlanCreationPage.review",
+      "theme": "rhythm",
+      "width": 390,
+      "height": 509
+    },
+    {
+      "node": "s9t4Te",
+      "name": "状态与分支 / RunningPage.lock",
+      "theme": "dark",
+      "width": 390,
+      "height": 266
+    },
+    {
+      "node": "kq99F",
+      "name": "状态与分支 / RunStartChoice",
+      "theme": "light",
+      "width": 390,
+      "height": 298
+    },
+    {
+      "node": "usyW6",
+      "name": "状态与分支 / RunShareSheet",
+      "theme": "editorial",
+      "width": 390,
+      "height": 384
+    },
+    {
+      "node": "x3CMMm",
+      "name": "状态与分支 / WeightRecordDialog",
+      "theme": "rhythm",
+      "width": 390,
+      "height": 396
+    },
+    {
+      "node": "rkx4F",
+      "name": "状态与分支 / ThemePickerSheet",
+      "theme": "light",
+      "width": 390,
+      "height": 526
+    },
+    {
+      "node": "ObhsX",
+      "name": "状态与分支 / TrainingPlanSharePage.preview",
+      "theme": "journal",
+      "width": 390,
+      "height": 269
+    },
+    {
+      "node": "KS6ot",
+      "name": "状态与分支 / CoursePage.finished",
+      "theme": "readout",
+      "width": 390,
+      "height": 178
+    },
+    {
+      "node": "rTOBU",
+      "name": "状态与分支 / RuntimeStates",
+      "theme": "light",
+      "width": 390,
+      "height": 700
+    },
+    {
+      "node": "wd8XU",
+      "name": "主题样板 / 清透玻璃",
+      "theme": "light",
+      "width": 390,
+      "height": 529
+    },
+    {
+      "node": "aIhSY",
+      "name": "主题样板 / 高燃运动",
+      "theme": "dark",
+      "width": 390,
+      "height": 551
+    },
+    {
+      "node": "BXgeS",
+      "name": "主题样板 / 编辑风",
+      "theme": "editorial",
+      "width": 390,
+      "height": 512
+    },
+    {
+      "node": "WrvuW",
+      "name": "主题样板 / 起跑读数",
+      "theme": "readout",
+      "width": 390,
+      "height": 562
+    },
+    {
+      "node": "jYrnw",
+      "name": "主题样板 / 周节奏",
+      "theme": "rhythm",
+      "width": 390,
+      "height": 517
+    },
+    {
+      "node": "kvoOO",
+      "name": "主题样板 / 训练手账",
+      "theme": "journal",
+      "width": 390,
+      "height": 517
+    },
+    {
+      "node": "XunTn",
+      "name": "响应式 / 窄屏 · 大字",
+      "theme": "rhythm",
+      "width": 320,
+      "height": 407
+    },
+    {
+      "node": "XITdz",
+      "name": "响应式 / 平板可读列",
+      "theme": "rhythm",
+      "width": 768,
+      "height": 394
+    },
+    {
+      "node": "Uq4PQ",
+      "name": "信息架构 / 本地数据及确认路径",
+      "theme": "light",
+      "width": 760,
+      "height": 914
+    }
+  ],
+  "components": [
+    {
+      "node": "w3GcyY",
+      "name": "主操作 / BaseButton"
+    },
+    {
+      "node": "O0JOLH",
+      "name": "操作列表行 / 设置与记录"
+    },
+    {
+      "node": "LqDG4",
+      "name": "带标签输入框 / TextFormField"
+    },
+    {
+      "node": "ZVj2q",
+      "name": "区块标题 / Section"
+    }
+  ],
+  "themes": [
+    "light",
+    "dark",
+    "editorial",
+    "readout",
+    "rhythm",
+    "journal"
+  ],
+  "tokens": {
+    "run-bg": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#EDEFF8",
+          "theme": {
+            "runStyle": "light"
+          }
+        },
+        {
+          "value": "#101014",
+          "theme": {
+            "runStyle": "dark"
+          }
+        },
+        {
+          "value": "#F4F1E8",
+          "theme": {
+            "runStyle": "editorial"
+          }
+        },
+        {
+          "value": "#161815",
+          "theme": {
+            "runStyle": "readout"
+          }
+        },
+        {
+          "value": "#F0F5EF",
+          "theme": {
+            "runStyle": "rhythm"
+          }
+        },
+        {
+          "value": "#F4F4EE",
+          "theme": {
+            "runStyle": "journal"
+          }
+        }
+      ]
+    },
+    "run-surface": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#FFFFFF",
+          "theme": {
+            "runStyle": "light"
+          }
+        },
+        {
+          "value": "#1C1B22",
+          "theme": {
+            "runStyle": "dark"
+          }
+        },
+        {
+          "value": "#F4F1E8",
+          "theme": {
+            "runStyle": "editorial"
+          }
+        },
+        {
+          "value": "#1B1D19",
+          "theme": {
+            "runStyle": "readout"
+          }
+        },
+        {
+          "value": "#FFFFFF",
+          "theme": {
+            "runStyle": "rhythm"
+          }
+        },
+        {
+          "value": "#FBFBF8",
+          "theme": {
+            "runStyle": "journal"
+          }
+        }
+      ]
+    },
+    "run-surface2": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#F0F2F9",
+          "theme": {
+            "runStyle": "light"
+          }
+        },
+        {
+          "value": "#26252E",
+          "theme": {
+            "runStyle": "dark"
+          }
+        },
+        {
+          "value": "#EFEBDD",
+          "theme": {
+            "runStyle": "editorial"
+          }
+        },
+        {
+          "value": "#242720",
+          "theme": {
+            "runStyle": "readout"
+          }
+        },
+        {
+          "value": "#E3EEE6",
+          "theme": {
+            "runStyle": "rhythm"
+          }
+        },
+        {
+          "value": "#ECEDE6",
+          "theme": {
+            "runStyle": "journal"
+          }
+        }
+      ]
+    },
+    "run-accent": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#5E5CE6",
+          "theme": {
+            "runStyle": "light"
+          }
+        },
+        {
+          "value": "#FF6B4A",
+          "theme": {
+            "runStyle": "dark"
+          }
+        },
+        {
+          "value": "#B8E62E",
+          "theme": {
+            "runStyle": "editorial"
+          }
+        },
+        {
+          "value": "#FF7136",
+          "theme": {
+            "runStyle": "readout"
+          }
+        },
+        {
+          "value": "#075B48",
+          "theme": {
+            "runStyle": "rhythm"
+          }
+        },
+        {
+          "value": "#A92D20",
+          "theme": {
+            "runStyle": "journal"
+          }
+        }
+      ]
+    },
+    "run-accent2": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#3DD8D0",
+          "theme": {
+            "runStyle": "light"
+          }
+        },
+        {
+          "value": "#E8503F",
+          "theme": {
+            "runStyle": "dark"
+          }
+        },
+        {
+          "value": "#B8E62E",
+          "theme": {
+            "runStyle": "editorial"
+          }
+        },
+        {
+          "value": "#889964",
+          "theme": {
+            "runStyle": "readout"
+          }
+        },
+        {
+          "value": "#92D8B9",
+          "theme": {
+            "runStyle": "rhythm"
+          }
+        },
+        {
+          "value": "#D0604F",
+          "theme": {
+            "runStyle": "journal"
+          }
+        }
+      ]
+    },
+    "run-textPrimary": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#1C1C2E",
+          "theme": {
+            "runStyle": "light"
+          }
+        },
+        {
+          "value": "#F5F2EE",
+          "theme": {
+            "runStyle": "dark"
+          }
+        },
+        {
+          "value": "#14150F",
+          "theme": {
+            "runStyle": "editorial"
+          }
+        },
+        {
+          "value": "#F6F6F0",
+          "theme": {
+            "runStyle": "readout"
+          }
+        },
+        {
+          "value": "#143E34",
+          "theme": {
+            "runStyle": "rhythm"
+          }
+        },
+        {
+          "value": "#20221F",
+          "theme": {
+            "runStyle": "journal"
+          }
+        }
+      ]
+    },
+    "run-textSecondary": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#5E6377",
+          "theme": {
+            "runStyle": "light"
+          }
+        },
+        {
+          "value": "#A09AA8",
+          "theme": {
+            "runStyle": "dark"
+          }
+        },
+        {
+          "value": "#5F5D55",
+          "theme": {
+            "runStyle": "editorial"
+          }
+        },
+        {
+          "value": "#C7CBC0",
+          "theme": {
+            "runStyle": "readout"
+          }
+        },
+        {
+          "value": "#4B665C",
+          "theme": {
+            "runStyle": "rhythm"
+          }
+        },
+        {
+          "value": "#555951",
+          "theme": {
+            "runStyle": "journal"
+          }
+        }
+      ]
+    },
+    "run-textMuted": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#606579",
+          "theme": {
+            "runStyle": "light"
+          }
+        },
+        {
+          "value": "#97919D",
+          "theme": {
+            "runStyle": "dark"
+          }
+        },
+        {
+          "value": "#6E6A5B",
+          "theme": {
+            "runStyle": "editorial"
+          }
+        },
+        {
+          "value": "#A3A89C",
+          "theme": {
+            "runStyle": "readout"
+          }
+        },
+        {
+          "value": "#526C62",
+          "theme": {
+            "runStyle": "rhythm"
+          }
+        },
+        {
+          "value": "#666A62",
+          "theme": {
+            "runStyle": "journal"
+          }
+        }
+      ]
+    },
+    "run-danger": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#C43A2B",
+          "theme": {
+            "runStyle": "light"
+          }
+        },
+        {
+          "value": "#FF5A5A",
+          "theme": {
+            "runStyle": "dark"
+          }
+        },
+        {
+          "value": "#B53425",
+          "theme": {
+            "runStyle": "editorial"
+          }
+        },
+        {
+          "value": "#FF7A6E",
+          "theme": {
+            "runStyle": "readout"
+          }
+        },
+        {
+          "value": "#B53425",
+          "theme": {
+            "runStyle": "rhythm"
+          }
+        },
+        {
+          "value": "#B53425",
+          "theme": {
+            "runStyle": "journal"
+          }
+        }
+      ]
+    },
+    "run-stroke": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#E7EAF3",
+          "theme": {
+            "runStyle": "light"
+          }
+        },
+        {
+          "value": "#26252E",
+          "theme": {
+            "runStyle": "dark"
+          }
+        },
+        {
+          "value": "#D8D4C4",
+          "theme": {
+            "runStyle": "editorial"
+          }
+        },
+        {
+          "value": "#42453E",
+          "theme": {
+            "runStyle": "readout"
+          }
+        },
+        {
+          "value": "#D9E4DA",
+          "theme": {
+            "runStyle": "rhythm"
+          }
+        },
+        {
+          "value": "#D2D5CD",
+          "theme": {
+            "runStyle": "journal"
+          }
+        }
+      ]
+    },
+    "run-divider": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#EEF0F6",
+          "theme": {
+            "runStyle": "light"
+          }
+        },
+        {
+          "value": "#24232C",
+          "theme": {
+            "runStyle": "dark"
+          }
+        },
+        {
+          "value": "#E4E0D2",
+          "theme": {
+            "runStyle": "editorial"
+          }
+        },
+        {
+          "value": "#2C2F28",
+          "theme": {
+            "runStyle": "readout"
+          }
+        },
+        {
+          "value": "#E6EFE8",
+          "theme": {
+            "runStyle": "rhythm"
+          }
+        },
+        {
+          "value": "#E1E3DC",
+          "theme": {
+            "runStyle": "journal"
+          }
+        }
+      ]
+    },
+    "run-highlight": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#5E5CE6",
+          "theme": {
+            "runStyle": "light"
+          }
+        },
+        {
+          "value": "#FF6B4A",
+          "theme": {
+            "runStyle": "dark"
+          }
+        },
+        {
+          "value": "#B8E62E",
+          "theme": {
+            "runStyle": "editorial"
+          }
+        },
+        {
+          "value": "#FF7136",
+          "theme": {
+            "runStyle": "readout"
+          }
+        },
+        {
+          "value": "#E5F76C",
+          "theme": {
+            "runStyle": "rhythm"
+          }
+        },
+        {
+          "value": "#A92D20",
+          "theme": {
+            "runStyle": "journal"
+          }
+        }
+      ]
+    },
+    "run-onHighlight": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#FFFFFF",
+          "theme": {
+            "runStyle": "light"
+          }
+        },
+        {
+          "value": "#101014",
+          "theme": {
+            "runStyle": "dark"
+          }
+        },
+        {
+          "value": "#14150F",
+          "theme": {
+            "runStyle": "editorial"
+          }
+        },
+        {
+          "value": "#161711",
+          "theme": {
+            "runStyle": "readout"
+          }
+        },
+        {
+          "value": "#143E34",
+          "theme": {
+            "runStyle": "rhythm"
+          }
+        },
+        {
+          "value": "#FFFFFF",
+          "theme": {
+            "runStyle": "journal"
+          }
+        }
+      ]
+    },
+    "run-heroA": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#6556E8",
+          "theme": {
+            "runStyle": "light"
+          }
+        },
+        {
+          "value": "#1C1B22",
+          "theme": {
+            "runStyle": "dark"
+          }
+        },
+        {
+          "value": "#14150F",
+          "theme": {
+            "runStyle": "editorial"
+          }
+        },
+        {
+          "value": "#1B1D19",
+          "theme": {
+            "runStyle": "readout"
+          }
+        },
+        {
+          "value": "#075B48",
+          "theme": {
+            "runStyle": "rhythm"
+          }
+        },
+        {
+          "value": "#FBFBF8",
+          "theme": {
+            "runStyle": "journal"
+          }
+        }
+      ]
+    },
+    "run-heroB": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#786BE7",
+          "theme": {
+            "runStyle": "light"
+          }
+        },
+        {
+          "value": "#1C1B22",
+          "theme": {
+            "runStyle": "dark"
+          }
+        },
+        {
+          "value": "#14150F",
+          "theme": {
+            "runStyle": "editorial"
+          }
+        },
+        {
+          "value": "#1B1D19",
+          "theme": {
+            "runStyle": "readout"
+          }
+        },
+        {
+          "value": "#075B48",
+          "theme": {
+            "runStyle": "rhythm"
+          }
+        },
+        {
+          "value": "#FBFBF8",
+          "theme": {
+            "runStyle": "journal"
+          }
+        }
+      ]
+    },
+    "run-heroC": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#4EA9D8",
+          "theme": {
+            "runStyle": "light"
+          }
+        },
+        {
+          "value": "#1C1B22",
+          "theme": {
+            "runStyle": "dark"
+          }
+        },
+        {
+          "value": "#14150F",
+          "theme": {
+            "runStyle": "editorial"
+          }
+        },
+        {
+          "value": "#1B1D19",
+          "theme": {
+            "runStyle": "readout"
+          }
+        },
+        {
+          "value": "#075B48",
+          "theme": {
+            "runStyle": "rhythm"
+          }
+        },
+        {
+          "value": "#FBFBF8",
+          "theme": {
+            "runStyle": "journal"
+          }
+        }
+      ]
+    },
+    "run-heroInk": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#FFFFFF",
+          "theme": {
+            "runStyle": "light"
+          }
+        },
+        {
+          "value": "#F5F2EE",
+          "theme": {
+            "runStyle": "dark"
+          }
+        },
+        {
+          "value": "#F4F1E8",
+          "theme": {
+            "runStyle": "editorial"
+          }
+        },
+        {
+          "value": "#F6F6F0",
+          "theme": {
+            "runStyle": "readout"
+          }
+        },
+        {
+          "value": "#FFFFFF",
+          "theme": {
+            "runStyle": "rhythm"
+          }
+        },
+        {
+          "value": "#20221F",
+          "theme": {
+            "runStyle": "journal"
+          }
+        }
+      ]
+    },
+    "run-heroMuted": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#FFFFFFF2",
+          "theme": {
+            "runStyle": "light"
+          }
+        },
+        {
+          "value": "#FF8F6E",
+          "theme": {
+            "runStyle": "dark"
+          }
+        },
+        {
+          "value": "#F4F1E8B3",
+          "theme": {
+            "runStyle": "editorial"
+          }
+        },
+        {
+          "value": "#C7CBC0",
+          "theme": {
+            "runStyle": "readout"
+          }
+        },
+        {
+          "value": "#E2F7EF",
+          "theme": {
+            "runStyle": "rhythm"
+          }
+        },
+        {
+          "value": "#555951",
+          "theme": {
+            "runStyle": "journal"
+          }
+        }
+      ]
+    },
+    "run-heroAccent": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#FFFFFF",
+          "theme": {
+            "runStyle": "light"
+          }
+        },
+        {
+          "value": "#FF6B4A",
+          "theme": {
+            "runStyle": "dark"
+          }
+        },
+        {
+          "value": "#B8E62E",
+          "theme": {
+            "runStyle": "editorial"
+          }
+        },
+        {
+          "value": "#FF7136",
+          "theme": {
+            "runStyle": "readout"
+          }
+        },
+        {
+          "value": "#FFFFFF",
+          "theme": {
+            "runStyle": "rhythm"
+          }
+        },
+        {
+          "value": "#20221F",
+          "theme": {
+            "runStyle": "journal"
+          }
+        }
+      ]
+    },
+    "run-barColor": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#8B89E8",
+          "theme": {
+            "runStyle": "light"
+          }
+        },
+        {
+          "value": "#FF8F6E",
+          "theme": {
+            "runStyle": "dark"
+          }
+        },
+        {
+          "value": "#14150F",
+          "theme": {
+            "runStyle": "editorial"
+          }
+        },
+        {
+          "value": "#889964",
+          "theme": {
+            "runStyle": "readout"
+          }
+        },
+        {
+          "value": "#075B48",
+          "theme": {
+            "runStyle": "rhythm"
+          }
+        },
+        {
+          "value": "#20221F",
+          "theme": {
+            "runStyle": "journal"
+          }
+        }
+      ]
+    },
+    "run-actionForeground": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#5753E0",
+          "theme": {
+            "runStyle": "light"
+          }
+        },
+        {
+          "value": "#FF6B4A",
+          "theme": {
+            "runStyle": "dark"
+          }
+        },
+        {
+          "value": "#14150F",
+          "theme": {
+            "runStyle": "editorial"
+          }
+        },
+        {
+          "value": "#FF7136",
+          "theme": {
+            "runStyle": "readout"
+          }
+        },
+        {
+          "value": "#075B48",
+          "theme": {
+            "runStyle": "rhythm"
+          }
+        },
+        {
+          "value": "#A92D20",
+          "theme": {
+            "runStyle": "journal"
+          }
+        }
+      ]
+    },
+    "run-buttonFill": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#5E5CE6",
+          "theme": {
+            "runStyle": "light"
+          }
+        },
+        {
+          "value": "#FF6B4A",
+          "theme": {
+            "runStyle": "dark"
+          }
+        },
+        {
+          "value": "#14150F",
+          "theme": {
+            "runStyle": "editorial"
+          }
+        },
+        {
+          "value": "#FF7136",
+          "theme": {
+            "runStyle": "readout"
+          }
+        },
+        {
+          "value": "#075B48",
+          "theme": {
+            "runStyle": "rhythm"
+          }
+        },
+        {
+          "value": "#20221F",
+          "theme": {
+            "runStyle": "journal"
+          }
+        }
+      ]
+    },
+    "run-onButtonFill": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#FFFFFF",
+          "theme": {
+            "runStyle": "light"
+          }
+        },
+        {
+          "value": "#101014",
+          "theme": {
+            "runStyle": "dark"
+          }
+        },
+        {
+          "value": "#F4F1E8",
+          "theme": {
+            "runStyle": "editorial"
+          }
+        },
+        {
+          "value": "#161711",
+          "theme": {
+            "runStyle": "readout"
+          }
+        },
+        {
+          "value": "#FFFFFF",
+          "theme": {
+            "runStyle": "rhythm"
+          }
+        },
+        {
+          "value": "#FBFBF8",
+          "theme": {
+            "runStyle": "journal"
+          }
+        }
+      ]
+    },
+    "run-radius": {
+      "type": "number",
+      "value": [
+        {
+          "value": 12,
+          "theme": {
+            "runStyle": "light"
+          }
+        },
+        {
+          "value": 12,
+          "theme": {
+            "runStyle": "dark"
+          }
+        },
+        {
+          "value": 12,
+          "theme": {
+            "runStyle": "editorial"
+          }
+        },
+        {
+          "value": 4,
+          "theme": {
+            "runStyle": "readout"
+          }
+        },
+        {
+          "value": 16,
+          "theme": {
+            "runStyle": "rhythm"
+          }
+        },
+        {
+          "value": 4,
+          "theme": {
+            "runStyle": "journal"
+          }
+        }
+      ]
+    },
+    "run-chipRadius": {
+      "type": "number",
+      "value": [
+        {
+          "value": 8,
+          "theme": {
+            "runStyle": "light"
+          }
+        },
+        {
+          "value": 8,
+          "theme": {
+            "runStyle": "dark"
+          }
+        },
+        {
+          "value": 8,
+          "theme": {
+            "runStyle": "editorial"
+          }
+        },
+        {
+          "value": 2,
+          "theme": {
+            "runStyle": "readout"
+          }
+        },
+        {
+          "value": 10,
+          "theme": {
+            "runStyle": "rhythm"
+          }
+        },
+        {
+          "value": 2,
+          "theme": {
+            "runStyle": "journal"
+          }
+        }
+      ]
+    },
+    "run-displaySize": {
+      "type": "number",
+      "value": [
+        {
+          "value": 64,
+          "theme": {
+            "runStyle": "light"
+          }
+        },
+        {
+          "value": 80,
+          "theme": {
+            "runStyle": "dark"
+          }
+        },
+        {
+          "value": 52,
+          "theme": {
+            "runStyle": "editorial"
+          }
+        },
+        {
+          "value": 88,
+          "theme": {
+            "runStyle": "readout"
+          }
+        },
+        {
+          "value": 56,
+          "theme": {
+            "runStyle": "rhythm"
+          }
+        },
+        {
+          "value": 56,
+          "theme": {
+            "runStyle": "journal"
+          }
+        }
+      ]
+    },
+    "run-displayFont": {
+      "type": "string",
+      "value": [
+        {
+          "value": "Inter",
+          "theme": {
+            "runStyle": "light"
+          }
+        },
+        {
+          "value": "Barlow Condensed",
+          "theme": {
+            "runStyle": "dark"
+          }
+        },
+        {
+          "value": "Playfair Display",
+          "theme": {
+            "runStyle": "editorial"
+          }
+        },
+        {
+          "value": "Barlow Condensed",
+          "theme": {
+            "runStyle": "readout"
+          }
+        },
+        {
+          "value": "Inter",
+          "theme": {
+            "runStyle": "rhythm"
+          }
+        },
+        {
+          "value": "Playfair Display",
+          "theme": {
+            "runStyle": "journal"
+          }
+        }
+      ]
+    },
+    "run-navLook": {
+      "type": "string",
+      "value": [
+        {
+          "value": "glass",
+          "theme": {
+            "runStyle": "light"
+          }
+        },
+        {
+          "value": "glass",
+          "theme": {
+            "runStyle": "dark"
+          }
+        },
+        {
+          "value": "ink",
+          "theme": {
+            "runStyle": "editorial"
+          }
+        },
+        {
+          "value": "underline",
+          "theme": {
+            "runStyle": "readout"
+          }
+        },
+        {
+          "value": "pill",
+          "theme": {
+            "runStyle": "rhythm"
+          }
+        },
+        {
+          "value": "text",
+          "theme": {
+            "runStyle": "journal"
+          }
+        }
+      ]
+    },
+    "run-cardLook": {
+      "type": "string",
+      "value": [
+        {
+          "value": "shadow",
+          "theme": {
+            "runStyle": "light"
+          }
+        },
+        {
+          "value": "hairline",
+          "theme": {
+            "runStyle": "dark"
+          }
+        },
+        {
+          "value": "hairline",
+          "theme": {
+            "runStyle": "editorial"
+          }
+        },
+        {
+          "value": "hairline",
+          "theme": {
+            "runStyle": "readout"
+          }
+        },
+        {
+          "value": "flat",
+          "theme": {
+            "runStyle": "rhythm"
+          }
+        },
+        {
+          "value": "hairline",
+          "theme": {
+            "runStyle": "journal"
+          }
+        }
+      ]
+    },
+    "run-buttonLook": {
+      "type": "string",
+      "value": [
+        {
+          "value": "gradient",
+          "theme": {
+            "runStyle": "light"
+          }
+        },
+        {
+          "value": "gradient",
+          "theme": {
+            "runStyle": "dark"
+          }
+        },
+        {
+          "value": "ink",
+          "theme": {
+            "runStyle": "editorial"
+          }
+        },
+        {
+          "value": "solid",
+          "theme": {
+            "runStyle": "readout"
+          }
+        },
+        {
+          "value": "solid",
+          "theme": {
+            "runStyle": "rhythm"
+          }
+        },
+        {
+          "value": "ink",
+          "theme": {
+            "runStyle": "journal"
+          }
+        }
+      ]
+    },
+    "run-accentSoft": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#5E5CE61F",
+          "theme": {
+            "runStyle": "light"
+          }
+        },
+        {
+          "value": "#FF6B4A26",
+          "theme": {
+            "runStyle": "dark"
+          }
+        },
+        {
+          "value": "#B8E62E20",
+          "theme": {
+            "runStyle": "editorial"
+          }
+        },
+        {
+          "value": "#FF71361F",
+          "theme": {
+            "runStyle": "readout"
+          }
+        },
+        {
+          "value": "#075B4817",
+          "theme": {
+            "runStyle": "rhythm"
+          }
+        },
+        {
+          "value": "#A92D2014",
+          "theme": {
+            "runStyle": "journal"
+          }
+        }
+      ]
+    },
+    "run-dangerSoft": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#FBEAE8",
+          "theme": {
+            "runStyle": "light"
+          }
+        },
+        {
+          "value": "#331616",
+          "theme": {
+            "runStyle": "dark"
+          }
+        },
+        {
+          "value": "#FBEAE8",
+          "theme": {
+            "runStyle": "editorial"
+          }
+        },
+        {
+          "value": "#3A1F1B",
+          "theme": {
+            "runStyle": "readout"
+          }
+        },
+        {
+          "value": "#FBEAE8",
+          "theme": {
+            "runStyle": "rhythm"
+          }
+        },
+        {
+          "value": "#FBEAE8",
+          "theme": {
+            "runStyle": "journal"
+          }
+        }
+      ]
+    },
+    "run-inverseSurface": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#1C1C2E",
+          "theme": {
+            "runStyle": "light"
+          }
+        },
+        {
+          "value": "#26252E",
+          "theme": {
+            "runStyle": "dark"
+          }
+        },
+        {
+          "value": "#14150F",
+          "theme": {
+            "runStyle": "editorial"
+          }
+        },
+        {
+          "value": "#F6F6F0",
+          "theme": {
+            "runStyle": "readout"
+          }
+        },
+        {
+          "value": "#075B48",
+          "theme": {
+            "runStyle": "rhythm"
+          }
+        },
+        {
+          "value": "#20221F",
+          "theme": {
+            "runStyle": "journal"
+          }
+        }
+      ]
+    },
+    "run-onInverse": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#FFFFFF",
+          "theme": {
+            "runStyle": "light"
+          }
+        },
+        {
+          "value": "#F5F2EE",
+          "theme": {
+            "runStyle": "dark"
+          }
+        },
+        {
+          "value": "#F4F1E8",
+          "theme": {
+            "runStyle": "editorial"
+          }
+        },
+        {
+          "value": "#161815",
+          "theme": {
+            "runStyle": "readout"
+          }
+        },
+        {
+          "value": "#FFFFFF",
+          "theme": {
+            "runStyle": "rhythm"
+          }
+        },
+        {
+          "value": "#FBFBF8",
+          "theme": {
+            "runStyle": "journal"
+          }
+        }
+      ]
+    },
+    "run-onAccentSolid": {
+      "type": "color",
+      "value": [
+        {
+          "value": "#FFFFFF",
+          "theme": {
+            "runStyle": "light"
+          }
+        },
+        {
+          "value": "#101014",
+          "theme": {
+            "runStyle": "dark"
+          }
+        },
+        {
+          "value": "#14150F",
+          "theme": {
+            "runStyle": "editorial"
+          }
+        },
+        {
+          "value": "#161711",
+          "theme": {
+            "runStyle": "readout"
+          }
+        },
+        {
+          "value": "#FFFFFF",
+          "theme": {
+            "runStyle": "rhythm"
+          }
+        },
+        {
+          "value": "#FFFFFF",
+          "theme": {
+            "runStyle": "journal"
+          }
+        }
+      ]
+    },
+    "run-gutter": {
+      "type": "number",
+      "value": 20
+    },
+    "run-sectionGap": {
+      "type": "number",
+      "value": 24
+    },
+    "run-inset": {
+      "type": "number",
+      "value": 16
+    },
+    "run-gap": {
+      "type": "number",
+      "value": 12
+    },
+    "run-touch": {
+      "type": "number",
+      "value": 48
+    },
+    "run-contentMax": {
+      "type": "number",
+      "value": 760
+    },
+    "run-title": {
+      "type": "number",
+      "value": 26
+    },
+    "run-body": {
+      "type": "number",
+      "value": 14
+    },
+    "run-caption": {
+      "type": "number",
+      "value": 12
+    },
+    "run-rule": {
+      "type": "number",
+      "value": 1
+    },
+    "run-focus": {
+      "type": "number",
+      "value": 2
+    }
+  }
+}

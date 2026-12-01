@@ -333,8 +333,13 @@ Future<void> showLanguageDialog(BuildContext context) async {
             (AppLanguage.en, 'English'),
           ])
             ListTile(
+              selected: current == lang,
               leading: current == lang
-                  ? Icon(Icons.check_circle, size: 20, color: c.accent)
+                  ? Icon(
+                      Icons.check_circle,
+                      size: 20,
+                      color: c.actionForeground,
+                    )
                   : Icon(
                       Icons.radio_button_unchecked,
                       size: 20,
@@ -378,21 +383,24 @@ Future<void> showDiagnosticsDialog(BuildContext context) async {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Icon(Icons.record_voice_over, size: 14, color: c.textSecondary),
-                const SizedBox(width: 6),
                 Text(
                   '语音状态'.tr,
                   style: TextStyle(fontSize: 12, color: c.textSecondary),
                 ),
-                const Spacer(),
                 Text(
                   TtsService.isReady ? '就绪'.tr : '未就绪'.tr,
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
-                    color: TtsService.isReady ? c.accent : c.textMuted,
+                    color: TtsService.isReady
+                        ? c.actionForeground
+                        : c.textMuted,
                   ),
                 ),
               ],
@@ -440,6 +448,25 @@ Future<void> showDiagnosticsDialog(BuildContext context) async {
         if (log != null && log.isNotEmpty)
           TextButton(
             onPressed: () async {
+              final confirmed = await showDialog<bool>(
+                context: ctx,
+                builder: (dialog) => AlertDialog(
+                  scrollable: true,
+                  title: Text('清除诊断日志？'.tr),
+                  content: Text('清除后无法恢复这些日志。'.tr),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(dialog, false),
+                      child: Text('取消'.tr),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.pop(dialog, true),
+                      child: Text('清除'.tr, style: TextStyle(color: c.danger)),
+                    ),
+                  ],
+                ),
+              );
+              if (confirmed != true || !ctx.mounted) return;
               await Diagnostics.clear();
               if (ctx.mounted) Navigator.pop(ctx);
             },
@@ -464,7 +491,7 @@ Widget _toggle(
     contentPadding: EdgeInsets.zero,
     dense: true,
     value: value,
-    activeColor: c.accent,
+    activeColor: c.materialPrimary,
     title: Text(label, style: TextStyle(fontSize: 13, color: c.textPrimary)),
     onChanged: (v) => onChanged(v ?? false),
   );

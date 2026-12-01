@@ -1,0 +1,17 @@
+{
+  "frames": 117,
+  "videoFps": 13.529748099989078,
+  "clipSeconds": 8.647611111111111,
+  "videoSize": [
+    624,
+    1350
+  ],
+  "applicationRoi": [
+    12,
+    75,
+    612,
+    1230
+  ],
+  "standardDeviationThreshold": 8,
+  "lowContrastFrames": []
+}

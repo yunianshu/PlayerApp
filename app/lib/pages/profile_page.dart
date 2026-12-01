@@ -83,7 +83,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> _load() async {
     final version = ++_loadVersion;
-    setState(() => _loadError = false);
+    if (_loadError) setState(() => _loadError = false);
     try {
       await Prefs.instance.load();
       final results = await Future.wait([
@@ -316,7 +316,7 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   Widget build(BuildContext context) {
     context.watch<LocaleController>();
-    if (_loadError) return LoadErrorPage(onRetry: _load);
+    if (_loadError && _totals == null) return LoadErrorPage(onRetry: _load);
     final c = context.colors;
     final totals = _totals;
     final totalKm = totals?.$1 ?? 0;
@@ -336,6 +336,7 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
             children: [
               _header(c),
+              if (_loadError) RefreshErrorNotice(onRetry: _load),
               const SizedBox(height: 16),
               Row(
                 children: [

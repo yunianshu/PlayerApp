@@ -18,7 +18,45 @@ const ScrollPhysics dampedPhysics = BouncingScrollPhysics(
 double tabScrollBottomPadding(BuildContext context) =>
     MediaQuery.paddingOf(context).bottom + 16;
 
-/// 页面背景容器：清透玻璃套纵向微渐变，其余主题纯色透明。
+/// Keep reading surfaces and their actions aligned on wide windows.
+class PageColumn extends StatelessWidget {
+  const PageColumn({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.topCenter,
+    heightFactor: 1,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: AppLayout.contentWidth),
+      child: SizedBox(width: double.infinity, child: child),
+    ),
+  );
+}
+
+/// A bounded reading column inside the device and keyboard-safe scaffold.
+class PageSafeArea extends StatelessWidget {
+  const PageSafeArea({
+    super.key,
+    required this.child,
+    this.top = true,
+    this.bottom = true,
+  });
+
+  final Widget child;
+  final bool top;
+  final bool bottom;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    top: top,
+    bottom: bottom,
+    child: PageColumn(child: child),
+  );
+}
+
+/// The page background stays full bleed around the bounded content.
 class Backdrop extends StatelessWidget {
   final Widget child;
 
@@ -27,10 +65,11 @@ class Backdrop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final gradient = bgGradient(context.colors);
-    if (gradient == null) return child;
-    return Container(
+    final column = PageColumn(child: child);
+    if (gradient == null) return column;
+    return DecoratedBox(
       decoration: BoxDecoration(gradient: gradient),
-      child: child,
+      child: column,
     );
   }
 }
@@ -121,14 +160,14 @@ class RingMetric extends StatelessWidget {
 class AppCard extends StatelessWidget {
   final Widget child;
   final EdgeInsets padding;
-  final double radius;
+  final double? radius;
   final bool inverse;
 
   const AppCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(16),
-    this.radius = AppRadius.md,
+    this.padding = const EdgeInsets.all(AppLayout.inset),
+    this.radius,
     this.inverse = false,
   });
 
@@ -208,13 +247,83 @@ class MetricTile extends StatelessWidget {
           children: [
             IconLabel(icon, label, size: 12),
             const SizedBox(height: 6),
-            Text(
-              value,
-              style: numberStyle(c, size: 18, color: valueColor),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                value,
+                maxLines: 1,
+                style: numberStyle(c, size: 18, color: valueColor),
+              ),
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Keep live and saved run measurements readable at the runner's text scale.
+class RunMetrics extends StatelessWidget {
+  const RunMetrics({
+    super.key,
+    required this.duration,
+    required this.paceLabel,
+    required this.pace,
+    required this.calories,
+  });
+
+  final String duration, paceLabel, pace, calories;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final metrics = [
+      (Icons.timer_outlined, '时长'.tr, duration),
+      (Icons.speed_outlined, paceLabel, pace),
+      (Icons.local_fire_department_outlined, '卡路里'.tr, calories),
+    ];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final minTileWidth = MediaQuery.textScalerOf(context).scale(82);
+        if (constraints.maxWidth >= minTileWidth * 3 + 20) {
+          return Row(
+            children: [
+              for (final (index, (icon, label, value)) in metrics.indexed) ...[
+                if (index > 0) const SizedBox(width: 10),
+                MetricTile(icon: icon, label: label, value: value),
+              ],
+            ],
+          );
+        }
+        return AppCard(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (icon, label, value) in metrics)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: OverflowBar(
+                    alignment: MainAxisAlignment.spaceBetween,
+                    overflowAlignment: OverflowBarAlignment.end,
+                    spacing: 8,
+                    children: [
+                      IconLabel(icon, label, size: 14),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          value,
+                          maxLines: 1,
+                          style: numberStyle(c, size: 18),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
@@ -286,9 +395,7 @@ class PrimaryButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final enabled = onTap != null;
-    final foreground = !enabled
-        ? c.textMuted
-        : c.onButtonGradient;
+    final foreground = !enabled ? c.textMuted : c.onButtonGradient;
     final gradient = c.buttonLook == ButtonLook.gradient;
     final glow = isVisible(c.glow);
     return Material(
@@ -309,31 +416,35 @@ class PrimaryButton extends StatelessWidget {
                 ]
               : null,
         ),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(c.radius),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-            alignment: Alignment.center,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (icon != null) ...[
-                  Icon(icon, color: foreground, size: 20),
-                  const SizedBox(width: 8),
-                ],
-                Flexible(
-                  child: Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: foreground,
+        child: Semantics(
+          button: true,
+          enabled: enabled,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(c.radius),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+              alignment: Alignment.center,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (icon != null) ...[
+                    Icon(icon, color: foreground, size: 20),
+                    const SizedBox(width: 8),
+                  ],
+                  Flexible(
+                    child: Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: foreground,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -361,33 +472,40 @@ class GhostButton extends StatelessWidget {
     return Material(
       color: outlined ? Colors.transparent : c.surface,
       shape: outlined
-          ? RoundedRectangleBorder(borderRadius: radius, side: BorderSide(color: c.stroke))
+          ? RoundedRectangleBorder(
+              borderRadius: radius,
+              side: BorderSide(color: c.stroke),
+            )
           : RoundedRectangleBorder(borderRadius: radius),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: radius,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          alignment: Alignment.center,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) ...[
-                Icon(icon, color: fg, size: 17),
-                const SizedBox(width: 8),
-              ],
-              Flexible(
-                child: Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: fg,
+      child: Semantics(
+        button: true,
+        enabled: onTap != null,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: radius,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            alignment: Alignment.center,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[
+                  Icon(icon, color: fg, size: 17),
+                  const SizedBox(width: 8),
+                ],
+                Flexible(
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: fg,
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -437,7 +555,15 @@ class CircleBtn extends StatelessWidget {
         ),
       ),
     );
-    return tooltip == null ? button : Tooltip(message: tooltip!, child: button);
+    return Semantics(
+      container: true,
+      label: tooltip,
+      button: true,
+      enabled: onTap != null,
+      child: tooltip == null
+          ? button
+          : Tooltip(message: tooltip!, excludeFromSemantics: true, child: button),
+    );
   }
 }
 
@@ -479,15 +605,24 @@ class AppTitle extends StatelessWidget {
   final Color? color;
   final int? maxLines;
 
-  const AppTitle(this.text, {super.key, this.size = 26, this.color, this.maxLines});
+  const AppTitle(
+    this.text, {
+    super.key,
+    this.size = 26,
+    this.color,
+    this.maxLines,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      text,
-      maxLines: maxLines,
-      overflow: maxLines == null ? null : TextOverflow.ellipsis,
-      style: titleStyle(context.colors, size: size, color: color),
+    return Semantics(
+      header: true,
+      child: Text(
+        text,
+        maxLines: maxLines,
+        overflow: maxLines == null ? null : TextOverflow.ellipsis,
+        style: titleStyle(context.colors, size: size, color: color),
+      ),
     );
   }
 }
@@ -525,21 +660,22 @@ class PageHeading extends StatelessWidget {
           SizedBox(height: c.hasKicker ? 2 : 0),
         ],
         if (caption != null)
-          Text(
-            caption,
-            style: TextStyle(fontSize: 13, color: c.textSecondary),
-          ),
+          Text(caption, style: TextStyle(fontSize: 13, color: c.textSecondary)),
         // 小字行与标题之间留一点距离，没有小字行时保持原来的紧凑排布。
         if (caption != null) const SizedBox(height: 2),
-        // 标题占满剩余宽度，控件始终贴右；控件放不下时整行交给标题换行，
-        // 而不是把控件挤到下一行的左边。
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Expanded(child: headingTitle),
-            if (side != null) ...[const SizedBox(width: 8), side],
-          ],
-        ),
+        if (side == null)
+          headingTitle
+        else
+          SizedBox(
+            width: double.infinity,
+            child: OverflowBar(
+              spacing: 8,
+              overflowSpacing: 8,
+              alignment: MainAxisAlignment.spaceBetween,
+              overflowAlignment: OverflowBarAlignment.start,
+              children: [headingTitle, side],
+            ),
+          ),
       ],
     );
   }
@@ -721,32 +857,35 @@ class HeroStats extends StatelessWidget {
         ),
       );
     }
-    final blocks = [
-      for (final item in items)
-        Expanded(child: _heroStatBlock(c, tone, look, item)),
-    ];
-    if (look == HeroStatLook.ruled) {
-      return IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final (i, block) in blocks.indexed) ...[
-              if (i > 0)
-                VerticalDivider(width: 18, thickness: 1, color: c.stroke),
-              block,
-            ],
-          ],
-        ),
-      );
-    }
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final (i, block) in blocks.indexed) ...[
-          if (i > 0 && look == HeroStatLook.boxed) const SizedBox(width: 10),
-          block,
-        ],
-      ],
+    if (items.isEmpty) return const SizedBox.shrink();
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final gap = look == HeroStatLook.ruled ? 18.0 : 10.0;
+        final minWidth = MediaQuery.textScalerOf(context).scale(65);
+        final columns = ((constraints.maxWidth + gap) / (minWidth + gap))
+            .floor()
+            .clamp(1, items.length);
+        final width = (constraints.maxWidth - (columns - 1) * gap) / columns;
+        final children = [
+          for (final item in items)
+            SizedBox(width: width, child: _heroStatBlock(c, tone, look, item)),
+        ];
+        if (look == HeroStatLook.ruled && columns == items.length) {
+          return IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (i, child) in children.indexed) ...[
+                  if (i > 0)
+                    VerticalDivider(width: gap, thickness: 1, color: c.stroke),
+                  child,
+                ],
+              ],
+            ),
+          );
+        }
+        return Wrap(spacing: gap, runSpacing: 8, children: children);
+      },
     );
   }
 
@@ -1000,16 +1139,20 @@ class WeekBars extends StatelessWidget {
       children: [
         for (final (i, value) in km.indexed)
           if (i < _days.length)
-            _WeekBar(
-              value: value,
-              height: value <= 0
-                  ? 5.0
-                  : (value / maxKm * maxHeight).clamp(10, maxHeight).toDouble(),
-              label: _days[i].tr,
-              today: i == todayIndex,
-              barColor: i == todayIndex && plain ? c.highlight : c.barColor,
-              wrapped: i == todayIndex && !plain,
-              showValue: showValues,
+            Flexible(
+              child: _WeekBar(
+                value: value,
+                height: value <= 0
+                    ? 5.0
+                    : (value / maxKm * maxHeight)
+                          .clamp(10, maxHeight)
+                          .toDouble(),
+                label: _days[i].tr,
+                today: i == todayIndex,
+                barColor: i == todayIndex && plain ? c.highlight : c.barColor,
+                wrapped: i == todayIndex && !plain,
+                showValue: showValues,
+              ),
             ),
       ],
     );
@@ -1035,7 +1178,7 @@ class _WeekBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final ink = today ? c.highlight : c.textMuted;
+    final ink = today ? c.actionForeground : c.textMuted;
     final bar = TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: height),
       duration: MediaQuery.disableAnimationsOf(context)
@@ -1062,37 +1205,46 @@ class _WeekBar extends StatelessWidget {
               style: numberStyle(
                 c,
                 size: 12,
-                color: today && !wrapped ? c.highlight : c.textPrimary,
+                color: today && !wrapped ? ink : c.textPrimary,
               ),
             ),
           ),
         bar,
       ],
     );
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (wrapped)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
-            decoration: BoxDecoration(
-              color: c.highlight,
-              borderRadius: BorderRadius.circular(8),
+    final daySummary =
+        "${today ? '${'今天'.tr} · ' : ''}$label · ${value.toStringAsFixed(1)} km";
+    return Semantics(
+      label: daySummary,
+      excludeSemantics: true,
+      child: Tooltip(
+        message: daySummary,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (wrapped)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
+                decoration: BoxDecoration(
+                  color: c.highlight,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: column,
+              )
+            else
+              column,
+            const SizedBox(height: 7),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: today ? FontWeight.w700 : FontWeight.w400,
+                color: today ? (wrapped ? c.textPrimary : ink) : c.textMuted,
+              ),
             ),
-            child: column,
-          )
-        else
-          column,
-        const SizedBox(height: 7),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 10,
-            fontWeight: today ? FontWeight.w700 : FontWeight.w400,
-            color: today ? (wrapped ? c.textPrimary : ink) : c.textMuted,
-          ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }
@@ -1152,7 +1304,9 @@ class SegmentedOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final (fill, ink) = selected ? controlSelected(c) : (Colors.transparent, c.textMuted);
+    final (fill, ink) = selected
+        ? controlSelected(c)
+        : (Colors.transparent, c.textMuted);
     final border = c.segmentedOutline
         ? Border.all(color: selected ? fill : c.stroke)
         : null;
@@ -1166,10 +1320,10 @@ class SegmentedOption extends StatelessWidget {
           duration: MediaQuery.disableAnimationsOf(context)
               ? Duration.zero
               : const Duration(milliseconds: 160),
-          alignment: Alignment.center,
-          constraints: compact
-              ? const BoxConstraints(minWidth: 36, minHeight: 32)
-              : const BoxConstraints(minWidth: 48, minHeight: 48),
+          constraints: const BoxConstraints(
+            minWidth: AppLayout.touchTarget,
+            minHeight: AppLayout.touchTarget,
+          ),
           padding: compact
               ? const EdgeInsets.symmetric(horizontal: 8)
               : padding,
@@ -1178,15 +1332,20 @@ class SegmentedOption extends StatelessWidget {
             border: border,
             borderRadius: BorderRadius.circular(c.chipRadius),
           ),
-          child: child ??
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: compact ? 11 : 12,
-                  fontWeight: selected ? FontWeight.bold : FontWeight.w500,
-                  color: ink,
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child:
+                child ??
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: compact ? 11 : 12,
+                    fontWeight: selected ? FontWeight.bold : FontWeight.w500,
+                    color: ink,
+                  ),
                 ),
-              ),
+          ),
         ),
       ),
     );
@@ -1214,8 +1373,8 @@ class Segmented<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     return SegmentedContainer(
       compact: compact,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+      child: Wrap(
+        runSpacing: 4,
         children: [
           for (final (i, option) in options.indexed)
             Padding(
@@ -1309,7 +1468,7 @@ class TodayTag extends StatelessWidget {
       style: TextStyle(
         fontSize: size,
         fontWeight: FontWeight.w700,
-        color: c.todayStamp ? c.onHighlight : c.highlight,
+        color: c.todayStamp ? c.onHighlight : c.actionForeground,
       ),
     );
     if (!c.todayStamp) return text;
@@ -1411,11 +1570,12 @@ class _PulsingIconState extends State<PulsingIcon>
       opacity: Tween<double>(
         begin: 0.45,
         end: 1,
-      ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut)),
+      ).chain(CurveTween(curve: Curves.easeInOut)).animate(_controller),
       child: ScaleTransition(
-        scale: Tween<double>(begin: 1, end: 1.25).animate(
-          CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-        ),
+        scale: Tween<double>(
+          begin: 1,
+          end: 1.25,
+        ).chain(CurveTween(curve: Curves.easeInOut)).animate(_controller),
         child: Icon(widget.icon, size: widget.size, color: widget.color),
       ),
     );

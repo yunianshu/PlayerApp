@@ -1,0 +1,28 @@
+{
+  "apkSha256": {
+    "before": "8f1d6b012d985e92374860b9c938b1934d4c06bd54b8355a4d0606e978f7dcd6",
+    "after": "e7040ad0676806c7076743e6c7277a68432abb2ce136bbc8fc5816eb9d1e89d0"
+  },
+  "runs": [
+    {
+      "file": "1-before.json",
+      "side": "before",
+      "pssKiB": 145197
+    },
+    {
+      "file": "2-after.json",
+      "side": "after",
+      "pssKiB": 145694
+    },
+    {
+      "file": "3-after.json",
+      "side": "after",
+      "pssKiB": 142539
+    },
+    {
+      "file": "4-before.json",
+      "side": "before",
+      "pssKiB": 142504
+    }
+  ]
+}

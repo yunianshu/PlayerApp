@@ -164,8 +164,7 @@ class _DetailPageState extends State<DetailPage> {
               maxLength: 40,
               style: TextStyle(fontSize: 14, color: c.textPrimary),
               decoration: InputDecoration(
-                hintText: '标题'.tr,
-                hintStyle: TextStyle(fontSize: 13, color: c.textMuted),
+                labelText: '标题'.tr,
               ),
             ),
             const SizedBox(height: 8),
@@ -176,8 +175,7 @@ class _DetailPageState extends State<DetailPage> {
               maxLength: 200,
               style: TextStyle(fontSize: 14, color: c.textPrimary),
               decoration: InputDecoration(
-                hintText: '备注内容'.tr,
-                hintStyle: TextStyle(fontSize: 13, color: c.textMuted),
+                labelText: '备注内容'.tr,
               ),
             ),
           ],
@@ -214,6 +212,7 @@ class _DetailPageState extends State<DetailPage> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         backgroundColor: c.surface,
         title: Text(
           '删除这条记录？'.tr,

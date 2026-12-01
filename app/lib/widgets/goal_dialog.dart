@@ -56,13 +56,18 @@ class _GoalDialogState extends State<GoalDialog> {
   Widget build(BuildContext context) => PopScope(
     canPop: !_saving,
     child: AlertDialog(
+      scrollable: true,
       title: Text(widget.title),
       content: TextField(
         controller: _controller,
         enabled: !_saving,
         autofocus: true,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        decoration: InputDecoration(suffixText: 'km', errorText: _error),
+        decoration: InputDecoration(
+          labelText: widget.title,
+          suffixText: 'km',
+          errorText: _error,
+        ),
         onSubmitted: (_) => _save(),
       ),
       actions: [

@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../core/calendar.dart';
+import '../core/i18n.dart';
 import '../core/theme.dart';
 import '../services/marathon_training_service.dart';
 import '../services/training_distance_series.dart';
 import '../services/training_run_results.dart';
 import 'common.dart';
+import 'training_result_text.dart';
 import 'training_completion_toggle.dart';
 import 'training_month_calendar.dart';
 import 'training_day_pager.dart';
@@ -88,7 +90,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
   static String _pace(int seconds) =>
       '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
   static String _weekday(DateTime date) =>
-      const ['周一', '周二', '周三', '周四', '周五', '周六', '周日'][date.weekday - 1];
+      const ['周一', '周二', '周三', '周四', '周五', '周六', '周日'][date.weekday - 1].tr;
 
   List<TrainingTask> get _sortedTasks =>
       [...widget.tasks]..sort((a, b) => a.date.compareTo(b.date));
@@ -147,7 +149,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
         child: Padding(
           padding: const EdgeInsets.all(32),
           child: Text(
-            '暂无训练任务，请先选择或导入训练计划。',
+            '暂无训练任务，请先选择或导入训练计划。'.tr,
             style: appTextStyle(p, height: 1.6),
           ),
         ),
@@ -234,12 +236,12 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
                         ),
                         const SizedBox(height: 14),
                         Text(
-                          key == today ? '今日无训练安排' : '$key 无训练安排',
+                          key == today ? '今日无训练安排'.tr : '{0} 无训练安排'.trArgs([key]),
                           style: TextStyle(color: colors.textPrimary),
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          '可滑动查看相邻日期',
+                          '可滑动查看相邻日期'.tr,
                           style: TextStyle(color: colors.textSecondary),
                         ),
                       ],
@@ -271,8 +273,8 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
               ),
               child: Text(
                 todayTask == null
-                    ? '今日无训练安排'
-                    : '今日训练 · ${todayTask.title}${todayTask.isRun ? '  ${_km(todayTask.km)} km' : ''}',
+                    ? '今日无训练安排'.tr
+                    : '今日训练 · {0}{1}'.trArgs([todayTask.title, todayTask.isRun ? '  ${_km(todayTask.km)} km' : '']),
                 style: appTextStyle(
                   p,
                   color: p.onInverse,
@@ -310,7 +312,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
             child: selected != null
                 ? _sessionCard(selected)
                 : Text(
-                    selectedDate == today ? '今日无训练安排' : '$selectedDate 无训练安排',
+                    selectedDate == today ? '今日无训练安排'.tr : '{0} 无训练安排'.trArgs([selectedDate]),
                     style: appTextStyle(p),
                   ),
           ),
@@ -334,7 +336,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
           children: [
             Expanded(
               child: Text(
-                '本周一览',
+                '本周一览'.tr,
                 style: appTextStyle(
                   p,
                   fontSize: 20,
@@ -343,14 +345,14 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
               ),
             ),
             Text(
-              '$completedWeek / ${weekTasks.length} 已完成',
+              '{0} / {1} 已完成'.trArgs([completedWeek, weekTasks.length]),
               style: appTextStyle(p, fontSize: 12, color: p.textSecondary),
             ),
           ],
         ),
         const SizedBox(height: 6),
         Text(
-          '本周计划跑步 ${TrainingRunResults.plannedRunDays(weekTasks)} 天（不含力量/休息/比赛）。点选日期查看详情。',
+          '本周计划跑步 {0} 天（不含力量/休息/比赛）。点选日期查看详情。'.trArgs([TrainingRunResults.plannedRunDays(weekTasks)]),
           style: appTextStyle(p, fontSize: 12, color: p.textSecondary),
         ),
         const SizedBox(height: 14),
@@ -371,7 +373,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                '疼痛持续或加重时停止训练。未完成的公里数不补跑，调整计划前会再次确认。',
+                '疼痛持续或加重时停止训练。未完成的公里数不补跑，调整计划前会再次确认。'.tr,
                 style: appTextStyle(
                   p,
                   fontSize: 12,
@@ -425,7 +427,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
           ),
           if (days != null && days >= 0)
             Text(
-              '$days 天后出发',
+              '{0} 天后出发'.trArgs([days]),
               style: appTextStyle(p, fontSize: 18, fontWeight: FontWeight.w700),
             ),
         ],
@@ -453,8 +455,8 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
                   const SizedBox(height: 6),
                   Text(
                     raceDate == null
-                        ? '循序渐进，稳稳向前'
-                        : '${raceDate.year}.${raceDate.month.toString().padLeft(2, '0')}.${raceDate.day.toString().padLeft(2, '0')}  比赛日',
+                        ? '循序渐进，稳稳向前'.tr
+                        : '{0}.{1}.{2}  比赛日'.trArgs([raceDate.year, raceDate.month.toString().padLeft(2, '0'), raceDate.day.toString().padLeft(2, '0')]),
                     style: appTextStyle(
                       p,
                       fontSize: 13,
@@ -471,7 +473,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
                   Text('$days', style: displayNumberStyle(p, size: 40)),
                   const SizedBox(height: 5),
                   Text(
-                    '天后出发',
+                    '天后出发'.tr,
                     style: appTextStyle(
                       p,
                       fontSize: 11,
@@ -487,7 +489,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
           children: [
             Expanded(
               child: Text(
-                '备赛进度',
+                '备赛进度'.tr,
                 style: appTextStyle(
                   p,
                   fontSize: 12,
@@ -496,7 +498,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
               ),
             ),
             Text(
-              '$completed / ${tasks.length} 天',
+              '{0} / {1} 天'.trArgs([completed, tasks.length]),
               style: appTextStyle(p, fontSize: 12, color: p.textSecondary),
             ),
           ],
@@ -514,7 +516,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
               // 强调色画在纸面上不够清楚的主题（编辑风）进度条用墨色。
               color: p.accentOnPaper ? p.accent : p.textPrimary,
               backgroundColor: p.track,
-              semanticsLabel: '训练计划完成进度，已完成 $completed / ${tasks.length} 天',
+              semanticsLabel: '训练计划完成进度，已完成 {0} / {1} 天'.trArgs([completed, tasks.length]),
             ),
           ),
         ),
@@ -573,7 +575,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
                 heading
               else
                 Text(
-                  task.date == _today ? '今日训练' : '所选训练',
+                  task.date == _today ? '今日训练'.tr : '所选训练'.tr,
                   style: TextStyle(
                     color: colors.accent,
                     fontWeight: FontWeight.bold,
@@ -601,7 +603,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
                       children: [
                         Expanded(
                           child: Text(
-                            '训练说明',
+                            '训练说明'.tr,
                             style: TextStyle(
                               color: colors.textPrimary,
                               fontSize: 14,
@@ -620,7 +622,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
                 )
               else
                 Text(
-                  '训练说明',
+                  '训练说明'.tr,
                   style: TextStyle(
                     color: colors.textPrimary,
                     fontSize: 13,
@@ -630,7 +632,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
               if (notesOpen || style != TrainingLayout.card) ...[
                 const SizedBox(height: 5),
                 Text(
-                  task.notes.isEmpty ? '本日未填写训练说明。' : task.notes,
+                  task.notes.isEmpty ? '本日未填写训练说明。'.tr : task.notes,
                   key: ValueKey('training-full-notes-${task.date}'),
                   style: TextStyle(
                     color: colors.textPrimary,
@@ -689,18 +691,20 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
             ),
             label: Text(
               saving
-                  ? '正在保存…'
+                  ? '正在保存…'.tr
                   : result.manuallyCompleted
-                  ? '已手动完成 · 点击撤销'
+                  ? '已手动完成 · 点击撤销'.tr
                   : autoOnly
-                  ? '跑步距离已自动达标'
-                  : '手动标记为已完成',
+                  ? '跑步距离已自动达标'.tr
+                  : '手动标记为已完成'.tr,
             ),
           ),
           ),
           ),
           // 明日安排：读数与手账把它放在按钮下方，主卡版式同样保留这一行。
           if (next != null) _nextSession(next, task.date == _today, style, colors),
+          // HarmonyOS also builds this source with Dart 3.4.
+          // ignore: use_null_aware_elements
           if (weekSummary != null) weekSummary,
         ],
       ),
@@ -716,7 +720,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
     final day = _day(next.date);
     final journal = style == TrainingLayout.journal;
     final title = Text(
-      today ? '明日安排' : '次日安排',
+      today ? '明日安排'.tr : '次日安排'.tr,
       style: TextStyle(
         color: colors.textPrimary,
         fontSize: 13,
@@ -801,7 +805,9 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
       '十二',
     ];
     final compactDate = journal
-        ? '$year年  ${months[day.month - 1]}月'
+        ? (LocaleController.instance.isEnglish
+            ? '${enMonthAbbr[day.month - 1]} ${day.year}'
+            : '$year年  ${months[day.month - 1]}月')
         : '${day.month}.${day.day} ${_weekday(day)}';
     final heading = Row(
       mainAxisSize: MainAxisSize.min,
@@ -812,7 +818,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
         ],
         Flexible(
           child: Text(
-            date == _today ? '今日训练' : '所选训练',
+            date == _today ? '今日训练'.tr : '所选训练'.tr,
             style: TextStyle(
               color: style == TrainingLayout.readout
                   ? colors.accent
@@ -846,7 +852,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
       alignment: WrapAlignment.end,
       children: [
         arrow(
-          '前一天',
+          '前一天'.tr,
           Icons.chevron_left_rounded,
           date == first ? null : () => _moveDay(date, -1),
         ),
@@ -876,13 +882,13 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
         ),
         if (todayInPlan && date != _today)
           arrow(
-            '回到今天',
+            '回到今天'.tr,
             Icons.today_outlined,
             () => setState(() => _selectedDate = _today),
             key: currentPage ? const ValueKey('training-return-today') : null,
           ),
         arrow(
-          '后一天',
+          '后一天'.tr,
           Icons.chevron_right_rounded,
           date == last ? null : () => _moveDay(date, 1),
         ),
@@ -1018,10 +1024,10 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
     final distanceField = run
         ? field(
             readout
-                ? '目标距离'
+                ? '目标距离'.tr
                 : journal
-                ? '计划里程'
-                : '计划距离',
+                ? '计划里程'.tr
+                : '计划距离'.tr,
             distance,
           )
         : null;
@@ -1029,10 +1035,10 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
         ? null
         : field(
             readout
-                ? '建议配速'
+                ? '建议配速'.tr
                 : journal
-                ? '目标配速'
-                : '建议配速 / km',
+                ? '目标配速'.tr
+                : '建议配速 / km'.tr,
             readout || journal
                 ? Wrap(
                     spacing: 5,
@@ -1042,7 +1048,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
                       Padding(
                         padding: const EdgeInsets.only(bottom: 4),
                         child: Text(
-                          readout ? '分 / 公里' : '/km',
+                          readout ? '分 / 公里'.tr : '/km',
                           style: TextStyle(color: ink, fontSize: 13),
                         ),
                       ),
@@ -1106,10 +1112,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
     }
     final fields = LayoutBuilder(
       builder: (context, bounds) {
-        final metrics = [
-          if (distanceField != null) distanceField,
-          if (paceField != null) paceField,
-        ];
+        final metrics = [distanceField, paceField].whereType<Widget>().toList();
         if (metrics.length < 2 ||
             MediaQuery.textScalerOf(context).scale(16) > 22 ||
             bounds.maxWidth < 240) {
@@ -1138,14 +1141,14 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
       },
     );
     if (journal) {
-      final weekday = const [
-        '一',
-        '二',
-        '三',
-        '四',
-        '五',
-        '六',
-        '日',
+      final weekday = [
+        '一'.tr,
+        '二'.tr,
+        '三'.tr,
+        '四'.tr,
+        '五'.tr,
+        '六'.tr,
+        '日'.tr,
       ][day.weekday - 1];
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1173,7 +1176,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
                     border: Border(left: BorderSide(color: colors.stroke)),
                   ),
                   child: Text(
-                    '星\n期\n$weekday',
+                    '星\n期\n{0}'.trArgs([weekday]),
                     style: TextStyle(
                       color: ink,
                       fontFamily: 'Training Journal Kai',
@@ -1240,7 +1243,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
             alignment: WrapAlignment.spaceBetween,
             children: [
               Text(
-                '${current ? '本周' : '该周'}${style == TrainingLayout.card ? '' : '计划'}跑量',
+                '{0}{1}跑量'.trArgs([current ? '本周'.tr : '该周'.tr, style == TrainingLayout.card ? '' : '计划'.tr]),
                 style: TextStyle(
                   color: colors.textPrimary,
                   fontSize: 17,
@@ -1255,7 +1258,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
           ),
           if (style != TrainingLayout.card)
             Text(
-              '${monday.month}月${monday.day}日 — ${sunday.month}月${sunday.day}日',
+              '{0}月{1}日 — {2}月{3}日'.trArgs([monday.month, monday.day, sunday.month, sunday.day]),
               style: TextStyle(color: colors.textSecondary, fontSize: 12),
             ),
           if (style == TrainingLayout.card) ...[
@@ -1271,15 +1274,15 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
     final result = _result(task);
     final description = [
       if (widget.runsLoading)
-        '正在读取跑步记录…'
+        '正在读取跑步记录…'.tr
       else if (widget.runsError)
-        '跑步记录读取失败'
+        '跑步记录读取失败'.tr
       else ...[
-        if (result.actualKm != null) result.statusLabel,
-        result.summary,
-        if (result.distanceCompleted) '距离达标不代表配速或训练质量已达标。',
+        if (result.actualKm != null) result.statusLabel.tr,
+        result.displaySummary,
+        if (result.distanceCompleted) '距离达标不代表配速或训练质量已达标。'.tr,
       ],
-      if (result.manuallyCompleted) '手动完成已保留，跑步距离单独核对。',
+      if (result.manuallyCompleted) '手动完成已保留，跑步距离单独核对。'.tr,
     ].join('\n');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1299,7 +1302,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
             size: 18,
           ),
           label: Text(
-            widget.feedback.containsKey(task.date) ? '查看 / 更新训练反馈' : '记录疼痛与疲劳',
+            widget.feedback.containsKey(task.date) ? '查看 / 更新训练反馈'.tr : '记录疼痛与疲劳'.tr,
           ),
         ),
       ],
@@ -1337,7 +1340,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'AI 训练教练',
+                      'AI 训练教练'.tr,
                       style: appTextStyle(
                         p,
                         fontSize: 16,
@@ -1346,7 +1349,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      '结合跑量与恢复，审慎调整',
+                      '结合跑量与恢复，审慎调整'.tr,
                       style: appTextStyle(
                         p,
                         fontSize: 12,
@@ -1358,7 +1361,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
               ),
               IconButton(
                 key: const ValueKey('training-ai-settings'),
-                tooltip: '配置 AI API',
+                tooltip: '配置 AI API'.tr,
                 onPressed: widget.aiBusy ? null : widget.onAiSettings,
                 style: IconButton.styleFrom(
                   foregroundColor: p.actionForeground,
@@ -1383,7 +1386,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
                       : Icons.chat_bubble_outline_rounded,
                   size: 16,
                 ),
-                label: Text(widget.aiBusy ? '分析中…' : 'AI 调整计划'),
+                label: Text(widget.aiBusy ? '分析中…'.tr : 'AI 调整计划'.tr),
               ),
               TextButton.icon(
                 onPressed: widget.onSuggestAdjustments,
@@ -1391,13 +1394,13 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
                   foregroundColor: p.actionForeground,
                 ),
                 icon: const Icon(Icons.tune_rounded, size: 16),
-                label: const Text('本地规则评估 7 天'),
+                label: Text('本地规则评估 7 天'.tr),
               ),
             ],
           ),
           const SizedBox(height: 4),
           Text(
-            '分析前确认发送内容；建议仅供参考。',
+            '分析前确认发送内容；建议仅供参考。'.tr,
             style: appTextStyle(
               p,
               fontSize: 11,
@@ -1485,7 +1488,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              '${task.date == _today ? '今天 · ' : ''}${result.statusLabel}\n${result.summary}',
+                              '${task.date == _today ? '今天 · '.tr : ''}${result.statusLabel.tr}\n${result.displaySummary}',
                               style: appTextStyle(
                                 p,
                                 fontSize: 12,
@@ -1509,7 +1512,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
                         key: ValueKey('training-week-complete-${task.date}'),
                         value: done,
                         label:
-                            '${task.date} ${task.title} ${result.statusLabel}${result.manuallyCompleted ? '，点击撤销手动完成' : ''}',
+                            '${task.date} ${task.title} ${result.statusLabel.tr}${result.manuallyCompleted ? '，点击撤销手动完成'.tr : ''}',
                         palette: p,
                         busy: _savingDates.contains(task.date),
                         onPressed:
@@ -1538,7 +1541,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
                             const SizedBox(height: 12),
                             if (task.easyPace != null) ...[
                               Text(
-                                '配速 ${_pace(task.easyPace!)}${task.slowPace == null ? '' : '–${_pace(task.slowPace!)}'}/km',
+                                '配速 {0}{1}/km'.trArgs([_pace(task.easyPace!), task.slowPace == null ? '' : '–${_pace(task.slowPace!)}']),
                                 style: appTextStyle(
                                   p,
                                   fontSize: 12,
@@ -1548,7 +1551,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
                               const SizedBox(height: 7),
                             ],
                             Text(
-                              task.notes.isEmpty ? '按计划训练，注意身体反馈。' : task.notes,
+                              task.notes.isEmpty ? '按计划训练，注意身体反馈。'.tr : task.notes,
                               style: appTextStyle(
                                 p,
                                 fontSize: 13,
@@ -1569,8 +1572,8 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
                                 ),
                                 label: Text(
                                   widget.feedback.containsKey(task.date)
-                                      ? '更新训练反馈'
-                                      : '记录训练反馈',
+                                      ? '更新训练反馈'.tr
+                                      : '记录训练反馈'.tr,
                                 ),
                               ),
                             ),
@@ -1608,7 +1611,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  '每日训练提醒',
+                  '每日训练提醒'.tr,
                   style: appTextStyle(p, fontWeight: FontWeight.w600),
                 ),
               ),
@@ -1624,7 +1627,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
             Padding(
               padding: const EdgeInsets.only(left: 34, right: 6, bottom: 4),
               child: Text(
-                '每日提醒打开今日计划，至本期计划结束',
+                '每日提醒打开今日计划，至本期计划结束'.tr,
                 style: appTextStyle(
                   p,
                   fontSize: 12,
@@ -1639,7 +1642,7 @@ class _MarathonTrainingDashboardState extends State<MarathonTrainingDashboard> {
               onPressed: widget.reminderBusy ? null : widget.onReminderTime,
               style: TextButton.styleFrom(foregroundColor: p.actionForeground),
               icon: const Icon(Icons.schedule_rounded, size: 16),
-              label: Text('$time  更改时间'),
+              label: Text('{0}  更改时间'.trArgs([time])),
             ),
           ),
         ],

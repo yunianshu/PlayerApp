@@ -7,7 +7,7 @@ import '../core/theme.dart';
 
 /// 跑步结束过渡动画（长按结束后的全屏反馈）：
 /// 底色浮现 → 徽章弹入 + 涟漪扩散 → 圆环描画一周 → 对勾落笔 → 文案浮现。
-/// 纯 CustomPainter + 单一 AnimationController 实现，三套主题共用 AppPalette，
+/// 纯 CustomPainter + 单一 AnimationController 实现，六套主题共用 AppPalette，
 /// 不引入 Lottie/视频资源；播完定格在完成态，等待总结页 pushReplacement 接管。
 class RunFinishOverlay extends StatefulWidget {
   const RunFinishOverlay({super.key});
@@ -47,9 +47,8 @@ class _RunFinishOverlayState extends State<RunFinishOverlay>
       child: GestureDetector(
         onTap: () {},
         child: FadeTransition(
-          opacity: CurvedAnimation(
-            parent: _controller,
-            curve: const Interval(0, 0.18, curve: Curves.easeOut),
+          opacity: _controller.drive(
+            CurveTween(curve: const Interval(0, 0.18, curve: Curves.easeOut)),
           ),
           child: ColoredBox(
             color: scaleAlpha(c.bg, 0.95),
@@ -97,9 +96,8 @@ class _RunFinishOverlayState extends State<RunFinishOverlay>
 
   /// 区间淡入 + 轻微上移：标题与副标题依次浮现。
   Widget _fadeSlide(double start, double end, Widget child) {
-    final anim = CurvedAnimation(
-      parent: _controller,
-      curve: Interval(start, end, curve: Curves.easeOutCubic),
+    final anim = _controller.drive(
+      CurveTween(curve: Interval(start, end, curve: Curves.easeOutCubic)),
     );
     return AnimatedBuilder(
       animation: anim,

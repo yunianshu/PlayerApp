@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -44,6 +45,7 @@ import 'package:runtrail/services/marathon_training_service.dart';
 
 import '../test/ai_plan_adjustment_page_test.dart' show original, proposal;
 import '../test/training_plan_export_test.dart' show fixture;
+import 'production_states.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -61,6 +63,12 @@ void main() {
   );
   final width = double.parse(
     Platform.environment['RUNTRAIL_AUDIT_WIDTH'] ?? '390',
+  );
+  final height = double.parse(
+    Platform.environment['RUNTRAIL_AUDIT_HEIGHT'] ?? '844',
+  );
+  final language = AppLanguage.values.byName(
+    Platform.environment['RUNTRAIL_AUDIT_LANGUAGE'] ?? 'zh',
   );
   final scale = double.parse(
     Platform.environment['RUNTRAIL_AUDIT_SCALE'] ?? '1',
@@ -165,22 +173,35 @@ void main() {
       tasks: planTasks,
       today: referenceDay,
     ),
+    'schedule-week': () => TrainingSchedulePage(
+      planName: '2027厦门马拉松',
+      tasks: planTasks,
+      today: referenceDay,
+      initialWeekly: true,
+    ),
     'plan-share': () => TrainingPlanSharePage(
       data: fixture(14),
       palette: AppPalette.of(AppThemeStyle.values.byName(mode.name)),
     ),
   };
-  for (final entry in cases.entries) {
-    testWidgets('render ${entry.key}', (tester) async {
+  final statesOnly = Platform.environment['RUNTRAIL_AUDIT_STATES'] == '1';
+  final scenarios = statesOnly
+      ? reviewStatePages
+      : {for (final page in cases.keys) page: page};
+  for (final scenario in scenarios.entries) {
+    final entry = MapEntry(scenario.value, cases[scenario.value]!);
+    testWidgets('render ${scenario.key}', (tester) async {
       // This review harness runs under flutter_test outside the default test directory.
       // ignore: invalid_use_of_visible_for_testing_member
       SharedPreferences.setMockInitialValues({
+        'app_language': language.name,
         'voice_announce_enabled': false,
         'unlocked_badges': [for (final badge in badgeDefs) badge.id],
       });
       await Prefs.instance.load();
+      await LocaleController.instance.load();
       tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = Size(width, 844);
+      tester.view.physicalSize = Size(width, height);
       addTearDown(tester.view.reset);
       final theme = ThemeController()..mode = mode;
       final themeData = buildTheme(theme.effectiveStyle);
@@ -202,14 +223,19 @@ void main() {
             ChangeNotifierProvider(create: (_) => RunTracker()),
           ],
           child: MaterialApp(
+            locale: Locale(LocaleController.instance.code),
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            supportedLocales: const [Locale('zh'), Locale('en')],
             theme: themeData.copyWith(
               textTheme: themeData.textTheme.apply(fontFamily: 'Noto Sans SC'),
-              // 使用系统字体的主题在这里没有系统字体，标题样式同样换成随包字体。
-              appBarTheme: themeData.appBarTheme.copyWith(
-                titleTextStyle: themeData.appBarTheme.titleTextStyle!.merge(
-                  const TextStyle(fontFamily: 'Noto Sans SC'),
-                ),
-              ),
+              // Keep custom title fonts, including the journal's Chinese calligraphy.
+              appBarTheme:
+                  themeData.appBarTheme.titleTextStyle?.fontFamily == null
+                  ? themeData.appBarTheme.copyWith(
+                      titleTextStyle: themeData.appBarTheme.titleTextStyle
+                          ?.copyWith(fontFamily: 'Noto Sans SC'),
+                    )
+                  : themeData.appBarTheme,
             ),
             builder: (context, child) => MediaQuery(
               data: MediaQuery.of(context)
@@ -247,7 +273,7 @@ void main() {
         'theme-picker': '我的',
       }[entry.key];
       if (tab != null) {
-        await tester.tap(find.text(tab).last);
+        await tester.tap(find.text(tab.tr).last);
         await tester.pump();
       }
       for (var i = 0; i < 6; i++) {
@@ -270,16 +296,42 @@ void main() {
         await tester.pump(const Duration(milliseconds: 120));
       }
       if (entry.key == 'theme-picker') {
-        await tester.ensureVisible(find.byTooltip('外观主题'));
-        await tester.tap(find.byTooltip('外观主题'));
+        await tester.ensureVisible(find.byTooltip('外观主题'.tr));
+        await tester.tap(find.byTooltip('外观主题'.tr));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 500));
       }
-      if (entry.key == 'summary' && find.text('暂不').evaluate().isNotEmpty) {
-        await tester.tap(find.text('暂不'));
+      if (entry.key == 'summary' && find.text('暂不'.tr).evaluate().isNotEmpty) {
+        await tester.tap(find.text('暂不'.tr));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
       }
+      if (statesOnly) await openReviewState(tester, scenario.key);
+      expect(tester.takeException(), isNull);
+      // flutter_tester uses Ahem for an unspecified primary family, including
+      // Latin glyphs. Bind those spans to their app-declared fallback only for
+      // the exported frame. Preserve the original interaction/layout checks.
+      for (final paragraph
+          in tester.allRenderObjects.whereType<RenderParagraph>()) {
+        final span = paragraph.text;
+        if (span is! TextSpan || span.style?.fontFamily != null) continue;
+        final fallback = span.style?.fontFamilyFallback?.firstOrNull;
+        if (fallback == null) continue;
+        paragraph.text = TextSpan(
+          text: span.text,
+          children: span.children,
+          style: span.style!.copyWith(fontFamily: fallback),
+          recognizer: span.recognizer,
+          mouseCursor: span.mouseCursor,
+          onEnter: span.onEnter,
+          onExit: span.onExit,
+          locale: span.locale,
+          semanticsLabel: span.semanticsLabel,
+          semanticsIdentifier: span.semanticsIdentifier,
+          spellOut: span.spellOut,
+        );
+      }
+      await tester.pump();
       expect(tester.takeException(), isNull);
       final boundary = tester.renderObject<RenderRepaintBoundary>(
         find.byKey(const Key('audit-capture')),
@@ -287,7 +339,7 @@ void main() {
       await tester.runAsync(() async {
         final image = await boundary.toImage();
         final png = await image.toByteData(format: ui.ImageByteFormat.png);
-        await File('${output.path}/${entry.key}.png')
+        await File('${output.path}/${scenario.key}.png')
             .writeAsBytes(png!.buffer.asUint8List());
         image.dispose();
       });

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../core/i18n.dart';
 import '../core/calendar.dart';
 import '../core/theme.dart';
 import '../services/marathon_training_service.dart';
@@ -27,8 +28,7 @@ class TrainingWeekChart extends StatelessWidget {
     final colors = context.colors;
     final readout = colors.trainingLayout == TrainingLayout.readout;
     // 周节奏把今天那一列整列套在柠檬黄绿底里；训练手账只给今天换色。
-    final wrapped =
-        colors.todayStamp && colors.highlight != colors.accent;
+    final wrapped = colors.todayStamp && colors.highlight != colors.accent;
     final series = TrainingDistanceSeries(
       tasks: tasks,
       runsByDate: const {},
@@ -54,7 +54,9 @@ class TrainingWeekChart extends StatelessWidget {
               final km = distances[i];
               final current = date == Calendar.day(today);
               final label = current
-                  ? '今天'
+                  ? '今天'.tr
+                  : LocaleController.instance.isEnglish
+                  ? weekdays[i].tr
                   : '${showWeekPrefix ? '周' : ''}${weekdays[i]}';
               final ink = current
                   ? (wrapped ? colors.onHighlight : colors.highlight)
@@ -64,12 +66,17 @@ class TrainingWeekChart extends StatelessWidget {
                   : km.toString().replaceFirst(RegExp(r'\.0$'), '');
               return Expanded(
                 child: Semantics(
-                  label:
-                      '${date.month}月${date.day}日，周${weekdays[i]}${current ? '，今天' : ''}，${km == null
-                          ? '无训练安排'
-                          : km == 0
-                          ? '非跑步训练日'
-                          : '计划 $distance 公里'}',
+                  label: '{0}月{1}日，周{2}{3}，{4}'.trArgs([
+                    date.month,
+                    date.day,
+                    weekdays[i].tr,
+                    current ? '，今天'.tr : '',
+                    km == null
+                        ? '无训练安排'.tr
+                        : km == 0
+                        ? '非跑步训练日'.tr
+                        : '计划 {0} 公里'.trArgs([distance]),
+                  ]),
                   child: ExcludeSemantics(
                     child: Container(
                       padding: const EdgeInsets.symmetric(
@@ -159,12 +166,19 @@ class TrainingWeekChart extends StatelessWidget {
               width: running ? 7 : 10,
               height: running ? 7 : 2,
               decoration: BoxDecoration(
-                color: running && !readout ? colors.accent : colors.textSecondary,
+                color: running && !readout
+                    ? colors.accent
+                    : colors.textSecondary,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
             const SizedBox(width: 4),
-            Text(label, style: TextStyle(color: colors.textSecondary, fontSize: 12)),
+            Flexible(
+              child: Text(
+                label,
+                style: TextStyle(color: colors.textSecondary, fontSize: 12),
+              ),
+            ),
           ],
         );
         final scrollableChart = width > constraints.maxWidth
@@ -181,7 +195,7 @@ class TrainingWeekChart extends StatelessWidget {
             Wrap(
               spacing: 12,
               runSpacing: 4,
-              children: [legend('跑步', true), legend('非跑步日', false)],
+              children: [legend('跑步'.tr, true), legend('非跑步日'.tr, false)],
             ),
           ],
         );

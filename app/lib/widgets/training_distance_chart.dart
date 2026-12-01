@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../core/i18n.dart';
 import '../core/calendar.dart';
 import '../core/theme.dart';
 import '../services/marathon_training_service.dart';
@@ -66,7 +67,7 @@ class _TrainingDistanceChartState extends State<TrainingDistanceChart> {
       now: widget.now,
     );
     if (series.days.isEmpty) {
-      return Text('暂无训练计划，添加计划后查看训练曲线。', style: appTextStyle(p));
+      return Text('暂无训练计划，添加计划后查看训练曲线。'.tr, style: appTextStyle(p));
     }
     var focus = Calendar.day(_focusDate ?? widget.selectedDate);
     if (focus.isBefore(series.days.first.start)) {
@@ -98,12 +99,12 @@ class _TrainingDistanceChartState extends State<TrainingDistanceChart> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            '训练曲线',
+            '训练曲线'.tr,
             style: appTextStyle(p, fontSize: 20, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 4),
           Text(
-            '马拉松计划与实际跑量 · 公里（km）',
+            '马拉松计划与实际跑量 · 公里（km）'.tr,
             style: appTextStyle(p, fontSize: 12, color: p.textSecondary),
           ),
           const SizedBox(height: 12),
@@ -113,13 +114,13 @@ class _TrainingDistanceChartState extends State<TrainingDistanceChart> {
             children: [
               ChoiceChip(
                 key: const ValueKey('training-curve-weekly'),
-                label: Text(groupedWeeks ? '全程 · 分段' : '全程 · 按周'),
+                label: Text(groupedWeeks ? '全程 · 分段'.tr : '全程 · 按周'.tr),
                 selected: _weekly,
                 onSelected: (_) => setState(() => _weekly = true),
               ),
               ChoiceChip(
                 key: const ValueKey('training-curve-daily'),
-                label: const Text('单周 · 按日'),
+                label: Text('单周 · 按日'.tr),
                 selected: !_weekly,
                 onSelected: (_) => setState(() => _weekly = false),
               ),
@@ -131,7 +132,7 @@ class _TrainingDistanceChartState extends State<TrainingDistanceChart> {
               children: [
                 IconButton(
                   key: const ValueKey('training-curve-previous-week'),
-                  tooltip: '上一周曲线',
+                  tooltip: '上一周曲线'.tr,
                   onPressed: previousWeek.isBefore(series.days.first.start)
                       ? null
                       : () => setState(() => _focusDate = previousWeek),
@@ -146,7 +147,7 @@ class _TrainingDistanceChartState extends State<TrainingDistanceChart> {
                 ),
                 IconButton(
                   key: const ValueKey('training-curve-next-week'),
-                  tooltip: '下一周曲线',
+                  tooltip: '下一周曲线'.tr,
                   onPressed: nextWeek.isAfter(series.days.last.end)
                       ? null
                       : () => setState(() => _focusDate = nextWeek),
@@ -162,7 +163,7 @@ class _TrainingDistanceChartState extends State<TrainingDistanceChart> {
           if (_weekly && groupedWeeks) ...[
             const SizedBox(height: 6),
             Text(
-              '计划跨度较长，每 ${series.weeksPerBucket} 周汇总为一段，保留全部日期和里程。',
+              '计划跨度较长，每 {0} 周汇总为一段，保留全部日期和里程。'.trArgs([series.weeksPerBucket]),
               style: appTextStyle(p, fontSize: 12, color: p.textSecondary),
             ),
           ],
@@ -171,21 +172,21 @@ class _TrainingDistanceChartState extends State<TrainingDistanceChart> {
             spacing: 24,
             runSpacing: 12,
             children: [
-              _metric(p, '区间计划', '${_km(total.plannedKm ?? 0)} km'),
+              _metric(p, '区间计划'.tr, '${_km(total.plannedKm ?? 0)} km'),
               _metric(
                 p,
-                '已记录跑量',
+                '已记录跑量'.tr,
                 unavailable
-                    ? '暂不可用'
+                    ? '暂不可用'.tr
                     : total.actualKm == null
-                    ? '暂无记录'
+                    ? '暂无记录'.tr
                     : '${_km(total.actualKm!)} km',
               ),
             ],
           ),
           const SizedBox(height: 8),
           Text(
-            '截至 ${_shortDate(series.today)} 的区间计划：${_km(total.plannedToDateKm)} km',
+            '截至 {0} 的区间计划：{1} km'.trArgs([_shortDate(series.today), _km(total.plannedToDateKm)]),
             style: appTextStyle(p, fontSize: 12, color: p.textSecondary),
           ),
           const SizedBox(height: 14),
@@ -193,14 +194,14 @@ class _TrainingDistanceChartState extends State<TrainingDistanceChart> {
             spacing: 18,
             runSpacing: 6,
             children: [
-              _legend(p, p.textSecondary, '计划（虚线）', dashed: true),
-              _legend(p, actualColor, '实际（实线）'),
+              _legend(p, p.textSecondary, '计划（虚线）'.tr, dashed: true),
+              _legend(p, actualColor, '实际（实线）'.tr),
             ],
           ),
           if (unavailable) ...[
             const SizedBox(height: 10),
             Text(
-              widget.runsLoading ? '正在读取跑步记录…' : '跑步记录读取失败，实际曲线暂不可用。',
+              widget.runsLoading ? '正在读取跑步记录…'.tr : '跑步记录读取失败，实际曲线暂不可用。'.tr,
               style: appTextStyle(p, fontSize: 12, color: p.textSecondary),
             ),
             if (widget.runsError && widget.onRetry != null)
@@ -208,7 +209,7 @@ class _TrainingDistanceChartState extends State<TrainingDistanceChart> {
                 alignment: Alignment.centerLeft,
                 child: TextButton(
                   onPressed: widget.onRetry,
-                  child: const Text('重试读取记录'),
+                  child: Text('重试读取记录'.tr),
                 ),
               ),
           ],
@@ -247,8 +248,7 @@ class _TrainingDistanceChartState extends State<TrainingDistanceChart> {
                 scrollDirection: Axis.horizontal,
                 child: Semantics(
                   label:
-                      '计划与实际跑量曲线，单位公里。${points.length} 个${_weekly ? (groupedWeeks ? '时间段' : '周') : '日期'}。'
-                      '可点选图表或使用下方按钮查看数值。',
+                      '计划与实际跑量曲线，单位公里。{0} 个{1}。可点选图表或使用下方按钮查看数值。'.trArgs([points.length, _weekly ? (groupedWeeks ? '时间段'.tr : '周'.tr) : '日期'.tr]),
                   child: GestureDetector(
                     key: const ValueKey('training-curve-plot'),
                     behavior: HitTestBehavior.opaque,
@@ -280,7 +280,7 @@ class _TrainingDistanceChartState extends State<TrainingDistanceChart> {
           ),
           if (points.length > 12)
             Text(
-              '左右滑动查看全程',
+              '左右滑动查看全程'.tr,
               style: appTextStyle(p, fontSize: 11, color: p.textSecondary),
             ),
           Container(
@@ -308,8 +308,8 @@ class _TrainingDistanceChartState extends State<TrainingDistanceChart> {
                     IconButton(
                       key: const ValueKey('training-curve-previous-point'),
                       tooltip: _weekly
-                          ? (groupedWeeks ? '上一段数值' : '上一周数值')
-                          : '前一天数值',
+                          ? (groupedWeeks ? '上一段数值'.tr : '上一周数值'.tr)
+                          : '前一天数值'.tr,
                       onPressed: selectedIndex == 0
                           ? null
                           : () => setState(
@@ -321,8 +321,8 @@ class _TrainingDistanceChartState extends State<TrainingDistanceChart> {
                     IconButton(
                       key: const ValueKey('training-curve-next-point'),
                       tooltip: _weekly
-                          ? (groupedWeeks ? '下一段数值' : '下一周数值')
-                          : '后一天数值',
+                          ? (groupedWeeks ? '下一段数值'.tr : '下一周数值'.tr)
+                          : '后一天数值'.tr,
                       onPressed: selectedIndex == points.length - 1
                           ? null
                           : () => setState(
@@ -335,25 +335,25 @@ class _TrainingDistanceChartState extends State<TrainingDistanceChart> {
                 ),
                 Text(
                   point.plannedKm == null
-                      ? '计划：无训练安排'
-                      : '计划：${_km(point.plannedKm!)} km',
+                      ? '计划：无训练安排'.tr
+                      : '计划：{0} km'.trArgs([_km(point.plannedKm!)]),
                   style: appTextStyle(p, fontSize: 13),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   unavailable
-                      ? '实际：暂不可用'
+                      ? '实际：暂不可用'.tr
                       : point.start.isAfter(series.today)
-                      ? '实际：尚未到期'
+                      ? '实际：尚未到期'.tr
                       : point.actualKm == null
-                      ? '实际：暂无跑步记录'
-                      : '实际：${_km(point.actualKm!)} km · ${point.recordedDays} 天有记录',
+                      ? '实际：暂无跑步记录'.tr
+                      : '实际：{0} km · {1} 天有记录'.trArgs([_km(point.actualKm!), point.recordedDays]),
                   style: appTextStyle(p, fontSize: 13),
                 ),
                 if (!unavailable && point.unrecordedRunDays > 0) ...[
                   const SizedBox(height: 6),
                   Text(
-                    '截至今天，${point.unrecordedRunDays} 个计划跑步日暂无记录。',
+                    '截至今天，{0} 个计划跑步日暂无记录。'.trArgs([point.unrecordedRunDays]),
                     style: appTextStyle(
                       p,
                       fontSize: 12,
@@ -364,7 +364,7 @@ class _TrainingDistanceChartState extends State<TrainingDistanceChart> {
                 if (point.contains(series.today) && _weekly) ...[
                   const SizedBox(height: 6),
                   Text(
-                    '${groupedWeeks ? '本段' : '本周'}进行中，实际仅统计截至今天的记录。',
+                    '{0}进行中，实际仅统计截至今天的记录。'.trArgs([groupedWeeks ? '本段'.tr : '本周'.tr]),
                     style: appTextStyle(
                       p,
                       fontSize: 12,
@@ -377,9 +377,7 @@ class _TrainingDistanceChartState extends State<TrainingDistanceChart> {
           ),
           const SizedBox(height: 10),
           Text(
-            '点选曲线查看数值。无记录留空，不等于 0 km 或漏训；${_weekly ? (groupedWeeks ? '分段' : '按周') : '按日'}显示已记录合计。'
-            '休息、力量和交叉训练不计入计划跑量，比赛计入。'
-            '实际包含计划日期范围内的所有跑步，同日多次相加，按本地开始日期归属；手动完成不生成里程。',
+            '点选曲线查看数值。无记录留空，不等于 0 km 或漏训；{0}显示已记录合计。休息、力量和交叉训练不计入计划跑量，比赛计入。实际包含计划日期范围内的所有跑步，同日多次相加，按本地开始日期归属；手动完成不生成里程。'.trArgs([_weekly ? (groupedWeeks ? '分段'.tr : '按周'.tr) : '按日'.tr]),
             style: appTextStyle(
               p,
               fontSize: 11,

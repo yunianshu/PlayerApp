@@ -614,10 +614,10 @@ class _CoursePageState extends State<CoursePage> with WidgetsBindingObserver {
   Widget _buildFinished(AppPalette c) {
     return Scaffold(
       backgroundColor: c.bg,
-      body: SafeArea(
+      body: PageSafeArea(
         child: Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 32),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [

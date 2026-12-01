@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../core/theme.dart';
+import 'common.dart';
 
 /// 底部导航的一项。
 class NavItem {
@@ -51,20 +52,33 @@ class AppNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final rule = c.heroRule;
-    final blur = c.navLook == NavLook.glass;
-    // 玻璃条：先让下面滚动的内容被模糊，再叠一层半透明底色。
+    final solidBar = c.tabbarBg.withAlpha(255);
+    final blur = c.navLook == NavLook.glass && c.tabbarBg != solidBar;
     Widget bar = ColoredBox(
       color: c.tabbarBg,
-      child: _body(c, floating: blur || c.navLook == NavLook.ink),
+      child: SafeArea(
+        top: false,
+        bottom: !blur,
+        child: PageColumn(child: _body()),
+      ),
     );
     if (blur) {
-      // BackdropFilter 会模糊它所在图层里已经画过的全部内容；没有 ClipRect
-      // 时整页都会发虚，所以这里必须把模糊裁进底栏自己的矩形。
-      bar = ClipRect(
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-          child: bar,
-        ),
+      // 只采样可操作的玻璃条。系统按钮下铺实色，以免读到列表文字。
+      bar = Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ClipRect(
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+              child: bar,
+            ),
+          ),
+          SizedBox(
+            width: double.infinity,
+            height: MediaQuery.paddingOf(context).bottom,
+            child: ColoredBox(color: solidBar),
+          ),
+        ],
       );
     }
     return Material(
@@ -78,12 +92,13 @@ class AppNavBar extends StatelessWidget {
             ),
           ),
         ),
-        child: SafeArea(top: false, child: bar),
+        position: DecorationPosition.foreground,
+        child: bar,
       ),
     );
   }
 
-  Widget _body(AppPalette c, {required bool floating}) {
+  Widget _body() {
     final middle = items.length ~/ 2;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -108,6 +123,73 @@ class AppNavBar extends StatelessWidget {
   }
 }
 
+/// The central run action is shared by touch, keyboard and screen readers.
+class RunStartButton extends StatelessWidget {
+  const RunStartButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final radius = BorderRadius.circular(c.startRadius);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: c.startGradient ? buttonGradient(c) : null,
+          color: c.startGradient ? null : c.startColor,
+          borderRadius: radius,
+          boxShadow: c.startGlow
+              ? [
+                  BoxShadow(
+                    color: c.glow,
+                    blurRadius: 16,
+                    offset: const Offset(0, 4),
+                  ),
+                ]
+              : null,
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: SizedBox.square(
+            dimension: 54,
+            child: Tooltip(
+              message: label,
+              excludeFromSemantics: true,
+              child: Semantics(
+                label: label,
+                child: IconButton(
+                  onPressed: onPressed,
+                  style: IconButton.styleFrom(
+                    foregroundColor: c.startInk,
+                    focusColor: scaleAlpha(c.startInk, .28),
+                    shape: RoundedRectangleBorder(borderRadius: radius),
+                  ),
+                  icon: onPressed == null
+                      ? SizedBox.square(
+                          dimension: 24,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            color: c.startInk,
+                          ),
+                        )
+                      : const Icon(Icons.play_arrow_rounded, size: 28),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _NavTab extends StatelessWidget {
   final NavItem item;
   final bool active;
@@ -127,7 +209,9 @@ class _NavTab extends StatelessWidget {
     final pill = look == NavLook.pill;
     // 墨色底栏（编辑风）：textMuted 在墨底上不可读，未选中项用柔化的米白。
     // 胶囊选中（周节奏）：文字始终用墨色，靠整块淡色胶囊表示选中。
-    final accent = active ? c.accent : c.navInactive;
+    final accent = active
+        ? (look == NavLook.ink ? c.accent : c.actionForeground)
+        : c.navInactive;
     final iconColor = pill && !active ? c.textMuted : accent;
     final labelColor = pill ? (active ? c.accent : c.textPrimary) : accent;
     final duration = MediaQuery.of(context).disableAnimations
@@ -161,7 +245,10 @@ class _NavTab extends StatelessWidget {
             fontWeight: active ? FontWeight.w700 : FontWeight.w500,
             color: labelColor,
           ),
-          child: Text(item.label, maxLines: 1, overflow: TextOverflow.ellipsis),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(item.label, maxLines: 1),
+          ),
         ),
       ],
     );

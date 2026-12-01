@@ -1,0 +1,20 @@
+{
+  "apkSha256": "4e10647665cc35973fda207fde56ffce6b5b3dbb9a1c023a58210d3cd9ef4ce8",
+  "androidApi": "30",
+  "display": "Physical size: 1080x2280\r\nOverride size: 780x1688",
+  "density": "Physical density: 440\r\nOverride density: 320",
+  "firstPrimingLaunchMs": 4854,
+  "processColdActivityMs": [
+    3580,
+    3661,
+    3987
+  ],
+  "launchSources": [
+    "am start -W TotalTime",
+    "am start -W TotalTime",
+    "am start -W TotalTime",
+    "am start -W TotalTime"
+  ],
+  "returnedHomePssKiB": 349410,
+  "nativeWindowFrames": 10
+}

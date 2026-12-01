@@ -1,0 +1,32 @@
+跑迹 UI 冻结基线 · 2026-12-01
+main@8b549f3 加运行前已有的工作区修改。
+
+原页面与外观选择（生产 Widget 引擎截帧）
+english: 320x700 / 2x / en / 21 PNG / exit 0
+light: 390x844 / 1x / zh / 21 PNG / exit 0
+dark: 390x844 / 1x / zh / 21 PNG / exit 0
+editorial: 390x844 / 1x / zh / 21 PNG / exit 0
+readout: 390x844 / 1x / zh / 21 PNG / exit 0
+rhythm: 390x844 / 1x / zh / 21 PNG / exit 0
+journal: 390x844 / 1x / zh / 21 PNG / exit 0
+narrow: 320x844 / 1.5x / zh / 21 PNG / exit 0
+landscape: 844x390 / 1x / zh / 21 PNG / exit 0
+tablet: 768x844 / 1x / zh / 21 PNG / exit 0
+
+二级状态（同一数据库夹具、打开后先断言目标控件存在）
+light: 13 PNG / exit 0
+dark: 13 PNG / exit 0
+editorial: 13 PNG / exit 0
+readout: 13 PNG / exit 0
+rhythm: 13 PNG / exit 0
+journal: 13 PNG / exit 0
+
+在旧实现上执行新增验收断言，14 项中 8 项通过，以下 6 项复现问题。
+light field, caption and error contrast
+dark field, caption and error contrast
+editorial field, caption and error contrast
+readout retains its identity in a standalone route
+readout field, caption and error contrast
+narrow enlarged theme menu gives names and descriptions full width
+
+逐张文件名、主题、宽度与字号见 screenshots/before/results.json 和 screenshots/before/states/results.json。Android 冷启动原始值和 APK 哈希另见 screenshots/before/android/android.json。

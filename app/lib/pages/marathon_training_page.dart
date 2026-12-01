@@ -103,7 +103,7 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
           _runsLoading = false;
           _runsError = true;
         });
-        showAppToast(context, '跑步成果刷新失败：$error');
+        showAppToast(context, '跑步成果刷新失败：{0}'.trArgs([error]));
       }
     }
   }
@@ -132,14 +132,19 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
     try {
       final load = _tasks;
       final tasks = await load;
+      if (!mounted || load != _tasks || _plan == null) return;
+      if (tasks.isEmpty) {
+        showAppToast(context, '这份计划还没有训练安排'.tr);
+        return;
+      }
       final actual = await _readActualKm();
-      if (!mounted || load != _tasks || tasks.isEmpty || _plan == null) return;
+      if (!mounted || load != _tasks || _plan == null) return;
       final data = TrainingPlanExportData(
-        name: _plan!['name'] as String? ?? '马拉松训练计划',
+        name: _plan!['name'] as String? ?? '马拉松训练计划'.tr,
         raceDate: _plan!['raceDate'] as String? ?? '',
         goal: _plan!['goalMinutes'] is num
-            ? '目标：${_plan!['goalMinutes']} 分钟（需结合训练评估）'
-            : '目标：${_plan!['goal'] ?? '健康完赛，按恢复情况调整'}',
+            ? '目标：{0} 分钟（需结合训练评估）'.trArgs([_plan!['goalMinutes']])
+            : '目标：{0}'.trArgs([_plan!['goal'] ?? '健康完赛，按恢复情况调整'.tr]),
         createdAt: DateTime.now(),
         tasks: tasks,
         completed: _done,
@@ -161,7 +166,7 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
         ),
       );
     } catch (_) {
-      if (mounted) showAppToast(context, '训练计划读取失败，请重试');
+      if (mounted) showAppToast(context, '训练计划读取失败，请重试'.tr);
     } finally {
       if (mounted) setState(() => _shareBusy = false);
     }
@@ -179,7 +184,7 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
       await Navigator.of(context).push<void>(
         MaterialPageRoute(
           builder: (_) => TrainingSchedulePage(
-            planName: _plan?['name'] as String? ?? '训练计划',
+            planName: _plan?['name'] as String? ?? '训练计划'.tr,
             tasks: tasks,
             today: widget.now ?? DateTime.now(),
             initialWeekly: weekly,
@@ -187,7 +192,7 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
         ),
       );
     } catch (_) {
-      if (mounted) showAppToast(context, '训练安排读取失败，请重试');
+      if (mounted) showAppToast(context, '训练安排读取失败，请重试'.tr);
     }
   }
 
@@ -211,20 +216,20 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
               height: MediaQuery.sizeOf(ctx).height * .65,
               child: ListView(
                 children: [
-                  const ListTile(
-                    title: Text('我的训练计划'),
-                    subtitle: Text('同一时间只启用一份计划的提醒，切换不会删除记录。'),
+                  ListTile(
+                    title: Text('我的训练计划'.tr),
+                    subtitle: Text('同一时间只启用一份计划的提醒，切换不会删除记录。'.tr),
                   ),
                   if (hasBundledUpdate)
                     ListTile(
                       leading: const Icon(Icons.update),
-                      title: const Text('应用新版厦门计划'),
-                      subtitle: const Text('更新 11 月 23 日起的未完成安排，原计划存入历史记录。'),
+                      title: Text('应用新版厦门计划'.tr),
+                      subtitle: Text('更新 11 月 23 日起的未完成安排，原计划存入历史记录。'.tr),
                       onTap: () => Navigator.pop(ctx, '__bundled_update__'),
                     ),
                   ListTile(
                     leading: const Icon(Icons.add),
-                    title: const Text('添加赛事 · AI 生成计划'),
+                    title: Text('添加赛事 · AI 生成计划'.tr),
                     onTap: () => Navigator.pop(ctx, '__create__'),
                   ),
                   ...plans.map(
@@ -251,13 +256,13 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
           MaterialPageRoute(builder: (_) => const AiPlanCreationPage()),
         );
         if (mounted && saved == true) {
-          showAppToast(context, '已保存的计划可在“我的训练计划”中选择启用');
+          showAppToast(context, '已保存的计划可在“我的训练计划”中选择启用'.tr);
         }
       } else if (choice == '__bundled_update__') {
         await TrainingPlanCatalog.applyBundledUpdate();
         _adjustmentRequest = null;
         _adjustmentPlanId = null;
-        await _reloadSavedPlan('已应用新版厦门计划');
+        await _reloadSavedPlan('已应用新版厦门计划'.tr);
       } else if (choice != _planId) {
         // Cancel old alarms before switching so two plans never remain scheduled.
         final wasEnabled = await TrainingReminderService.enabled();
@@ -280,7 +285,7 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
             );
             if (mounted) setState(() => _reminderEnabled = true);
           } catch (error) {
-            if (mounted) showAppToast(context, '计划已切换，提醒尚未启用：$error');
+            if (mounted) showAppToast(context, '计划已切换，提醒尚未启用：{0}'.trArgs([error]));
           }
         }
       }
@@ -288,7 +293,7 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
       final enabled = await TrainingReminderService.enabled();
       if (mounted) {
         setState(() => _reminderEnabled = enabled);
-        showAppToast(context, '计划操作失败：$error');
+        showAppToast(context, '计划操作失败：{0}'.trArgs([error]));
       }
     } finally {
       if (mounted) setState(() => _planBusy = false);
@@ -312,7 +317,7 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
           minute: time.$2,
         );
       } catch (error) {
-        if (mounted) showAppToast(context, '计划已保存，但提醒同步失败，请重新设置：$error');
+        if (mounted) showAppToast(context, '计划已保存，但提醒同步失败，请重新设置：{0}'.trArgs([error]));
         return;
       }
     }
@@ -334,13 +339,13 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
         });
       }
     } catch (error) {
-      if (mounted) showAppToast(context, '训练记录或提醒读取失败：$error');
+      if (mounted) showAppToast(context, '训练记录或提醒读取失败：{0}'.trArgs([error]));
     }
     // Notification delivery must not block loading the user's records/settings.
     try {
       await TrainingReminderService.notifyTodayIfNeeded();
     } catch (error) {
-      if (mounted) showAppToast(context, '今日提醒发送失败：$error');
+      if (mounted) showAppToast(context, '今日提醒发送失败：{0}'.trArgs([error]));
     }
   }
 
@@ -374,7 +379,7 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
       }
     } catch (error) {
       if (mounted) {
-        showAppToast(context, '提醒设置失败：$error');
+        showAppToast(context, '提醒设置失败：{0}'.trArgs([error]));
       }
     } finally {
       if (mounted) setState(() => _reminderBusy = false);
@@ -477,7 +482,7 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
       final includeWeight = adjustmentRequest.includeWeight;
       if (includeWeight &&
           !await BodyWeightService.instance.unchanged(weightSnapshot!)) {
-        throw StateError('体重记录已变化，请重新确认生成');
+        throw StateError('体重记录已变化，请重新确认生成'.tr);
       }
       if (BodyWeightRecord.dateKey(DateTime.now()) !=
               BodyWeightRecord.dateKey(now) ||
@@ -490,14 +495,14 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
                 now,
               ).fingerprint !=
               runSummary.fingerprint) {
-        throw StateError('训练或恢复数据已变化，请重新确认发送');
+        throw StateError('训练或恢复数据已变化，请重新确认发送'.tr);
       }
       if (!mounted || request != _aiRequest) return;
       final confirmedSettings = await AiCoachSettingsStore.instance.load();
       if (confirmedSettings.config?.endpoint != config.endpoint ||
           confirmedSettings.config?.model != config.model ||
           confirmedSettings.apiKey != settings.apiKey) {
-        throw StateError('AI 服务设置已变化，请重新确认发送');
+        throw StateError('AI 服务设置已变化，请重新确认发送'.tr);
       }
       if (!mounted || request != _aiRequest) return;
       final draft = await AiPlanGenerator.generateAdjustment(
@@ -517,7 +522,7 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
       if (!mounted || request != _aiRequest) return;
       if (includeWeight &&
           !await BodyWeightService.instance.unchanged(weightSnapshot!)) {
-        throw StateError('体重记录已变化，请重新生成调整');
+        throw StateError('体重记录已变化，请重新生成调整'.tr);
       }
       if (BodyWeightRecord.dateKey(DateTime.now()) !=
               BodyWeightRecord.dateKey(now) ||
@@ -531,13 +536,13 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
                 now,
               ).fingerprint !=
               runSummary.fingerprint) {
-        throw StateError('训练或恢复数据已变化，请重新生成调整方案');
+        throw StateError('训练或恢复数据已变化，请重新生成调整方案'.tr);
       }
       final currentSettings = await AiCoachSettingsStore.instance.load();
       if (currentSettings.config?.endpoint != config.endpoint ||
           currentSettings.config?.model != config.model ||
           currentSettings.apiKey != settings.apiKey) {
-        throw StateError('AI 服务设置已变化，请重新生成');
+        throw StateError('AI 服务设置已变化，请重新生成'.tr);
       }
       if (!mounted || request != _aiRequest) return;
       setState(() => _aiWaiting = false);
@@ -563,7 +568,7 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
           !weekdaysChanged &&
           draft.adaptationEvidence.isEmpty &&
           draft.userRequest == null) {
-        showAppToast(context, 'AI 建议维持当前安排，没有需要保存的调整');
+        showAppToast(context, 'AI 建议维持当前安排，没有需要保存的调整'.tr);
         return;
       }
       final approved = await Navigator.of(context).push<bool>(
@@ -593,7 +598,7 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
                 now,
               ).fingerprint !=
               runSummary.fingerprint) {
-        throw StateError('训练数据已变化，请重新生成调整方案');
+        throw StateError('训练数据已变化，请重新生成调整方案'.tr);
       }
       await TrainingPlanCatalog.applyFutureRevision(
         planId: planId,
@@ -607,23 +612,23 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
       );
       _adjustmentRequest = null;
       _adjustmentPlanId = null;
-      await _reloadSavedPlan('已保存 AI 调整方案');
+      await _reloadSavedPlan('已保存 AI 调整方案'.tr);
     } catch (error) {
       if (mounted && request == _aiRequest) {
         setState(() => _aiWaiting = false);
         retry =
             await _showPlanDialog<bool>(
               builder: (ctx) => AlertDialog(
-                title: const Text('AI 调整未完成'),
+                title: Text('AI 调整未完成'.tr),
                 content: SingleChildScrollView(child: Text('$error')),
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.pop(ctx, false),
-                    child: const Text('返回训练计划'),
+                    child: Text('返回训练计划'.tr),
                   ),
                   FilledButton(
                     onPressed: () => Navigator.pop(ctx, true),
-                    child: const Text('重新确认请求'),
+                    child: Text('重新确认请求'.tr),
                   ),
                 ],
               ),
@@ -675,14 +680,14 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
       );
       if (!mounted) return;
       if (proposal == null) {
-        showAppToast(context, '暂无有充分依据的下调建议；缺少跑步记录不等于漏练');
+        showAppToast(context, '暂无有充分依据的下调建议；缺少跑步记录不等于漏练'.tr);
         return;
       }
       final changes = (proposal['changes'] as List)
           .cast<Map<String, dynamic>>();
       final approved = await _showPlanDialog<bool>(
         builder: (ctx) => AlertDialog(
-          title: const Text('训练调整建议（需确认）'),
+          title: Text('训练调整建议（需确认）'.tr),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -694,18 +699,18 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
                   (c) => Text('${c['date']}：${c['from']} → ${c['to']} km'),
                 ),
                 const SizedBox(height: 12),
-                const Text('未完成的公里数不补跑；原始计划保留。'),
+                Text('未完成的公里数不补跑；原始计划保留。'.tr),
               ],
             ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('取消'),
+              child: Text('取消'.tr),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('确认调整'),
+              child: Text('确认调整'.tr),
             ),
           ],
         ),
@@ -713,17 +718,17 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
       if (approved != true) return;
       try {
         if (jsonEncode(await _readActualKm()) != jsonEncode(actualSnapshot)) {
-          throw StateError('跑步记录已变化，请重新生成建议');
+          throw StateError('跑步记录已变化，请重新生成建议'.tr);
         }
         await AdaptiveTrainingService.apply(proposal);
         await _reloadSavedPlan();
       } catch (e) {
         if (mounted) {
-          showAppToast(context, '调整失败：$e');
+          showAppToast(context, '调整失败：{0}'.trArgs([e]));
         }
       }
     } catch (error) {
-      if (mounted) showAppToast(context, '本地评估失败：$error');
+      if (mounted) showAppToast(context, '本地评估失败：{0}'.trArgs([error]));
     } finally {
       if (mounted) setState(() => _aiBusy = false);
     }
@@ -739,11 +744,11 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
       builder: (dialogContext) => StatefulBuilder(
         builder: (ctx, refresh) => AlertDialog(
           scrollable: true,
-          title: Text('${task.date} 训练反馈'),
+          title: Text('{0} 训练反馈'.trArgs([task.date])),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('疼痛程度 $pain / 10'),
+              Text('疼痛程度 {0} / 10'.trArgs([pain])),
               Slider(
                 value: pain.toDouble(),
                 min: 0,
@@ -751,7 +756,7 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
                 divisions: 10,
                 onChanged: (v) => refresh(() => pain = v.round()),
               ),
-              Text('疲劳程度 $fatigue / 10'),
+              Text('疲劳程度 {0} / 10'.trArgs([fatigue])),
               Slider(
                 value: fatigue.toDouble(),
                 min: 0,
@@ -765,11 +770,11 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('取消'),
+              child: Text('取消'.tr),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('保存'),
+              child: Text('保存'.tr),
             ),
           ],
         ),
@@ -790,7 +795,7 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
       }
     } catch (error) {
       if (mounted) {
-        showAppToast(context, '反馈保存失败：$error');
+        showAppToast(context, '反馈保存失败：{0}'.trArgs([error]));
       }
     }
   }
@@ -814,7 +819,7 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
         });
       }
     } catch (error) {
-      if (mounted) showAppToast(context, '保存失败：$error');
+      if (mounted) showAppToast(context, '保存失败：{0}'.trArgs([error]));
     }
   }
 
@@ -831,8 +836,8 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
         MediaQuery.textScalerOf(context).scale(16) >= 24;
     final reminderUnavailable = _reminderBusy || _planBusy || _aiBusy;
     final isBuiltIn = _planId == MarathonTrainingService.id;
-    final planName = _plan?['name'] as String? ?? '训练计划';
-    final shortName = isBuiltIn ? '厦门马拉松' : planName;
+    final planName = _plan?['name'] as String? ?? '训练计划'.tr;
+    final shortName = isBuiltIn ? '厦门马拉松'.tr : planName;
     final isReadout = style == TrainingLayout.readout;
     final isJournal = style == TrainingLayout.journal;
     final isCard = style == TrainingLayout.card;
@@ -841,7 +846,7 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
       backgroundColor: ink.bg,
       appBar: _aiWaiting
           ? AppBar(
-              title: const Text('正在生成调整预览…'),
+              title: Text('正在生成调整预览…'.tr),
               bottom: const PreferredSize(
                 preferredSize: Size.fromHeight(4),
                 child: LinearProgressIndicator(),
@@ -854,9 +859,9 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
                       _aiBusy = false;
                       _aiWaiting = false;
                     });
-                    showAppToast(context, '已取消等待，迟到结果不会保存；已发出的服务请求可能仍计费');
+                    showAppToast(context, '已取消等待，迟到结果不会保存；已发出的服务请求可能仍计费'.tr);
                   },
-                  child: const Text('取消等待'),
+                  child: Text('取消等待'.tr),
                 ),
               ],
             )
@@ -889,7 +894,7 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
                   ],
                   if (isCard) ...[
                     Text(
-                      '跑迹',
+                      '跑迹'.tr,
                       style: TextStyle(
                         color: ink.accent,
                         fontSize: 13,
@@ -906,9 +911,9 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
                   Flexible(
                     child: Text(
                       isJournal
-                          ? '训练计划'
+                          ? '训练计划'.tr
                           : isReadout && isBuiltIn
-                          ? '厦门马拉松训练计划'
+                          ? '厦门马拉松训练计划'.tr
                           : planName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -943,7 +948,7 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
                   ),
                 if (compact)
                   PopupMenuButton<String>(
-                    tooltip: '更多训练设置',
+                    tooltip: '更多训练设置'.tr,
                     enabled: !_aiBusy,
                     onSelected: (choice) {
                       if (choice == 'theme') {
@@ -959,44 +964,44 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
                       }
                     },
                     itemBuilder: (_) => [
-                      const PopupMenuItem(
+                      PopupMenuItem(
                         value: 'theme',
-                        child: Text('外观主题'),
+                        child: Text('外观主题'.tr),
                       ),
                       const PopupMenuDivider(),
                       PopupMenuItem(
                         value: 'plans',
                         enabled: !reminderUnavailable,
-                        child: const Text('我的训练计划 · 添加赛事'),
+                        child: Text('我的训练计划 · 添加赛事'.tr),
                       ),
                       PopupMenuItem(
                         value: 'share',
                         enabled: !_planBusy && !_shareBusy,
-                        child: const Text('分享完整训练计划'),
+                        child: Text('分享完整训练计划'.tr),
                       ),
-                      const PopupMenuItem(value: 'ai', child: Text('AI 服务设置')),
+                      PopupMenuItem(value: 'ai', child: Text('AI 服务设置'.tr)),
                       PopupMenuItem(
                         value: 'reminder',
                         enabled: !reminderUnavailable,
-                        child: const Text('设置每日提醒时间'),
+                        child: Text('设置每日提醒时间'.tr),
                       ),
                     ],
                   )
                 else ...[
                   IconButton(
-                    tooltip: '分享完整训练计划',
+                    tooltip: '分享完整训练计划'.tr,
                     icon: const Icon(Icons.ios_share),
                     onPressed: _shareBusy || _planBusy || _aiBusy
                         ? null
                         : _sharePlan,
                   ),
                   IconButton(
-                    tooltip: '我的训练计划 · 添加赛事',
+                    tooltip: '我的训练计划 · 添加赛事'.tr,
                     icon: const Icon(Icons.playlist_add),
                     onPressed: reminderUnavailable ? null : _managePlans,
                   ),
                   IconButton(
-                    tooltip: 'AI 服务设置',
+                    tooltip: 'AI 服务设置'.tr,
                     icon: const Icon(Icons.tune_rounded),
                     onPressed: _aiBusy ? null : _openAiSettings,
                   ),
@@ -1006,7 +1011,7 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
                     onPressed: () => showThemePicker(context),
                   ),
                   IconButton(
-                    tooltip: '设置每日提醒时间',
+                    tooltip: '设置每日提醒时间'.tr,
                     icon: const Icon(Icons.notifications_outlined),
                     onPressed: reminderUnavailable ? null : _settings,
                   ),
@@ -1040,13 +1045,13 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
                         children: [
                           const Icon(Icons.event_busy_outlined, size: 40),
                           const SizedBox(height: 16),
-                          const Text('训练计划读取失败，请重试。'),
+                          Text('训练计划读取失败，请重试。'.tr),
                           const SizedBox(height: 12),
                           OutlinedButton(
                             onPressed: () => setState(() {
                               _tasks = _loadPlan();
                             }),
-                            child: const Text('重新加载'),
+                            child: Text('重新加载'.tr),
                           ),
                         ],
                       ),
@@ -1058,12 +1063,12 @@ class _MarathonTrainingPageState extends State<MarathonTrainingPage> {
                 }
                 return MarathonTrainingDashboard(
                   key: ValueKey(_planId),
-                  planName: _plan?['name'] as String? ?? '厦门马拉松',
+                  planName: _plan?['name'] as String? ?? '厦门马拉松'.tr,
                   goalSummary: _plan?['goalMinutes'] is num
-                      ? '目标：${_plan!['goalMinutes']} 分钟（需结合训练评估）'
+                      ? '目标：{0} 分钟（需结合训练评估）'.trArgs([_plan!['goalMinutes']])
                       : (_plan?['goal'] == null
-                            ? '目标：健康完赛，按恢复情况调整'
-                            : '目标：${_plan!['goal']}'),
+                            ? '目标：健康完赛，按恢复情况调整'.tr
+                            : '目标：{0}'.trArgs([_plan!['goal']])),
                   tasks: snapshot.data!,
                   now: widget.now,
                   completed: _done,

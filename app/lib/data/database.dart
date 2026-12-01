@@ -182,6 +182,24 @@ class RunDatabase {
     return rows.map(RunRecord.fromMap).toList();
   }
 
+  /// Returns the selected local calendar month and whether any month has runs.
+  Future<(List<RunRecord>, bool)> historyMonth(DateTime month) async {
+    final d = await db;
+    final start = DateTime(month.year, month.month);
+    final end = DateTime(month.year, month.month + 1);
+    return d.transaction((txn) async {
+      final rows = await txn.query(
+        'runs',
+        where: 'start_ms >= ? AND start_ms < ?',
+        whereArgs: [start.millisecondsSinceEpoch, end.millisecondsSinceEpoch],
+        orderBy: 'start_ms DESC, id DESC',
+      );
+      final hasRuns = rows.isNotEmpty ||
+          (await txn.query('runs', columns: ['id'], limit: 1)).isNotEmpty;
+      return (rows.map(RunRecord.fromMap).toList(), hasRuns);
+    });
+  }
+
   Future<RunRecord?> getRun(int id) async {
     final d = await db;
     final rows = await d.query(

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>跑迹 · 界面对照</title>
+<style>
+  :root { color-scheme:light dark; font:16px/1.5 system-ui,sans-serif }
+  body { max-width:1060px; margin:auto; padding:18px }
+  h1 { margin:0 0 12px; font-size:1.65rem }
+  form,main { display:flex; flex-wrap:wrap; gap:16px }
+  form { margin-bottom:12px }
+  label { display:grid; gap:4px }
+  select { font:inherit; min-height:44px; padding:4px 8px }
+  figure { flex:1 1 290px; min-width:0; margin:0 }
+  figcaption { padding:6px 0; font-weight:650 }
+  img { display:block; max-width:100%; height:auto; margin:0 auto }
+  a:focus-visible,select:focus-visible { outline:3px solid #6763dc; outline-offset:2px }
+</style>
+<h1>跑迹界面对照</h1>
+<form>
+  <label>主题与测试尺寸<select id="config">
+    <optgroup label="390 × 844 · 中文">
+      <option value="light">清透玻璃</option><option value="dark">高燃运动</option>
+      <option value="editorial">编辑风</option><option value="readout">起跑读数</option>
+      <option value="rhythm">周节奏</option><option value="journal">训练手账</option>
+    </optgroup>
+    <optgroup label="适配">
+      <option value="narrow">清透玻璃 · 320 × 844 · 中文 150%</option>
+      <option value="tablet">清透玻璃 · 768 × 844 · 中文</option>
+      <option value="english">高燃运动 · 320 × 700 · 英文 200%</option>
+      <option value="landscape">训练手账 · 844 × 390 · 中文</option>
+      <option value="android">Android API 30 · 780 × 1688 物理像素</option>
+    </optgroup>
+    <optgroup label="设计核对"><option value="design">Pencil 设计稿与实装 · 20 个业务屏</option></optgroup>
+  </select></label>
+  <label>页面或状态<select id="scene"></select></label>
+</form>
+<main>
+  <figure><figcaption>改动前</figcaption><a id="before" target="_blank" rel="noopener"><img></a></figure>
+  <figure><figcaption>改动后</figcaption><a id="after" target="_blank" rel="noopener"><img></a></figure>
+</main>
+<script>
+  const pages = {
+    home:"首页 · 周期统计", courses:"课程", stats:"统计 · 跑步记录", profile:"我的",
+    "theme-picker":"外观主题", history:"历史记录", manual:"手动补录", detail:"记录详情",
+    summary:"跑步总结", countdown:"倒计时", running:"跑步中", course:"跟练课程",
+    weight:"体重", marathon:"马拉松训练", schedule:"训练安排 · 全部日程",
+    "schedule-week":"训练安排 · 周计划", "plan-share":"分享训练计划",
+    "ai-settings":"AI 服务设置", "ai-create":"创建训练计划",
+    "ai-request":"训练调整需求", "ai-review":"审阅调整"
+  };
+  const states = {
+    "weekly-goal":"每周目标", "voice-settings":"语音播报", "pace-reminder":"配速提醒",
+    "language-menu":"选择语言", "diagnostic-log":"诊断日志", "weight-editor":"录入体重",
+    "record-editor":"编辑记录", "delete-confirmation":"删除记录确认", "poster-preview":"分享海报",
+    "invalid-manual-entry":"手动补录校验", "empty-month":"当月无记录",
+    "screen-lock":"运动锁屏", "warmup-confirmation":"开跑前热身"
+  };
+  const themes = {light:"清透玻璃", dark:"高燃运动", editorial:"编辑风", readout:"起跑读数",
+    rhythm:"周节奏", journal:"训练手账"};
+  const designs = {
+    home:["oy7m7","rhythm"], courses:["LvJmZ","light"], stats:["z998gC","readout"],
+    profile:["Q7vmc","journal"], history:["CUhjX","editorial"], detail:["dtBYY","light"],
+    manual:["KS3j3","journal"], weight:["LcOX8","rhythm"], course:["II7fC","dark"],
+    countdown:["q6kmwN","readout"], running:["wk5tP","readout"], summary:["uTIiC","dark"],
+    marathon:["tXY5w","rhythm"], schedule:["Aj1i4","journal"], "schedule-week":["WJDZe","readout"],
+    "plan-share":["fKlPt","light"], "ai-settings":["tlssE","dark"], "ai-create":["aZL60","rhythm"],
+    "ai-request":["kKSoh","editorial"], "ai-review":["fooLP","journal"]
+  };
+  const devicePages = {home:pages.home, courses:pages.courses, records:pages.stats, profile:pages.profile};
+  const config = document.querySelector("#config");
+  const scene = document.querySelector("#scene");
+  function showImages() {
+    const option = scene.selectedOptions[0];
+    const name = option.value.split("/").pop();
+    const design = config.value === "design" ? designs[name] : null;
+    for (const phase of ["before", "after"]) {
+      const link = document.getElementById(phase);
+      let title = phase === "before" ? "改动前" : "改动后";
+      let path = "../screenshots/" + phase + "/" + option.value + ".png";
+      if (design && phase === "before") {
+        title = "Pencil 设计稿 · 完整内容";
+        path = "../design/screens/" + design[0] + ".webp";
+      } else if (design) {
+        title = "实装首屏 · " + themes[design[1]] + " · 390 × 844";
+        path = "../screenshots/after/" + design[1] + "/" + name + ".png";
+      }
+      link.parentElement.querySelector("figcaption").textContent = title;
+      link.href = path;
+      link.firstElementChild.src = link.href;
+      link.firstElementChild.alt = title + " · " + option.text;
+    }
+  }
+  function changeConfig() {
+    const previous = scene.value;
+    function group(title, folder, entries) {
+      const group = document.createElement("optgroup");
+      group.label = title;
+      group.append(...Object.entries(entries).map(([id, label]) => new Option(label, folder + "/" + id)));
+      return group;
+    }
+    const standard = config.value in themes;
+    const android = config.value === "android";
+    const entries = config.value === "design"
+      ? Object.fromEntries(Object.keys(designs).map(key => [key, pages[key]]))
+      : android ? devicePages : pages;
+    scene.replaceChildren(group("页面", config.value, entries));
+    if (standard) scene.append(group("操作与状态", "states/" + config.value, states));
+    if (android) scene.append(group("原生菜单切换后的首页", "android/themes", themes));
+    const sceneName = previous.split("/").pop();
+    const matching = [...scene.options].find(option => option.value.endsWith("/" + sceneName));
+    if (matching) scene.value = matching.value;
+    showImages();
+  }
+  config.addEventListener("change", changeConfig);
+  scene.addEventListener("change", showImages);
+  if (new URLSearchParams(location.search).get("view") === "design") config.value = "design";
+  changeConfig();
+</script>
+</html>

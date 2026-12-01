@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../core/i18n.dart';
 import '../core/calendar.dart';
 import '../core/theme.dart';
+import '../widgets/common.dart';
 import '../widgets/ai_plan_design.dart';
 
 import '../services/ai_coach_settings.dart';
@@ -88,7 +90,7 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
   String? _number(String? value, {bool optional = false}) {
     if (optional && (value ?? '').trim().isEmpty) return null;
     final n = double.tryParse(value ?? '');
-    return n == null || !n.isFinite || n < 0 ? '请输入有效的非负数字' : null;
+    return n == null || !n.isFinite || n < 0 ? '请输入有效的非负数字'.tr : null;
   }
 
   Future<void> _pickRace() async {
@@ -97,7 +99,7 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
       initialDate: _race ?? Calendar.addDays(_start, 112),
       firstDate: Calendar.addDays(_start, 28),
       lastDate: Calendar.addDays(_start, 365),
-      helpText: '选择马拉松比赛日期',
+      helpText: '选择马拉松比赛日期'.tr,
       builder: (ctx, child) =>
           Theme(data: PlanDesign.theme(context), child: child!),
     );
@@ -107,7 +109,7 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
   Future<void> _generate() async {
     if (_busy || _saving || !_form.currentState!.validate()) return;
     if (_race == null) {
-      showAppToast(context, '请选择比赛日期');
+      showAppToast(context, '请选择比赛日期'.tr);
       return;
     }
     GenericTrainingRequest request;
@@ -119,14 +121,14 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
           ? 0
           : int.tryParse(_goalMinutes.text);
       if (_timeGoal && (hours == null || minutes == null)) {
-        throw const FormatException('目标时间必须使用整数小时和分钟');
+        throw FormatException('目标时间必须使用整数小时和分钟'.tr);
       }
       if (_timeGoal &&
           ((hours ?? 0) < 0 ||
               (minutes ?? 0) < 0 ||
               (minutes ?? 0) > 59 ||
               (hours ?? 0) * 60 + (minutes ?? 0) == 0)) {
-        throw const FormatException('目标时间请填写有效小时和 0–59 分钟');
+        throw FormatException('目标时间请填写有效小时和 0–59 分钟'.tr);
       }
       request = GenericTrainingRequest(
         raceName: _name.text.trim(),
@@ -159,16 +161,16 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
           builder: (ctx) => Theme(
             data: PlanDesign.theme(context),
             child: AlertDialog(
-              title: const Text('先配置 AI 服务'),
-              content: const Text('新建计划需要模型服务地址、模型和 API Key。未配置时不会发送训练信息。'),
+              title: Text('先配置 AI 服务'.tr),
+              content: Text('新建计划需要模型服务地址、模型和 API Key。未配置时不会发送训练信息。'.tr),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(ctx, false),
-                  child: const Text('取消'),
+                  child: Text('取消'.tr),
                 ),
                 FilledButton(
                   onPressed: () => Navigator.pop(ctx, true),
-                  child: const Text('去配置'),
+                  child: Text('去配置'.tr),
                 ),
               ],
             ),
@@ -201,16 +203,13 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
           data: PlanDesign.theme(context),
           child: StatefulBuilder(
             builder: (ctx, updateConsent) => AlertDialog(
-              title: const Text('确认发送并生成计划'),
+              title: Text('确认发送并生成计划'.tr),
               content: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      '服务地址：${config.endpoint}\n模型：${config.model}\n\n'
-                      '将发送你填写的赛事名称、开始和比赛日期、目标成绩、近期周跑量、最长跑距、10 公里成绩（若填写）、可训练日和恢复状态。API Key 也会发送到该地址用于认证。\n\n'
-                      '不发送 GPS 轨迹、姓名或其他训练记录。恢复状态属于健康相关信息，请仅向你信任的服务商发送；服务商可能收取费用。\n\n'
-                      'AI 计划需通过本地规则校验并由你确认后保存，不保证完赛或成绩，不替代医生或教练建议。',
+                      '服务地址：{0}\n模型：{1}\n\n将发送你填写的赛事名称、开始和比赛日期、目标成绩、近期周跑量、最长跑距、10 公里成绩（若填写）、可训练日和恢复状态。API Key 也会发送到该地址用于认证。\n\n不发送 GPS 轨迹、姓名或其他训练记录。恢复状态属于健康相关信息，请仅向你信任的服务商发送；服务商可能收取费用。\n\nAI 计划需通过本地规则校验并由你确认后保存，不保证完赛或成绩，不替代医生或教练建议。'.trArgs([config.endpoint, config.model]),
                     ),
                     WeightAiConsent(
                       unavailable: weightSnapshot == null,
@@ -225,11 +224,11 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(ctx, false),
-                  child: const Text('取消'),
+                  child: Text('取消'.tr),
                 ),
                 FilledButton(
                   onPressed: () => Navigator.pop(ctx, true),
-                  child: const Text('同意发送并生成'),
+                  child: Text('同意发送并生成'.tr),
                 ),
               ],
             ),
@@ -239,7 +238,7 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
       if (consent != true || !mounted || generation != _generation) return;
       if (includeWeight &&
           !await BodyWeightService.instance.unchanged(weightSnapshot!)) {
-        throw StateError('体重记录已变化，请重新确认生成');
+        throw StateError('体重记录已变化，请重新确认生成'.tr);
       }
       if (!mounted || generation != _generation) return;
       request = request.withWeightSummary(includeWeight ? weightSummary : null);
@@ -258,11 +257,11 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
       if (currentSettings.config?.endpoint != config.endpoint ||
           currentSettings.config?.model != config.model ||
           currentSettings.apiKey != settings.apiKey) {
-        throw StateError('AI 服务配置已变化，请重新确认并生成计划');
+        throw StateError('AI 服务配置已变化，请重新确认并生成计划'.tr);
       }
       if (includeWeight &&
           !await BodyWeightService.instance.unchanged(weightSnapshot!)) {
-        throw StateError('体重记录已变化，请重新生成计划');
+        throw StateError('体重记录已变化，请重新生成计划'.tr);
       }
       if (!mounted || generation != _generation) return;
       setState(() {
@@ -272,7 +271,7 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
       _scrollToTop();
     } catch (error) {
       if (mounted && generation == _generation) {
-        showAppToast(context, '计划生成失败，未保存或更改原计划：$error');
+        showAppToast(context, '计划生成失败，未保存或更改原计划：{0}'.trArgs([error]));
       }
     } finally {
       if (mounted && generation == _generation) setState(() => _busy = false);
@@ -285,14 +284,14 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
     try {
       if (_draftWeightSnapshot != null &&
           !await BodyWeightService.instance.unchanged(_draftWeightSnapshot!)) {
-        throw StateError('体重记录已变化，请返回重新生成');
+        throw StateError('体重记录已变化，请返回重新生成'.tr);
       }
       if (!mounted) return;
       await (widget.saveDraft?.call(_draft!.plan) ??
           TrainingPlanCatalog.addDraft(_draft!.plan));
       if (mounted) Navigator.of(context).pop(true);
     } catch (error) {
-      if (mounted) showAppToast(context, '保存失败：$error');
+      if (mounted) showAppToast(context, '保存失败：{0}'.trArgs([error]));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -384,7 +383,7 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
   void _nextStep() {
     if (!_form.currentState!.validate()) return;
     if (_step == 0 && _race == null) {
-      showAppToast(context, '请选择比赛日期');
+      showAppToast(context, '请选择比赛日期'.tr);
       return;
     }
     if (_step == 0 && _timeGoal) {
@@ -399,7 +398,7 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
           m > 59 ||
           h * 60 + m < 120 ||
           h * 60 + m > 600) {
-        showAppToast(context, '目标成绩请填写 2–10 小时内的有效用时');
+        showAppToast(context, '目标成绩请填写 2–10 小时内的有效用时'.tr);
         return;
       }
     }
@@ -473,7 +472,7 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
                 borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
               child: Text(
-                '${index + 1}  ${const ['目标赛事', '当前能力', '训练节奏'][index]}',
+                '${index + 1}  ${const ['目标赛事', '当前能力', '训练节奏'][index].tr}',
                 style: TextStyle(
                   fontFamily: 'Noto Sans SC',
                   fontWeight: index == _step
@@ -487,11 +486,11 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
         ),
         const SizedBox(height: 24),
         _sectionTitle(
-          const ['下一场，跑向哪里？', '先从你现在的\n跑步基础出发。', '把训练放进\n你的生活节奏。'][_step],
-          const [
-            '选择赛事与目标，能力会在下一步单独评估。',
-            '填最近 4 周的真实情况，而不是理想状态。',
-            '选择通常有时间训练的日期，其他日期留给恢复。',
+          const ['下一场，跑向哪里？', '先从你现在的\n跑步基础出发。', '把训练放进\n你的生活节奏。'][_step].tr,
+          [
+            '选择赛事与目标，能力会在下一步单独评估。'.tr,
+            '填最近 4 周的真实情况，而不是理想状态。'.tr,
+            '选择通常有时间训练的日期，其他日期留给恢复。'.tr,
           ][_step],
         ),
         if (_step > 0)
@@ -525,19 +524,19 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
       key: const Key('plan-name'),
       controller: _name,
       maxLength: 80,
-      decoration: _decoration('赛事名称'),
-      validator: (v) => (v ?? '').trim().isEmpty ? '请输入赛事名称' : null,
+      decoration: _decoration('赛事名称'.tr),
+      validator: (v) => (v ?? '').trim().isEmpty ? '请输入赛事名称'.tr : null,
     ),
     const SizedBox(height: 8),
     OutlinedButton.icon(
       key: const Key('plan-race-date'),
       onPressed: _pickRace,
       icon: const Icon(Icons.calendar_month_rounded),
-      label: Text(_race == null ? '选择比赛日期' : _date(_race!)),
+      label: Text(_race == null ? '选择比赛日期'.tr : _date(_race!)),
     ),
     const SizedBox(height: 8),
     Text(
-      '从 ${_date(_start)} 开始 · 28–365 天备赛范围',
+      '从 {0} 开始 · 28–365 天备赛范围'.trArgs([_date(_start)]),
       style: TextStyle(color: _p.textSecondary),
     ),
     const SizedBox(height: 18),
@@ -545,8 +544,8 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
       spacing: 8,
       runSpacing: 8,
       children: [
-        _goalChoice(false, '以完赛为目标', Icons.flag_outlined),
-        _goalChoice(true, '设置目标成绩', Icons.timer_outlined),
+        _goalChoice(false, '以完赛为目标'.tr, Icons.flag_outlined),
+        _goalChoice(true, '设置目标成绩'.tr, Icons.timer_outlined),
       ],
     ),
     AnimatedSize(
@@ -556,10 +555,10 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
           ? Padding(
               padding: const EdgeInsets.only(top: 16),
               child: _responsivePair(
-                _field('plan-goal-hours', '目标小时', _goalHours, optional: true),
+                _field('plan-goal-hours', '目标小时'.tr, _goalHours, optional: true),
                 _field(
                   'plan-goal-minutes',
-                  '剩余分钟',
+                  '剩余分钟'.tr,
                   _goalMinutes,
                   optional: true,
                 ),
@@ -568,37 +567,37 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
           : const SizedBox(height: 10),
     ),
     Text(
-      '目标是规划依据，不代表对成绩或完赛的承诺。',
+      '目标是规划依据，不代表对成绩或完赛的承诺。'.tr,
       style: TextStyle(color: _p.textSecondary, height: 1.5),
     ),
   ];
   List<Widget> _abilityFields() => [
     _responsivePair(
-      _field('plan-weekly', '平均周跑量 · km', _weekly),
-      _field('plan-longest', '最长单次跑距 · km', _longest),
+      _field('plan-weekly', '平均周跑量 · km'.tr, _weekly),
+      _field('plan-longest', '最长单次跑距 · km'.tr, _longest),
     ),
-    _field('plan-ten-km', '近期 10 km 用时 · 分钟（可选）', _tenKm, optional: true),
+    _field('plan-ten-km', '近期 10 km 用时 · 分钟（可选）'.tr, _tenKm, optional: true),
     DropdownButtonFormField<String>(
       key: const Key('plan-recovery'),
       // Flutter 3.22 fork 无 initialValue；value 在 3.47 弃用仍可用。
       // ignore: deprecated_member_use
       value: _recovery,
       isExpanded: true,
-      decoration: _decoration('当前恢复情况'),
-      items: const [
-        DropdownMenuItem(value: 'good', child: Text('恢复良好')),
-        DropdownMenuItem(value: 'tired', child: Text('疲劳偏高')),
-        DropdownMenuItem(value: 'pain', child: Text('有疼痛或伤病')),
+      decoration: _decoration('当前恢复情况'.tr),
+      items: [
+        DropdownMenuItem(value: 'good', child: Text('恢复良好'.tr)),
+        DropdownMenuItem(value: 'tired', child: Text('疲劳偏高'.tr)),
+        DropdownMenuItem(value: 'pain', child: Text('有疼痛或伤病'.tr)),
       ],
       onChanged: (v) => setState(() => _recovery = v!),
     ),
     const SizedBox(height: 12),
     Text(
       _recovery == 'pain'
-          ? '疼痛或伤病期间不自动生成跑步处方，请先评估恢复状况。'
+          ? '疼痛或伤病期间不自动生成跑步处方，请先评估恢复状况。'.tr
           : _recovery == 'tired'
-          ? '疲劳偏高时会降低起始负荷，优先安排恢复。'
-          : '不确定配速也没关系，计划可采用体感强度指导。',
+          ? '疲劳偏高时会降低起始负荷，优先安排恢复。'.tr
+          : '不确定配速也没关系，计划可采用体感强度指导。'.tr,
       style: TextStyle(
         color: _recovery == 'pain' ? _p.danger : _p.textSecondary,
         height: 1.5,
@@ -624,7 +623,7 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
             fontFamily: 'Noto Sans SC',
           ),
           surfaceTintColor: Colors.transparent,
-          label: Text(const ['周一', '周二', '周三', '周四', '周五', '周六', '周日'][index]),
+          label: Text(const ['周一', '周二', '周三', '周四', '周五', '周六', '周日'][index].tr),
           selected: _weekdays.contains(day),
           onSelected: (selected) => setState(() {
             selected ? _weekdays.add(day) : _weekdays.remove(day);
@@ -634,14 +633,14 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
     ),
     const SizedBox(height: 14),
     Text(
-      '已选 ${_weekdays.length} 天 / 周 · 比赛日单独安排',
+      '已选 {0} 天 / 周 · 比赛日单独安排'.trArgs([_weekdays.length]),
       style: TextStyle(color: _p.textSecondary),
     ),
 
     const SizedBox(height: 24),
     _notice(
-      '发送前由你确认',
-      'AI 将结合赛事目标、近期训练和恢复情况规划每日安排。下一步会先列出接收服务与发送的数据，未经同意不会发送。',
+      '发送前由你确认'.tr,
+      'AI 将结合赛事目标、近期训练和恢复情况规划每日安排。下一步会先列出接收服务与发送的数据，未经同意不会发送。'.tr,
       Icons.lock_outline,
     ),
   ];
@@ -693,7 +692,7 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'AI 计划预览 · 尚未保存',
+          'AI 计划预览 · 尚未保存'.tr,
           style: TextStyle(color: _p.textSecondary, fontSize: 12),
         ),
         const SizedBox(height: 12),
@@ -708,22 +707,22 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
         ),
         const SizedBox(height: 6),
         Text(
-          '比赛日期 ${draft.plan['raceDate']} · 共 ${tasks.length} 天逐日安排',
+          '比赛日期 {0} · 共 {1} 天逐日安排'.trArgs([draft.plan['raceDate'], tasks.length]),
           style: TextStyle(color: _p.textSecondary, height: 1.5),
         ),
         const SizedBox(height: 24),
         _reviewPair(
-          _reviewMetric('你设定的目标', _goal(draft.plan['goalMinutes'])),
-          _reviewMetric('首周跑量', '${_weeklyKm(weeks.first)} km'),
+          _reviewMetric('你设定的目标'.tr, _goal(draft.plan['goalMinutes'])),
+          _reviewMetric('首周跑量'.tr, '${_weeklyKm(weeks.first)} km'),
         ),
         const SizedBox(height: 12),
         Text(
-          'AI 建议目标：${_goal(draft.plan['recommendedGoalMinutes'], recommendation: true)}',
+          'AI 建议目标：{0}'.trArgs([_goal(draft.plan['recommendedGoalMinutes'], recommendation: true)]),
           style: TextStyle(color: _p.textSecondary, height: 1.5),
         ),
         _rule(),
         Text(
-          '每周跑量，一眼看清',
+          '每周跑量，一眼看清'.tr,
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w700,
@@ -732,20 +731,20 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
         ),
         const SizedBox(height: 6),
         Text(
-          '共 ${weeks.length} 周 · 按计划起点每 7 天汇总，不含比赛跑量',
+          '共 {0} 周 · 按计划起点每 7 天汇总，不含比赛跑量'.trArgs([weeks.length]),
           style: TextStyle(color: _p.textSecondary, fontSize: 12, height: 1.5),
         ),
         const SizedBox(height: 12),
         _weeklyChart(weeks),
         const SizedBox(height: 6),
         Text(
-          '可横向滑动查看各周。图表表示计划跑量，不代表能力达标。',
+          '可横向滑动查看各周。图表表示计划跑量，不代表能力达标。'.tr,
           style: TextStyle(color: _p.textSecondary, fontSize: 12, height: 1.5),
         ),
         const SizedBox(height: 18),
         if (draft.warnings.isNotEmpty)
           _notice(
-            '请先阅读 · 风险与边界',
+            '请先阅读 · 风险与边界'.tr,
             draft.warnings
                 .asMap()
                 .entries
@@ -755,7 +754,7 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
           ),
         _rule(),
         Text(
-          '从第一周开始',
+          '从第一周开始'.tr,
           style: TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.w800,
@@ -767,7 +766,7 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
         if (weeks.length > 1) ...[
           const SizedBox(height: 16),
           Text(
-            '接下来的安排',
+            '接下来的安排'.tr,
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w700,
@@ -779,7 +778,7 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
         ],
         _rule(),
         Text(
-          '为什么这样安排',
+          '为什么这样安排'.tr,
           style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.w700,
@@ -794,8 +793,8 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
         const SizedBox(height: 18),
         const SizedBox(height: 14),
         _notice(
-          '只新增，不覆盖',
-          '确认保存只新增计划，不会切换当前计划或覆盖厦马记录。',
+          '只新增，不覆盖'.tr,
+          '确认保存只新增计划，不会切换当前计划或覆盖厦马记录。'.tr,
           Icons.verified_user_outlined,
         ),
       ],
@@ -856,7 +855,7 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
       iconColor: _p.textSecondary,
       collapsedIconColor: _p.textSecondary,
       title: Text(
-        '第 ${index + 1} 周 · ${_weeklyKm(days)} km',
+        '第 {0} 周 · {1} km'.trArgs([index + 1, _weeklyKm(days)]),
         style: const TextStyle(fontWeight: FontWeight.w700),
       ),
       subtitle: Text(
@@ -885,7 +884,7 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
           children: [
             for (var i = 0; i < sums.length; i++)
               Semantics(
-                label: '第 ${i + 1} 周，${sums[i].toStringAsFixed(1)} 公里',
+                label: '第 {0} 周，{1} 公里'.trArgs([i + 1, sums[i].toStringAsFixed(1)]),
                 excludeSemantics: true,
                 child: Container(
                   width: 48 * scale,
@@ -948,7 +947,7 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
         ),
         if (t['easyPace'] is int && t['slowPace'] is int)
           Text(
-            '配速 ${_pace(t['easyPace'] as int)}–${_pace(t['slowPace'] as int)} /km',
+            '配速 {0}–{1} /km'.trArgs([_pace(t['easyPace'] as int), _pace(t['slowPace'] as int)]),
             style: TextStyle(color: _p.textSecondary),
           ),
         const SizedBox(height: 4),
@@ -961,20 +960,20 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
   );
 
   String _goal(dynamic minutes, {bool recommendation = false}) => minutes is int
-      ? '${minutes ~/ 60} 小时 ${minutes % 60} 分钟（非成绩承诺）'
+      ? '{0} 小时 {1} 分钟（非成绩承诺）'.trArgs([minutes ~/ 60, minutes % 60])
       : recommendation
-      ? '暂不设成绩，需结合训练再评估'
-      : '完成比赛，不设成绩目标';
+      ? '暂不设成绩，需结合训练再评估'.tr
+      : '完成比赛，不设成绩目标'.tr;
 
   String _sessionLabel(String type) => switch (type.toUpperCase()) {
-    'REST' => '恢复休息',
-    'EASY' => '轻松跑',
-    'LONG' => '长距离跑',
-    'TEMPO' => '节奏跑',
-    'INTERVAL' => '间歇跑',
-    'STRENGTH' => '力量训练',
-    'RACE' => '比赛日',
-    _ => '训练',
+    'REST' => '恢复休息'.tr,
+    'EASY' => '轻松跑'.tr,
+    'LONG' => '长距离跑'.tr,
+    'TEMPO' => '节奏跑'.tr,
+    'INTERVAL' => '间歇跑'.tr,
+    'STRENGTH' => '力量训练'.tr,
+    'RACE' => '比赛日'.tr,
+    _ => '训练'.tr,
   };
 
   String _pace(int seconds) =>
@@ -992,18 +991,18 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
       child: Scaffold(
         backgroundColor: _p.bg,
         appBar: AppBar(
-          title: Text(_draft == null ? '新建训练计划' : '审阅训练计划'),
+          title: Text(_draft == null ? '新建训练计划'.tr : '审阅训练计划'.tr),
           leading: !_busy && _draft == null && _step > 0
               ? IconButton(
                   onPressed: _previousStep,
                   icon: const Icon(Icons.arrow_back),
-                  tooltip: '上一步',
+                  tooltip: '上一步'.tr,
                 )
               : null,
         ),
         bottomNavigationBar: _busy
             ? null
-            : SafeArea(
+            : PageSafeArea(
                 top: false,
                 child: Container(
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
@@ -1019,7 +1018,7 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
                         FilledButton(
                           key: const Key('plan-save'),
                           onPressed: _saving ? null : _save,
-                          child: Text(_saving ? '保存中…' : '确认保存计划'),
+                          child: Text(_saving ? '保存中…'.tr : '确认保存计划'.tr),
                         ),
                         TextButton(
                           onPressed: _saving
@@ -1028,7 +1027,7 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
                                   setState(() => _draft = null);
                                   _scrollToTop();
                                 },
-                          child: const Text('返回修改，不保存'),
+                          child: Text('返回修改，不保存'.tr),
                         ),
                       ] else ...[
                         FilledButton(
@@ -1036,23 +1035,23 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
                           onPressed: _step == 2 ? _generate : _nextStep,
                           child: Text(
                             _step == 0
-                                ? '下一步：评估当前能力'
+                                ? '下一步：评估当前能力'.tr
                                 : _step == 1
-                                ? '下一步：安排训练日'
-                                : 'AI 生成计划',
+                                ? '下一步：安排训练日'.tr
+                                : 'AI 生成计划'.tr,
                           ),
                         ),
                         if (_step > 0)
                           TextButton(
                             key: const Key('plan-back'),
                             onPressed: _previousStep,
-                            child: const Text('上一步'),
+                            child: Text('上一步'.tr),
                           ),
                         if (_step == 0)
                           Padding(
                             padding: const EdgeInsets.only(top: 8),
                             child: Text(
-                              '发送给 AI 前，会先说明服务和数据范围',
+                              '发送给 AI 前，会先说明服务和数据范围'.tr,
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 color: _p.textSecondary,
@@ -1065,20 +1064,20 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
                   ),
                 ),
               ),
-        body: SafeArea(
+        body: PageSafeArea(
           child: _busy
               ? SingleChildScrollView(
                   padding: const EdgeInsets.all(24),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _hero('BUILDING YOUR PLAN', '正在规划下一程', '正在生成并校验计划…'),
+                      _hero('BUILDING YOUR PLAN', '正在规划下一程'.tr, '正在生成并校验计划…'.tr),
                       if (!MediaQuery.disableAnimationsOf(context))
                         const LinearProgressIndicator(),
                       const SizedBox(height: 20),
                       _notice(
-                        '日期 → 负荷 → 恢复',
-                        '逐项检查每日安排与训练边界。只有通过校验的结果才会进入预览。',
+                        '日期 → 负荷 → 恢复'.tr,
+                        '逐项检查每日安排与训练边界。只有通过校验的结果才会进入预览。'.tr,
                         Icons.fact_check_outlined,
                       ),
                       const SizedBox(height: 16),
@@ -1087,19 +1086,16 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
                           _generation++;
                           _busy = false;
                         }),
-                        child: const Text('取消等待'),
+                        child: Text('取消等待'.tr),
                       ),
                       Text(
-                        '取消后不会保存迟到结果；已发送的服务请求可能仍会计费。',
+                        '取消后不会保存迟到结果；已发送的服务请求可能仍会计费。'.tr,
                         style: TextStyle(color: _p.textSecondary),
                       ),
                     ],
                   ),
                 )
-              : Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 760),
-                    child: ListView(
+              : ListView(
                       controller: _scroll,
                       padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
                       keyboardDismissBehavior:
@@ -1120,8 +1116,6 @@ class _AiPlanCreationPageState extends State<AiPlanCreationPage> {
                           child: _draft == null ? _inputs() : _preview(),
                         ),
                       ],
-                    ),
-                  ),
                 ),
         ),
       ),

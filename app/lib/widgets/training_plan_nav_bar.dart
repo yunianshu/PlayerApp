@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme.dart';
+import '../core/i18n.dart';
 import 'app_nav_bar.dart';
 
 /// 训练计划页的三段导航：今日、全部、周计划。外观与底部主导航同一套语言，
@@ -41,8 +42,8 @@ class TrainingPlanNavBar extends StatelessWidget {
           NavItem(
             icon: icons[i],
             activeIcon: icons[i],
-            label: labels[i],
-            semanticLabel: const ['今日训练', '全部安排', '周计划'][i],
+            label: labels[i].tr,
+            semanticLabel: const ['今日训练', '全部安排', '周计划'][i].tr,
             widgetKey: ValueKey(keys[i]),
           ),
       ],

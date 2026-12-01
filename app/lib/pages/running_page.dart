@@ -438,7 +438,7 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
                       children: [
                         _distance(c, t),
                         const SizedBox(height: 16),
-                        _metrics(c, t),
+                        _metrics(t),
                       ],
                     );
                     final content = Column(
@@ -446,8 +446,13 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
                         const SizedBox(height: 8),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          child: OverflowBar(
+                            alignment: c.hasKicker || c.titleFont != null
+                                ? MainAxisAlignment.spaceBetween
+                                : MainAxisAlignment.end,
+                            overflowAlignment: OverflowBarAlignment.end,
+                            spacing: 8,
+                            overflowSpacing: 4,
                             children: [
                               // 用眉题或特色标题字体的主题在左上角写出页名。
                               if (c.hasKicker || c.titleFont != null)
@@ -458,10 +463,8 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
                                     const SizedBox(height: 2),
                                     AppTitle('跑步中'.tr, size: 20),
                                   ],
-                                )
-                              else
-                                const Spacer(),
-                              Flexible(child: _gpsChip(c, t)),
+                                ),
+                              _gpsChip(c, t),
                             ],
                           ),
                         ),
@@ -943,29 +946,14 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
     );
   }
 
-  Widget _metrics(AppPalette c, RunTracker t) {
+  Widget _metrics(RunTracker t) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: Row(
-        children: [
-          MetricTile(
-            icon: Icons.timer_outlined,
-            label: '时长'.tr,
-            value: formatDuration(t.elapsed),
-          ),
-          const SizedBox(width: 10),
-          MetricTile(
-            icon: Icons.speed_outlined,
-            label: '当前配速'.tr,
-            value: formatPace(t.currentPace),
-          ),
-          const SizedBox(width: 10),
-          MetricTile(
-            icon: Icons.local_fire_department_outlined,
-            label: '卡路里'.tr,
-            value: '${t.calories}',
-          ),
-        ],
+      child: RunMetrics(
+        duration: formatDuration(t.elapsed),
+        paceLabel: '当前配速'.tr,
+        pace: formatPace(t.currentPace),
+        calories: '${t.calories}',
       ),
     );
   }

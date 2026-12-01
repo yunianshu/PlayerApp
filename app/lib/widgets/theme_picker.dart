@@ -11,6 +11,7 @@ Future<void> showThemePicker(BuildContext context) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     backgroundColor: c.surface,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(c.sheetRadius)),
@@ -47,43 +48,66 @@ class ThemePickerSheet extends StatelessWidget {
               style: TextStyle(fontSize: 12, color: c.textSecondary),
             ),
             const SizedBox(height: 14),
-            _OptionCard(
+            Semantics(
               selected: auto,
-              onTap: () {
-                tc.setMode(AppThemeMode.auto);
-                Navigator.pop(context);
-              },
-              preview: Center(
-                child: Icon(
-                  Icons.brightness_auto_outlined,
-                  size: 30,
-                  color: AppPalette.light.accent,
+              child: ListTile(
+                key: ValueKey('theme-option-${'跟随时间自动'.tr}'),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 4,
                 ),
+                tileColor: c.surface2,
+                leading: Icon(
+                  Icons.brightness_auto_outlined,
+                  color: c.actionForeground,
+                ),
+                trailing: auto
+                    ? Icon(Icons.check_circle, color: c.actionForeground)
+                    : null,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(c.radius),
+                ),
+                title: Text('跟随时间自动'.tr),
+                subtitle: Text('6:00–19:00 清透玻璃，其余时间高燃运动'.tr),
+                onTap: () {
+                  tc.setMode(AppThemeMode.auto);
+                  Navigator.pop(context);
+                },
               ),
-              label: '跟随时间自动'.tr,
-              summary: '6:00–19:00 清透玻璃，其余时间高燃运动'.tr,
             ),
             const SizedBox(height: 12),
-            GridView.count(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisCount: 2,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 0.98,
-              children: [
-                for (final p in AppPalette.values)
-                  _OptionCard(
-                    selected: tc.mode.name == p.style.name,
-                    onTap: () {
-                      tc.setMode(AppThemeMode.values.byName(p.style.name));
-                      Navigator.pop(context);
-                    },
-                    preview: ThemePreview(p),
-                    label: p.style.label.tr,
-                    summary: p.style.summary.tr,
-                  ),
-              ],
+            LayoutBuilder(
+              builder: (context, space) {
+                const gap = 12.0;
+                final minWidth =
+                    MediaQuery.textScalerOf(context).scale(14) * 10.5;
+                final columns = ((space.maxWidth + gap) / (minWidth + gap))
+                    .floor()
+                    .clamp(1, 3);
+                final width = (space.maxWidth - gap * (columns - 1)) / columns;
+                return Wrap(
+                  spacing: gap,
+                  runSpacing: gap,
+                  children: [
+                    for (final p in AppPalette.values)
+                      SizedBox(
+                        width: width,
+                        child: _OptionCard(
+                          selected: tc.mode.name == p.style.name,
+                          onTap: () {
+                            tc.setMode(
+                              AppThemeMode.values.byName(p.style.name),
+                            );
+                            Navigator.pop(context);
+                          },
+                          preview: ThemePreview(p),
+                          label: p.style.label.tr,
+                          summary: p.style.summary.tr,
+                        ),
+                      ),
+                  ],
+                );
+              },
             ),
           ],
         ),
@@ -110,14 +134,15 @@ class _OptionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     final radius = BorderRadius.circular(c.radius);
-    return Material(
-      color: Colors.transparent,
-      child: Ink(
-        decoration: BoxDecoration(
-          color: c.tileFill == c.surface ? c.surface : c.tileFill,
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: c.tileFill,
+        shape: RoundedRectangleBorder(
           borderRadius: radius,
-          border: Border.all(
-            color: selected ? c.accent : c.stroke,
+          side: BorderSide(
+            color: selected ? c.actionForeground : c.stroke,
             width: selected ? 2 : 1,
           ),
         ),
@@ -126,57 +151,45 @@ class _OptionCard extends StatelessWidget {
           onTap: onTap,
           borderRadius: radius,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-            // GridView 的格子高度固定；放大字号后文字变高，这里用 FittedBox
-            // 把整块内容按比例缩进格子里，避免竖向溢出。
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.topLeft,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox(
-                    width: 148,
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ExcludeSemantics(
+                  child: SizedBox(
+                    width: double.infinity,
                     height: 64,
                     child: preview,
                   ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      SizedBox(
-                        width: 110,
-                        child: Text(
-                          label,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                            color: c.textPrimary,
-                          ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        label,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: c.textPrimary,
                         ),
                       ),
-                      if (selected)
-                        Icon(
-                          Icons.check_circle,
-                          size: 18,
-                          color: c.actionForeground,
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  SizedBox(
-                    width: 148,
-                    child: Text(
-                      summary,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 11, color: c.textSecondary),
                     ),
-                  ),
-                ],
-              ),
+                    if (selected)
+                      Icon(
+                        Icons.check_circle,
+                        size: 18,
+                        color: c.actionForeground,
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  summary,
+                  style: TextStyle(fontSize: 12, color: c.textSecondary),
+                ),
+              ],
             ),
           ),
         ),

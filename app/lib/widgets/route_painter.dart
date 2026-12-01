@@ -76,7 +76,7 @@ class RoutePainter extends CustomPainter {
     canvas.drawPath(
       path,
       Paint()
-        ..color = palette.mapB
+        ..color = palette.accentOnPaper ? palette.mapB : palette.actionForeground
         ..style = PaintingStyle.stroke
         ..strokeWidth = strokeWidth + 3
         ..strokeCap = StrokeCap.round
@@ -108,7 +108,7 @@ class RoutePainter extends CustomPainter {
       end,
       7,
       Paint()
-        ..color = Colors.white
+        ..color = palette.accentOnPaper ? palette.surface : palette.actionForeground
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3,
     );

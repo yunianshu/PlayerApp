@@ -338,26 +338,11 @@ class _SummaryPageState extends State<SummaryPage> {
                     const SizedBox(height: 16),
                     _distanceCard(c, r),
                     const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        MetricTile(
-                          icon: Icons.timer_outlined,
-                          label: '时长'.tr,
-                          value: formatDuration(Duration(seconds: r.durationS)),
-                        ),
-                        const SizedBox(width: 10),
-                        MetricTile(
-                          icon: Icons.speed_outlined,
-                          label: '平均配速'.tr,
-                          value: formatPace(r.avgPaceSecPerKm),
-                        ),
-                        const SizedBox(width: 10),
-                        MetricTile(
-                          icon: Icons.local_fire_department_outlined,
-                          label: '卡路里'.tr,
-                          value: '${r.calories}',
-                        ),
-                      ],
+                    RunMetrics(
+                      duration: formatDuration(Duration(seconds: r.durationS)),
+                      paceLabel: '平均配速'.tr,
+                      pace: formatPace(r.avgPaceSecPerKm),
+                      calories: '${r.calories}',
                     ),
                     if (splits.isNotEmpty) ...[
                       const SizedBox(height: 12),

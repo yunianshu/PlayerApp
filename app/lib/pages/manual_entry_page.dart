@@ -26,6 +26,11 @@ class _ManualEntryPageState extends State<ManualEntryPage> {
   final _distanceCtrl = TextEditingController();
   final _titleCtrl = TextEditingController();
   final _notesCtrl = TextEditingController();
+  late final _focus = {
+    for (final field in [_timeCtrl, _durationCtrl, _distanceCtrl])
+      field: FocusNode(),
+  };
+  TextEditingController? _invalidField;
   String? _error;
   bool _saving = false;
 
@@ -36,6 +41,9 @@ class _ManualEntryPageState extends State<ManualEntryPage> {
 
   @override
   void dispose() {
+    for (final node in _focus.values) {
+      node.dispose();
+    }
     _timeCtrl.dispose();
     _durationCtrl.dispose();
     _distanceCtrl.dispose();
@@ -49,11 +57,16 @@ class _ManualEntryPageState extends State<ManualEntryPage> {
     final now = DateTime.now();
     final error = _validate(now);
     if (error != null) {
-      setState(() => _error = error);
+      setState(() {
+        _invalidField = error.$1;
+        _error = error.$2;
+      });
+      _focus[error.$1]!.requestFocus();
       return;
     }
     setState(() {
       _saving = true;
+      _invalidField = null;
       _error = null;
     });
     try {
@@ -93,20 +106,20 @@ class _ManualEntryPageState extends State<ManualEntryPage> {
     }
   }
 
-  String? _validate(DateTime now) {
+  (TextEditingController, String)? _validate(DateTime now) {
     final duration = parseDurationInput(_durationCtrl.text);
-    if (duration == null) return '请输入有效时长，如 30:00 或 90'.tr;
+    if (duration == null) return (_durationCtrl, '请输入有效时长，如 30:00 或 90'.tr);
     final distance = double.tryParse(_distanceCtrl.text.trim());
     if (distance == null ||
         !distance.isFinite ||
         distance < 0.1 ||
         distance > 200) {
-      return '请输入有效距离（0.1 – 200 公里）'.tr;
+      return (_distanceCtrl, '请输入有效距离（0.1 – 200 公里）'.tr);
     }
     final timeMatch = RegExp(r'^(\d{1,2}):([0-5]\d)$')
         .firstMatch(_timeCtrl.text.trim());
     if (timeMatch == null || int.parse(timeMatch.group(1)!) > 23) {
-      return '时间格式应为 时:分'.tr;
+      return (_timeCtrl, '时间格式应为 时:分'.tr);
     }
     final start = DateTime(
       _day.year,
@@ -116,7 +129,7 @@ class _ManualEntryPageState extends State<ManualEntryPage> {
       int.parse(timeMatch.group(2)!),
     );
     if (start.isAfter(now)) {
-      return '开始时间不能晚于现在'.tr;
+      return (_timeCtrl, '开始时间不能晚于现在'.tr);
     }
     return null;
   }
@@ -133,6 +146,7 @@ class _ManualEntryPageState extends State<ManualEntryPage> {
             bottom: false,
             child: ListView(
               physics: dampedPhysics,
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: EdgeInsets.fromLTRB(
                 20,
                 MediaQuery.of(context).padding.top + 8,
@@ -221,7 +235,7 @@ class _ManualEntryPageState extends State<ManualEntryPage> {
                     ],
                   ),
                 ),
-                if (_error != null) ...[
+                if (_error != null && _invalidField == null) ...[
                   const SizedBox(height: 12),
                   Semantics(
                     liveRegion: true,
@@ -345,32 +359,36 @@ class _ManualEntryPageState extends State<ManualEntryPage> {
     TextInputType? keyboardType,
     int maxLines = 1,
   }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        IconLabel(icon, label, size: 13),
-        const SizedBox(height: 6),
-        TextField(
-          controller: controller,
-          enabled: !_saving,
-          onChanged: (_) {
-            if (_error != null) setState(() => _error = null);
-          },
-          keyboardType: keyboardType,
-          maxLines: maxLines,
-          style: TextStyle(fontSize: 15, color: c.textPrimary),
-          // 填充、描边与圆角跟随主题的输入框样式（见 buildTheme）。
-          decoration: InputDecoration(
-            isDense: true,
-            hintText: hint.isEmpty ? null : hint,
-            hintStyle: TextStyle(fontSize: 13, color: c.textMuted),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 12,
-            ),
-          ),
+    return TextField(
+      controller: controller,
+      focusNode: _focus[controller],
+      enabled: !_saving,
+      onChanged: (_) {
+        if (_error != null &&
+            (_invalidField == null || _invalidField == controller)) {
+          setState(() => _error = null);
+        }
+      },
+      textInputAction: maxLines > 1
+          ? TextInputAction.newline
+          : TextInputAction.next,
+      keyboardType: keyboardType,
+      maxLines: maxLines,
+      style: TextStyle(fontSize: 15, color: c.textPrimary),
+      // 填充、描边与圆角跟随主题的输入框样式（见 buildTheme）。
+      decoration: InputDecoration(
+        isDense: true,
+        labelText: label,
+        prefixIcon: Icon(icon, size: 20),
+        errorText: _invalidField == controller ? _error : null,
+        errorMaxLines: 4,
+        hintText: hint.isEmpty ? null : hint,
+        hintStyle: TextStyle(fontSize: 13, color: c.textMuted),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 12,
         ),
-      ],
+      ),
     );
   }
 }

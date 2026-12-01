@@ -63,7 +63,7 @@ class HomePageState extends State<HomePage> {
 
   Future<void> load() async {
     final version = ++_loadVersion;
-    setState(() => _loadError = false);
+    if (_loadError) setState(() => _loadError = false);
     try {
       final db = RunDatabase.instance;
       // 并行查询，缩短首屏数据等待。
@@ -149,7 +149,7 @@ class HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     context.watch<LocaleController>();
-    if (_loadError) return LoadErrorPage(onRetry: load);
+    if (_loadError && _week == null) return LoadErrorPage(onRetry: load);
     final c = context.colors;
     final week = _week;
     return Scaffold(
@@ -169,6 +169,7 @@ class HomePageState extends State<HomePage> {
             ),
             children: [
               _header(c),
+              if (_loadError) RefreshErrorNotice(onRetry: load),
               const SizedBox(height: 8),
               if (_draft != null) ...[
                 _draftCard(c),
@@ -278,56 +279,53 @@ class HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _header(AppPalette c) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        const Expanded(
-          // 问候语与品牌名移到统计页，这里只留数据统计的标题。
-          child: PageHeading(title: '数据统计', kicker: 'STATS'),
-        ),
-        const SizedBox(width: 8),
-        // 右上角入口：记录体重（替代原"我的"头像，进入体重记录页并弹出今日录入）。
-        Semantics(
-          button: true,
-          child: InkWell(
-            onTap: _openBodyWeight,
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 48),
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(
-                color: chipSurface(c),
-                borderRadius: BorderRadius.circular(c.chipRadius),
-                border: chipBorder(c) == null
-                    ? null
-                    : Border.all(color: chipBorder(c)!.color),
+  Widget _header(AppPalette c) => PageHeading(
+    title: '数据统计'.tr,
+    kicker: 'STATS',
+    trailing: Semantics(
+      container: true,
+      excludeSemantics: true,
+      label: '记录体重'.tr,
+      button: true,
+      onTap: _openBodyWeight,
+      child: InkWell(
+        onTap: _openBodyWeight,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: chipSurface(c),
+            borderRadius: BorderRadius.circular(c.chipRadius),
+            border: chipBorder(c) == null
+                ? null
+                : Border.all(color: chipBorder(c)!.color),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.monitor_weight_outlined,
+                size: 18,
+                color: c.actionForeground,
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.monitor_weight_outlined,
-                    size: 18,
-                    color: c.actionForeground,
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  '记录体重'.tr,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: c.textSecondary,
                   ),
-                  const SizedBox(width: 6),
-                  Text(
-                    '记录体重'.tr,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: c.textSecondary,
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
+            ],
           ),
         ),
-      ],
-    );
-  }
+      ),
+    ),
+  );
 
   Widget _heroCard(
     AppPalette c,

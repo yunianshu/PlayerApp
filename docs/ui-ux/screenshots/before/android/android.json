@@ -1,0 +1,20 @@
+{
+  "apkSha256": "e9c33aa4adfe951813ff2d06937dbf0d10fb55981b17d2dca12ade15612956b3",
+  "androidApi": "30",
+  "display": "Physical size: 1080x2280\r\nOverride size: 780x1688",
+  "density": "Physical density: 440\r\nOverride density: 320",
+  "firstPrimingLaunchMs": 17192,
+  "processColdActivityMs": [
+    5621,
+    3599,
+    4268
+  ],
+  "launchSources": [
+    "ActivityTaskManager Displayed after am timeout",
+    "am start -W TotalTime",
+    "am start -W TotalTime",
+    "am start -W TotalTime"
+  ],
+  "returnedHomePssKiB": 329280,
+  "nativeWindowFrames": 10
+}

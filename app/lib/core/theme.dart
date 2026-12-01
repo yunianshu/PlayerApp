@@ -11,6 +11,15 @@ abstract final class AppRadius {
   static const double lg = 16; // 底部弹层顶部圆角
 }
 
+/// Shared dimensions from the RunTrail mobile and tablet layouts (logical px).
+abstract final class AppLayout {
+  static const double gutter = 20;
+  static const double inset = 16;
+  static const double sectionGap = 24;
+  static const double touchTarget = 48;
+  static const double contentWidth = 760;
+}
+
 /// 卡片的分层方式：柔和投影 / 发丝线 / 无边平面。
 enum CardLook { shadow, hairline, flat }
 
@@ -236,10 +245,9 @@ class AppPalette {
   /// 按 Material 主题反查调色板。没有 ThemeController 的场景（独立的页面测试、
   /// 从旧入口打开的 AI 计划页）用它兜底：先看明暗，再按页面背景色对号。
   static AppPalette fromThemeData(ThemeData theme) {
-    if (theme.brightness == Brightness.dark) return dark;
     return values.firstWhere(
-      (p) => p.brightness == Brightness.light && p.bg == theme.scaffoldBackgroundColor,
-      orElse: () => light,
+      (p) => p.brightness == theme.brightness && p.bg == theme.scaffoldBackgroundColor,
+      orElse: () => theme.brightness == Brightness.dark ? dark : light,
     );
   }
 
@@ -327,7 +335,7 @@ class AppPalette {
     actionInk: Color(0xFF5753E0),
     textPrimary: Color(0xFF1C1C2E),
     textSecondary: Color(0xFF5E6377),
-    textMuted: Color(0xFF71768A),
+    textMuted: Color(0xFF606579),
     danger: Color(0xFFC43A2B),
     dangerSoft: Color(0xFFFBEAE8),
     dangerStroke: Color(0xFFF3C6C0),
@@ -404,7 +412,7 @@ class AppPalette {
     accentDeep: Color(0xFFFF8F6E),
     textPrimary: Color(0xFFF5F2EE),
     textSecondary: Color(0xFFA09AA8),
-    textMuted: Color(0xFF8E8894),
+    textMuted: Color(0xFF97919D),
     danger: Color(0xFFFF5A5A),
     dangerSoft: Color(0xFF331616),
     dangerStroke: Color(0x55FF5A5A),
@@ -467,7 +475,7 @@ class AppPalette {
     startGradient: false,
     startGlow: true,
     startColor: Color(0xFFFF6B4A),
-    startInk: Color(0xFFFFFFFF),
+    startInk: Color(0xFF101014),
   );
 
   /// 「编辑风」：奶油纸面 + 墨色 + 荧光绿，发丝边框、无阴影、衬线数字。
@@ -982,7 +990,7 @@ ThemeData _buildTheme(AppThemeStyle style) {
     onTertiaryFixed: onFill,
     onTertiaryFixedVariant: p.textPrimary,
     error: p.danger,
-    onError: Colors.white,
+    onError: p.isDarkSurface ? p.bg : Colors.white,
     errorContainer: p.dangerSoft,
     onErrorContainer: p.danger,
     surface: p.surface,
@@ -1014,7 +1022,7 @@ ThemeData _buildTheme(AppThemeStyle style) {
     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
     border: _inputBorder(p, p.stroke),
     enabledBorder: _inputBorder(p, p.stroke),
-    focusedBorder: _inputBorder(p, p.accent, width: 2),
+    focusedBorder: _inputBorder(p, p.actionForeground, width: 2),
     errorBorder: _inputBorder(p, p.danger),
     focusedErrorBorder: _inputBorder(p, p.danger, width: 2),
   );
@@ -1068,6 +1076,7 @@ ThemeData _buildTheme(AppThemeStyle style) {
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: p.surface,
       surfaceTintColor: Colors.transparent,
+      constraints: const BoxConstraints(maxWidth: AppLayout.contentWidth),
     ),
     datePickerTheme: DatePickerThemeData(
       backgroundColor: p.surface,

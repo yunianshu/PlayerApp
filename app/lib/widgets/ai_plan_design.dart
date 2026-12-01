@@ -64,7 +64,7 @@ class PlanSection extends StatelessWidget {
             style: kickerStyle(
               p,
               // 强调色画在纸面上不够清楚的主题（编辑风）眉题用墨色。
-              color: p.accentOnPaper ? p.accent : p.textSecondary,
+              color: p.actionForeground,
               size: 10,
             ),
           ),

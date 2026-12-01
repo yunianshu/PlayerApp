@@ -2,10 +2,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../core/i18n.dart';
 import '../core/theme.dart';
 import '../services/marathon_training_service.dart';
 import '../services/training_run_results.dart';
 import 'common.dart';
+import 'training_result_text.dart';
 
 /// A full-month board of readable daily training cards. One horizontal viewport
 /// keeps weekday columns aligned across every week, including on phones.
@@ -104,7 +106,7 @@ class _TrainingMonthCalendarState extends State<TrainingMonthCalendar>
     super.build(context);
     final p = context.colors;
     if (widget.tasks.isEmpty) {
-      return const AppCard(child: Text('暂无训练安排'));
+      return AppCard(child: Text('暂无训练安排'.tr));
     }
     final byDate = {for (final task in widget.tasks) task.date: task};
     final dates = byDate.keys.toList()..sort();
@@ -133,7 +135,7 @@ class _TrainingMonthCalendarState extends State<TrainingMonthCalendar>
             children: [
               IconButton(
                 key: const ValueKey('training-month-previous'),
-                tooltip: '上个月',
+                tooltip: '上个月'.tr,
                 onPressed: _month.isAfter(_monthOf(dates.first))
                     ? () => _changeMonth(-1)
                     : null,
@@ -141,7 +143,7 @@ class _TrainingMonthCalendarState extends State<TrainingMonthCalendar>
               ),
               Expanded(
                 child: Text(
-                  '${_month.year}年${_month.month}月',
+                  '{0}年{1}月'.trArgs([_month.year, _month.month]),
                   key: const ValueKey('training-calendar-month'),
                   textAlign: TextAlign.center,
                   style: appTextStyle(
@@ -153,7 +155,7 @@ class _TrainingMonthCalendarState extends State<TrainingMonthCalendar>
               ),
               IconButton(
                 key: const ValueKey('training-month-next'),
-                tooltip: '下个月',
+                tooltip: '下个月'.tr,
                 onPressed: _month.isBefore(_monthOf(dates.last))
                     ? () => _changeMonth(1)
                     : null,
@@ -162,7 +164,7 @@ class _TrainingMonthCalendarState extends State<TrainingMonthCalendar>
               if (widget.onToday != null)
                 IconButton(
                   key: const ValueKey('training-return-today'),
-                  tooltip: '回到今天',
+                  tooltip: '回到今天'.tr,
                   onPressed: widget.onToday,
                   icon: const Icon(Icons.today_outlined),
                 ),
@@ -170,7 +172,7 @@ class _TrainingMonthCalendarState extends State<TrainingMonthCalendar>
           ),
           if (!landscape)
             Text(
-              '计划 ${_km(km)} km · 已完成 $done/${monthTasks.length} 天',
+              '计划 {0} km · 已完成 {1}/{2} 天'.trArgs([_km(km), done, monthTasks.length]),
               textAlign: TextAlign.center,
               style: appTextStyle(p, fontSize: 12, color: p.textSecondary),
             ),
@@ -219,7 +221,7 @@ class _TrainingMonthCalendarState extends State<TrainingMonthCalendar>
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
-                              '左右滑动查看周一至周日 · 点击卡片查看完整安排',
+                              '左右滑动查看周一至周日 · 点击卡片查看完整安排'.tr,
                               key: const ValueKey(
                                 'training-calendar-scroll-hint',
                               ),
@@ -256,7 +258,7 @@ class _TrainingMonthCalendarState extends State<TrainingMonthCalendar>
                                         bottom: compact ? 4 : 10,
                                       ),
                                       child: Text(
-                                        _weekdays[col],
+                                        _weekdays[col].tr,
                                         textAlign: TextAlign.center,
                                         style: appTextStyle(
                                           p,
@@ -327,19 +329,19 @@ class _TrainingMonthCalendarState extends State<TrainingMonthCalendar>
             spacing: 14,
             runSpacing: 8,
             children: [
-              _legend(p, '跑步训练', Icons.directions_run_rounded, p.accent),
-              _legend(p, '休息恢复', Icons.spa_outlined, p.textSecondary),
-              _legend(p, '已完成', Icons.check_circle_outline_rounded, p.accent),
+              _legend(p, '跑步训练'.tr, Icons.directions_run_rounded, p.accent),
+              _legend(p, '休息恢复'.tr, Icons.spa_outlined, p.textSecondary),
+              _legend(p, '已完成'.tr, Icons.check_circle_outline_rounded, p.accent),
             ],
           ),
           if (landscape)
             Text(
-              '计划 ${_km(km)} km · 已完成 $done/${monthTasks.length} 天',
+              '计划 {0} km · 已完成 {1}/{2} 天'.trArgs([_km(km), done, monthTasks.length]),
               style: appTextStyle(p, fontSize: 12, color: p.textSecondary),
             ),
           const SizedBox(height: 10),
           Text(
-            '按跑步开始日核对距离，手动完成单独保留。暂无记录不代表漏训。',
+            '按跑步开始日核对距离，手动完成单独保留。暂无记录不代表漏训。'.tr,
             style: appTextStyle(
               p,
               fontSize: 10,
@@ -362,18 +364,18 @@ class _TrainingMonthCalendarState extends State<TrainingMonthCalendar>
   );
 
   String _type(TrainingTask task) => switch (task.type) {
-    'REST' => '休息恢复',
-    'EASY' => '轻松跑',
-    'LONG' => '长距离',
-    'TEMPO' => '节奏跑',
-    'INTERVAL' => '间歇训练',
-    'RACE' => '比赛日',
-    'RECOVERY' => '恢复跑',
-    'STEADY' => '稳定跑',
-    'HILL' => '坡道训练',
-    'STRENGTH' => '力量训练',
-    'CROSS' => '交叉训练',
-    _ => task.isRun ? '跑步训练' : '训练安排',
+    'REST' => '休息恢复'.tr,
+    'EASY' => '轻松跑'.tr,
+    'LONG' => '长距离'.tr,
+    'TEMPO' => '节奏跑'.tr,
+    'INTERVAL' => '间歇训练'.tr,
+    'RACE' => '比赛日'.tr,
+    'RECOVERY' => '恢复跑'.tr,
+    'STEADY' => '稳定跑'.tr,
+    'HILL' => '坡道训练'.tr,
+    'STRENGTH' => '力量训练'.tr,
+    'CROSS' => '交叉训练'.tr,
+    _ => task.isRun ? '跑步训练'.tr : '训练安排'.tr,
   };
 
   Widget _cell(
@@ -393,7 +395,7 @@ class _TrainingMonthCalendarState extends State<TrainingMonthCalendar>
     final rest = task?.type == 'REST';
     final today = date == widget.today;
     final selected = date == widget.selectedDate;
-    final status = result?.statusLabel ?? '无训练安排';
+    final status = result?.statusLabel.tr ?? '无训练安排'.tr;
     final accent = rest || task == null ? p.textSecondary : p.accent;
     final textAccent = p.actionForeground;
     final keySession =
@@ -421,7 +423,7 @@ class _TrainingMonthCalendarState extends State<TrainingMonthCalendar>
     return Semantics(
       key: ValueKey('training-calendar-semantics-$date'),
       label:
-          '$date${today ? ' 今天' : ''} $status${task == null ? '' : ' ${task.title} ${result!.summary}'}',
+          '$date${today ? ' 今天'.tr : ''} $status${task == null ? '' : ' ${task.title} ${result!.displaySummary}'}',
       button: task != null,
       enabled: task != null,
       selected: selected,
@@ -476,9 +478,9 @@ class _TrainingMonthCalendarState extends State<TrainingMonthCalendar>
                       Expanded(
                         child: Text(
                           task == null
-                              ? '无安排'
+                              ? '无安排'.tr
                               : (result!.actualKm != null
-                                    ? result.statusLabel
+                                    ? result.statusLabel.tr
                                     : _type(task)),
                           maxLines: 2,
                           style: appTextStyle(
@@ -497,7 +499,7 @@ class _TrainingMonthCalendarState extends State<TrainingMonthCalendar>
                         children: [
                           Expanded(
                             child: Text(
-                              '${_month.month}月$day日',
+                              '{0}月{1}日'.trArgs([_month.month, day]),
                               style: appTextStyle(
                                 p,
                                 fontSize: 15,
@@ -510,7 +512,7 @@ class _TrainingMonthCalendarState extends State<TrainingMonthCalendar>
                           ),
                           if (today)
                             Text(
-                              '今天',
+                              '今天'.tr,
                               style: appTextStyle(
                                 p,
                                 fontSize: 11,
@@ -521,7 +523,7 @@ class _TrainingMonthCalendarState extends State<TrainingMonthCalendar>
                         ],
                       ),
                       Text(
-                        _weekdays[dateValue.weekday - 1],
+                        _weekdays[dateValue.weekday - 1].tr,
                         style: appTextStyle(
                           p,
                           fontSize: 10,
@@ -561,7 +563,7 @@ class _TrainingMonthCalendarState extends State<TrainingMonthCalendar>
                             const SizedBox(width: 4),
                             Flexible(
                               child: Text(
-                                task == null ? '无安排' : _type(task),
+                                task == null ? '无安排'.tr : _type(task),
                                 style: appTextStyle(
                                   p,
                                   fontSize: 11,
@@ -601,7 +603,7 @@ class _TrainingMonthCalendarState extends State<TrainingMonthCalendar>
                           )
                         else
                           Text(
-                            rest ? '恢复日' : '非跑步训练',
+                            rest ? '恢复日'.tr : '非跑步训练'.tr,
                             style: appTextStyle(
                               p,
                               fontSize: 17,
@@ -621,9 +623,9 @@ class _TrainingMonthCalendarState extends State<TrainingMonthCalendar>
                         Text(
                           result!.actualKm == null
                               ? (task.notes.isEmpty
-                                    ? '点击查看训练说明与反馈'
+                                    ? '点击查看训练说明与反馈'.tr
                                     : task.notes)
-                              : result.summary,
+                              : result.displaySummary,
                           maxLines: 3,
                           style: appTextStyle(
                             p,

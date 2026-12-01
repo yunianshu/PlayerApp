@@ -1,0 +1,158 @@
+{
+  "light": {
+    "theme": "light",
+    "size": [
+      390,
+      844
+    ],
+    "textScale": 1,
+    "language": "zh",
+    "exitCode": 0,
+    "screens": [
+      "delete-confirmation.png",
+      "diagnostic-log.png",
+      "empty-month.png",
+      "invalid-manual-entry.png",
+      "language-menu.png",
+      "pace-reminder.png",
+      "poster-preview.png",
+      "record-editor.png",
+      "screen-lock.png",
+      "voice-settings.png",
+      "warmup-confirmation.png",
+      "weekly-goal.png",
+      "weight-editor.png"
+    ],
+    "missing": []
+  },
+  "dark": {
+    "theme": "dark",
+    "size": [
+      390,
+      844
+    ],
+    "textScale": 1,
+    "language": "zh",
+    "exitCode": 0,
+    "screens": [
+      "delete-confirmation.png",
+      "diagnostic-log.png",
+      "empty-month.png",
+      "invalid-manual-entry.png",
+      "language-menu.png",
+      "pace-reminder.png",
+      "poster-preview.png",
+      "record-editor.png",
+      "screen-lock.png",
+      "voice-settings.png",
+      "warmup-confirmation.png",
+      "weekly-goal.png",
+      "weight-editor.png"
+    ],
+    "missing": []
+  },
+  "editorial": {
+    "theme": "editorial",
+    "size": [
+      390,
+      844
+    ],
+    "textScale": 1,
+    "language": "zh",
+    "exitCode": 0,
+    "screens": [
+      "delete-confirmation.png",
+      "diagnostic-log.png",
+      "empty-month.png",
+      "invalid-manual-entry.png",
+      "language-menu.png",
+      "pace-reminder.png",
+      "poster-preview.png",
+      "record-editor.png",
+      "screen-lock.png",
+      "voice-settings.png",
+      "warmup-confirmation.png",
+      "weekly-goal.png",
+      "weight-editor.png"
+    ],
+    "missing": []
+  },
+  "readout": {
+    "theme": "readout",
+    "size": [
+      390,
+      844
+    ],
+    "textScale": 1,
+    "language": "zh",
+    "exitCode": 0,
+    "screens": [
+      "delete-confirmation.png",
+      "diagnostic-log.png",
+      "empty-month.png",
+      "invalid-manual-entry.png",
+      "language-menu.png",
+      "pace-reminder.png",
+      "poster-preview.png",
+      "record-editor.png",
+      "screen-lock.png",
+      "voice-settings.png",
+      "warmup-confirmation.png",
+      "weekly-goal.png",
+      "weight-editor.png"
+    ],
+    "missing": []
+  },
+  "rhythm": {
+    "theme": "rhythm",
+    "size": [
+      390,
+      844
+    ],
+    "textScale": 1,
+    "language": "zh",
+    "exitCode": 0,
+    "screens": [
+      "delete-confirmation.png",
+      "diagnostic-log.png",
+      "empty-month.png",
+      "invalid-manual-entry.png",
+      "language-menu.png",
+      "pace-reminder.png",
+      "poster-preview.png",
+      "record-editor.png",
+      "screen-lock.png",
+      "voice-settings.png",
+      "warmup-confirmation.png",
+      "weekly-goal.png",
+      "weight-editor.png"
+    ],
+    "missing": []
+  },
+  "journal": {
+    "theme": "journal",
+    "size": [
+      390,
+      844
+    ],
+    "textScale": 1,
+    "language": "zh",
+    "exitCode": 0,
+    "screens": [
+      "delete-confirmation.png",
+      "diagnostic-log.png",
+      "empty-month.png",
+      "invalid-manual-entry.png",
+      "language-menu.png",
+      "pace-reminder.png",
+      "poster-preview.png",
+      "record-editor.png",
+      "screen-lock.png",
+      "voice-settings.png",
+      "warmup-confirmation.png",
+      "weekly-goal.png",
+      "weight-editor.png"
+    ],
+    "missing": []
+  }
+}

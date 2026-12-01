@@ -2,7 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../core/i18n.dart';
 import '../core/calendar.dart';
+import '../core/theme.dart';
 import '../services/body_weight_service.dart';
 import '../widgets/ai_plan_design.dart';
 import '../widgets/app_toast.dart';
@@ -56,7 +58,7 @@ class _BodyWeightPageState extends State<BodyWeightPage> {
       if (mounted) {
         setState(() {
           _loading = false;
-          _error = '体重记录读取失败，原数据未改动';
+          _error = '体重记录读取失败，原数据未改动'.tr;
         });
       }
     }
@@ -86,18 +88,18 @@ class _BodyWeightPageState extends State<BodyWeightPage> {
       builder: (ctx) => Theme(
         data: PlanDesign.theme(context),
         child: AlertDialog(
-          title: const Text('删除这条体重记录？'),
+          title: Text('删除这条体重记录？'.tr),
           content: Text(
-            '${record.date} · ${_formatKg(record.kg)} kg\n删除后无法撤销，不会改变训练计划。',
+            '{0} · {1} kg\n删除后无法撤销，不会改变训练计划。'.trArgs([record.date, _formatKg(record.kg)]),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('取消'),
+              child: Text('取消'.tr),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('删除'),
+              child: Text('删除'.tr),
             ),
           ],
         ),
@@ -118,7 +120,7 @@ class _BodyWeightPageState extends State<BodyWeightPage> {
       await _load();
     } catch (_) {
       if (mounted) {
-        showAppToast(context, deleting ? '删除失败，请重试' : '保存失败，原记录保持不变，请重试');
+        showAppToast(context, deleting ? '删除失败，请重试'.tr : '保存失败，原记录保持不变，请重试'.tr);
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -143,17 +145,17 @@ class _BodyWeightPageState extends State<BodyWeightPage> {
             )
             .toList();
         return Scaffold(
-          appBar: AppBar(title: const Text('体重记录')),
+          appBar: AppBar(title: Text('体重记录'.tr)),
           body: SafeArea(
             top: false,
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 720),
+                constraints: const BoxConstraints(maxWidth: AppLayout.contentWidth),
                 child: ListView(
                   padding: const EdgeInsets.all(24),
                   children: [
-                    const Text(
-                      '记录变化，不给身体打分。',
+                    Text(
+                      '记录变化，不给身体打分。'.tr,
                       style: TextStyle(
                         fontSize: 25,
                         fontWeight: FontWeight.w800,
@@ -161,7 +163,7 @@ class _BodyWeightPageState extends State<BodyWeightPage> {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      '数据默认仅保存在本机。只有主动生成或调整 AI 计划并勾选同意时，才发送最近 28 天的摘要。体重变化不会自动修改训练量。',
+                      '数据默认仅保存在本机。只有主动生成或调整 AI 计划并勾选同意时，才发送最近 28 天的摘要。体重变化不会自动修改训练量。'.tr,
                       style: TextStyle(color: p.textSecondary, height: 1.6),
                     ),
                     const SizedBox(height: 20),
@@ -174,14 +176,14 @@ class _BodyWeightPageState extends State<BodyWeightPage> {
                           setState(() => _loading = true);
                           _load(openToday: widget.openToday);
                         },
-                        child: const Text('重试'),
+                        child: Text('重试'.tr),
                       ),
                     ] else ...[
                       FilledButton.icon(
                         key: const Key('weight-add'),
                         onPressed: _busy ? null : () => _edit(),
                         icon: const Icon(Icons.add),
-                        label: const Text('记录体重'),
+                        label: Text('记录体重'.tr),
                       ),
                       const SizedBox(height: 20),
                       if (_records.isNotEmpty) ...[
@@ -208,17 +210,17 @@ class _BodyWeightPageState extends State<BodyWeightPage> {
                           ),
                         ),
                         Text(
-                          '最近一次 · ${_records.last.date}',
+                          '最近一次 · {0}'.trArgs([_records.last.date]),
                           style: TextStyle(color: p.textSecondary),
                         ),
                         const SizedBox(height: 20),
                       ],
                       if (recent.isNotEmpty) ...[
-                        const Text('近 90 天实测记录'),
+                        Text('近 90 天实测记录'.tr),
                         const SizedBox(height: 12),
                         Semantics(
                           label:
-                              '体重曲线图，横轴为真实日期，数值标在实测点上方，未记录的日期不推算。完整数值见下方记录列表。',
+                              '体重曲线图，横轴为真实日期，数值标在实测点上方，未记录的日期不推算。完整数值见下方记录列表。'.tr,
                           child: SizedBox(
                             height: 150,
                             child: CustomPaint(
@@ -243,15 +245,15 @@ class _BodyWeightPageState extends State<BodyWeightPage> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          '曲线只把相邻实测点平滑相连；未记录的日期仍无数据，不推算每日数值。',
+                          '曲线只把相邻实测点平滑相连；未记录的日期仍无数据，不推算每日数值。'.tr,
                           style: TextStyle(color: p.textMuted, fontSize: 12),
                         ),
                         const SizedBox(height: 24),
                       ],
                       if (_records.isEmpty)
-                        const Padding(
+                        Padding(
                           padding: EdgeInsets.all(24),
-                          child: Text('还没有体重记录，从一次真实测量开始。'),
+                          child: Text('还没有体重记录，从一次真实测量开始。'.tr),
                         ),
                       for (final record in _records.reversed)
                         ListTile(
@@ -260,7 +262,7 @@ class _BodyWeightPageState extends State<BodyWeightPage> {
                           subtitle: Text(record.date),
                           onTap: _busy ? null : () => _edit(record),
                           trailing: IconButton(
-                            tooltip: '删除 ${record.date} 的体重记录',
+                            tooltip: '删除 {0} 的体重记录'.trArgs([record.date]),
                             onPressed: _busy ? null : () => _delete(record),
                             icon: const Icon(Icons.delete_outline),
                           ),
@@ -268,7 +270,7 @@ class _BodyWeightPageState extends State<BodyWeightPage> {
                     ],
                     const SizedBox(height: 24),
                     Text(
-                      '体重不是体能或恢复程度的判断标准。如果体重持续无意下降，或伴随不适，请寻求专业评估。',
+                      '体重不是体能或恢复程度的判断标准。如果体重持续无意下降，或伴随不适，请寻求专业评估。'.tr,
                       style: TextStyle(color: p.textSecondary, height: 1.6),
                     ),
                   ],
@@ -485,7 +487,7 @@ class _WeightRecordDialogState extends State<_WeightRecordDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.old == null ? '记录体重' : '编辑体重'),
+    title: Text(widget.old == null ? '记录体重'.tr : '编辑体重'.tr),
     content: SingleChildScrollView(
       child: Form(
         key: form,
@@ -495,7 +497,7 @@ class _WeightRecordDialogState extends State<_WeightRecordDialog> {
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(date),
-              subtitle: Text(widget.old == null ? '选择测量日期' : '日期固定；修改后会替换当天记录'),
+              subtitle: Text(widget.old == null ? '选择测量日期'.tr : '日期固定；修改后会替换当天记录'.tr),
               trailing: const Icon(Icons.calendar_month_outlined),
               onTap: widget.old != null
                   ? null
@@ -521,24 +523,24 @@ class _WeightRecordDialogState extends State<_WeightRecordDialog> {
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
-              decoration: const InputDecoration(
-                labelText: '体重（kg）',
-                helperText: '每天保留一条记录，不设置目标体重',
+              decoration: InputDecoration(
+                labelText: '体重（kg）'.tr,
+                helperText: '每天保留一条记录，不设置目标体重'.tr,
               ),
               validator: (value) {
                 final kg = double.tryParse(value?.trim() ?? '');
-                if (kg == null) return '请输入体重（kg）';
+                if (kg == null) return '请输入体重（kg）'.tr;
                 try {
                   BodyWeightRecord(
                     date: date,
                     kg: kg,
                   ).validate(now: widget.now);
                 } catch (_) {
-                  return '请核对输入，支持 20–500 kg';
+                  return '请核对输入，支持 20–500 kg'.tr;
                 }
                 if (widget.old == null &&
                     widget.records.any((r) => r.date == date)) {
-                  return '当天已有记录，请取消后编辑当天记录';
+                  return '当天已有记录，请取消后编辑当天记录'.tr;
                 }
                 return null;
               },
@@ -550,7 +552,7 @@ class _WeightRecordDialogState extends State<_WeightRecordDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('取消'),
+        child: Text('取消'.tr),
       ),
       FilledButton(
         onPressed: () {
@@ -564,7 +566,7 @@ class _WeightRecordDialogState extends State<_WeightRecordDialog> {
             );
           }
         },
-        child: const Text('保存'),
+        child: Text('保存'.tr),
       ),
     ],
   );

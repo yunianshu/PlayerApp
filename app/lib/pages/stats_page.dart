@@ -51,10 +51,12 @@ class _StatsPageState extends State<StatsPage> {
 
   Future<void> _load() async {
     final version = ++_loadVersion;
-    setState(() {
-      _loadError = false;
-      _loading = _ranges.isEmpty;
-    });
+    if (_loadError) {
+      setState(() {
+        _loadError = false;
+        _loading = _ranges.isEmpty;
+      });
+    }
     // 快速阶段：纯 SQL 聚合，先渲染页面主体。
     try {
       final db = RunDatabase.instance;
@@ -79,7 +81,6 @@ class _StatsPageState extends State<StatsPage> {
         _streakDays = _streakFrom(days, today);
         _monthKm = ranges[1].$1;
         _prevMonthKm = previousMonth.$1;
-        _prs = null;
         _prError = false;
         _loading = false;
       });
@@ -149,7 +150,7 @@ class _StatsPageState extends State<StatsPage> {
   @override
   Widget build(BuildContext context) {
     context.watch<LocaleController>();
-    if (_loadError) return LoadErrorPage(onRetry: _load);
+    if (_loadError && _ranges.isEmpty) return LoadErrorPage(onRetry: _load);
     final c = context.colors;
     final range = _ranges.isEmpty ? null : _ranges[_segment];
     final km = range?.$1 ?? 0;
@@ -198,6 +199,7 @@ class _StatsPageState extends State<StatsPage> {
                         onChanged: (value) => setState(() => _segment = value),
                       ),
                     ),
+                    if (_loadError) RefreshErrorNotice(onRetry: _load),
                     const SizedBox(height: 12),
                     AnimatedSwitcher(
                       duration: MediaQuery.disableAnimationsOf(context)

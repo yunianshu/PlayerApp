@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:provider/provider.dart';
 
@@ -110,9 +111,14 @@ class RunTrailApp extends StatelessWidget {
               listenable: LocaleController.instance,
               builder: (context, _) => MaterialApp(
                 title: '跑迹 RunTrail'.tr,
+                locale: Locale(LocaleController.instance.code),
+                localizationsDelegates: GlobalMaterialLocalizations.delegates,
+                supportedLocales: const [Locale('zh'), Locale('en')],
                 debugShowCheckedModeBanner: false,
                 // ThemeController 已解析 auto/时间逻辑，直接给出目标风格。
                 theme: buildTheme(tc.effectiveStyle),
+                // Material controls and palette-driven widgets switch together.
+                themeAnimationDuration: Duration.zero,
                 // 启动动画跟随已保存主题；首页同时预热且不因过场移除重建。
                 home: SplashGate(enabled: showSplash, child: const HomeShell()),
               ),
@@ -303,7 +309,6 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     // home 是 const 实例，MaterialApp 重建会被 Element 短路；
     // 必须显式 watch 才能在语言切换时重建底栏。
     context.watch<LocaleController>();
-    final c = context.colors;
     return Scaffold(
       // 内容延伸到底部悬浮栏下方，实现透明悬浮效果。
       extendBody: true,
@@ -323,50 +328,9 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
           AppData.instance.refreshForDate();
           setState(() => _index = index);
         },
-        center: _startButton(c),
-      ),
-    );
-  }
-
-  Widget _startButton(AppPalette c) {
-    // 底栏已贴住屏幕底边，中央按钮做成刚刚冒头的凸起样式。
-    final label = (_starting ? '正在准备跑步' : '开始跑步').tr;
-    return Semantics(
-      label: label,
-      button: true,
-      enabled: !_starting,
-      child: GestureDetector(
-        onTap: _starting ? null : _startRun,
-        child: Container(
-          width: 54,
-          height: 54,
-          margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          decoration: BoxDecoration(
-            gradient: c.startGradient ? accentGradient(c) : null,
-            color: c.startGradient ? null : c.startColor,
-            shape: BoxShape.rectangle,
-            borderRadius: BorderRadius.circular(c.startRadius),
-            boxShadow: c.startGlow
-                ? [
-                    BoxShadow(
-                      color: c.glow,
-                      blurRadius: 16,
-                      offset: const Offset(0, 4),
-                    ),
-                  ]
-                : null,
-          ),
-          child: Center(
-            child: _starting
-                ? SizedBox.square(
-                    dimension: 24,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.5,
-                      color: c.startInk,
-                    ),
-                  )
-                : Icon(Icons.play_arrow_rounded, size: 28, color: c.startInk),
-          ),
+        center: RunStartButton(
+          label: (_starting ? '正在准备跑步' : '开始跑步').tr,
+          onPressed: _starting ? null : _startRun,
         ),
       ),
     );

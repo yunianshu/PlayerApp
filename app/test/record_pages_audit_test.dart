@@ -22,11 +22,13 @@ import 'package:runtrail/pages/detail_page.dart';
 import 'package:runtrail/pages/history_page.dart';
 import 'package:runtrail/pages/home_page.dart';
 import 'package:runtrail/pages/manual_entry_page.dart';
+import 'package:runtrail/pages/profile_page.dart';
 import 'package:runtrail/pages/stats_page.dart';
 import 'package:runtrail/pages/summary_page.dart';
 import 'package:runtrail/services/badges.dart';
 import 'package:runtrail/services/app_data.dart';
 import 'package:runtrail/widgets/common.dart';
+import 'package:runtrail/widgets/load_error_page.dart';
 
 class _TestPaths extends PathProviderPlatform {
   _TestPaths(this.path);
@@ -51,6 +53,10 @@ Widget _app(Widget page, {double textScale = 1, bool reducedMotion = false}) =>
           create: (_) => ThemeController()..mode = AppThemeMode.light,
         ),
         ChangeNotifierProvider.value(value: LocaleController.instance),
+        ChangeNotifierProvider(
+          create: (context) =>
+              LauncherIconController(context.read<ThemeController>()),
+        ),
       ],
       child: MaterialApp(
         theme: buildTheme(AppThemeStyle.light),
@@ -65,8 +71,10 @@ Widget _app(Widget page, {double textScale = 1, bool reducedMotion = false}) =>
       ),
     );
 
-Future<void> _load(WidgetTester tester) async {
-  for (var i = 0; i < 10; i++) {
+Future<void> _load(WidgetTester tester, {Finder? until}) async {
+  final attempts = until == null ? 10 : 100;
+  for (var i = 0; i < attempts; i++) {
+    if (until != null && until.evaluate().isNotEmpty) return;
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 30)),
     );
@@ -99,6 +107,81 @@ void main() {
   tearDown(() async {
     await db.close();
     await dir.delete(recursive: true);
+  });
+
+  testWidgets('a failed refresh retains loaded pages and can retry', (
+    tester,
+  ) async {
+    Future<void> waitFor(Finder finder, Widget page) async {
+      await _load(tester, until: finder);
+      expect(
+        finder,
+        findsWidgets,
+        reason:
+            '${page.runtimeType} — ${tester.widgetList<Text>(find.byType(Text)).map((w) => w.data).take(8)}',
+      );
+    }
+
+    await tester.runAsync(() => db.insertRun(_record(DateTime.now(), 3), []));
+    for (final page in <Widget>[
+      const HistoryPage(),
+      const HomePage(),
+      const StatsPage(),
+      const ProfilePage(),
+    ]) {
+      await tester.pumpWidget(_app(page));
+      await waitFor(
+        page is ProfilePage ? find.text('3.0') : find.byType(HeroCard),
+        page,
+      );
+      expect(
+        find.byType(LoadErrorPage),
+        findsNothing,
+        reason: 'Initial load failed for ${page.runtimeType}',
+      );
+      await tester.runAsync(() async {
+        await (await db.db).execute('ALTER TABLE runs RENAME TO unavailable');
+      });
+      AppData.instance.bump();
+      await waitFor(find.byType(RefreshErrorNotice), page);
+      expect(
+        find.byType(RefreshErrorNotice),
+        findsOneWidget,
+        reason: page.runtimeType.toString(),
+      );
+      expect(find.byType(LoadErrorPage), findsNothing);
+      await tester.runAsync(() async {
+        await (await db.db).execute('ALTER TABLE unavailable RENAME TO runs');
+      });
+      await tester.tap(find.text('重试'));
+      await _load(tester);
+      expect(find.byType(RefreshErrorNotice), findsNothing);
+      expect(find.byType(LoadErrorPage), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('English records heading and weight action fit at 320dp and 2x', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 650);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await LocaleController.instance.set(AppLanguage.en);
+    await tester.pumpWidget(_app(const HomePage(), textScale: 2));
+    await _load(tester);
+    final heading = find.text('Stats');
+    final action = find.bySemanticsLabel('Log weight');
+    final titleRect = tester.getRect(heading);
+    final actionRect = tester.getRect(action);
+    expect(titleRect.height, lessThan(90));
+    expect(titleRect.overlaps(actionRect), isFalse);
+    expect(actionRect.width, greaterThanOrEqualTo(48));
+    await tester.tap(action);
+    await _load(tester);
+    expect(find.byType(BodyWeightPage), findsOneWidget);
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets(
@@ -190,6 +273,42 @@ void main() {
         findsOneWidget,
       );
     }
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('history mounts visible rows and reaches the oldest entry', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    final now = DateTime.now();
+    final start = DateTime(now.year, now.month);
+    const count = 180;
+    await tester.runAsync(() async {
+      final batch = (await db.db).batch();
+      for (var i = 0; i < count; i++) {
+        final row = _record(start.add(Duration(minutes: i)), 1).toMap();
+        row['title'] = '样本跑步 $i';
+        batch.insert('runs', row);
+      }
+      await batch.commit(noResult: true);
+    });
+    await tester.pumpWidget(_app(const HistoryPage()));
+    await _load(tester);
+    final entries = find.textContaining('样本跑步 ');
+    final mounted = entries.evaluate().length;
+    // Same seed, viewport and engine on both revisions.
+    debugPrint('History mounted rows at first viewport: $mounted / $count');
+    expect(mounted, greaterThan(0));
+    expect(mounted, lessThan(35));
+    await tester.dragUntilVisible(
+      find.text('样本跑步 0').hitTestable(),
+      find.byType(Scrollable).first,
+      const Offset(0, -700),
+      maxIteration: 40,
+    );
+    expect(find.text('样本跑步 0').hitTestable(), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -298,7 +417,7 @@ void main() {
       await _load(tester);
       expect(find.text('沿湖慢跑'), findsNothing);
       await tester.tap(find.byTooltip('上个月'));
-      await tester.pumpAndSettle();
+      await _load(tester);
       await tester.tap(find.text('沿湖慢跑'));
       await _load(tester);
       expect(find.text('暂无可显示的轨迹'), findsOneWidget);
@@ -328,8 +447,9 @@ void main() {
   ) async {
     final stale = _record(DateTime(2025, 1), 4.2).copyWith(id: 875);
     await tester.pumpWidget(_app(DetailPage(record: stale)));
-    await _load(tester);
-    expect(find.text('这条记录已不存在'), findsOneWidget);
+    final missing = find.text('这条记录已不存在');
+    await _load(tester, until: missing);
+    expect(missing, findsOneWidget);
     expect(find.text('编辑标题与备注'), findsNothing);
     expect(find.text('删除这条记录'), findsNothing);
     expect(find.text('导出 GPX'), findsNothing);
@@ -444,18 +564,18 @@ void main() {
             _app(page, textScale: 1.6, reducedMotion: true),
           );
           await _load(tester);
+          final viewport = page is HistoryPage
+              ? find.byType(CustomScrollView)
+              : find.byType(ListView);
           expect(
-            find.byType(ListView),
+            viewport,
             findsOneWidget,
             reason: '${page.runtimeType}/$language',
           );
           final scroll = tester
               .state<ScrollableState>(
                 find
-                    .descendant(
-                      of: find.byType(ListView),
-                      matching: find.byType(Scrollable),
-                    )
+                    .descendant(of: viewport, matching: find.byType(Scrollable))
                     .first,
               )
               .position;

@@ -31,13 +31,7 @@ class CoursesPage extends StatelessWidget {
               tabScrollBottomPadding(context),
             ),
             children: [
-              const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Kicker('COURSES'),
-                  AppTitle('跑步课程'),
-                ],
-              ),
+              PageHeading(title: '跑步课程'.tr, kicker: 'COURSES'),
               const SizedBox(height: 16),
               _courseCard(
                 context,
@@ -98,6 +92,17 @@ class CoursesPage extends StatelessWidget {
                     height: 108,
                     fit: BoxFit.cover,
                     excludeFromSemantics: true,
+                    errorBuilder: (context, error, stack) => SizedBox(
+                      width: 88,
+                      height: 108,
+                      child: ColoredBox(
+                        color: c.surface2,
+                        child: Icon(
+                          Icons.directions_run,
+                          color: c.actionForeground,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 14),

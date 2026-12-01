@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:runtrail/core/calendar.dart';
+import 'package:runtrail/core/i18n.dart';
 import 'package:runtrail/core/theme.dart';
 import 'package:runtrail/core/theme_controller.dart';
 import 'package:runtrail/pages/training_schedule_page.dart';
@@ -66,6 +67,53 @@ Future<void> tap(WidgetTester tester, Finder target) async {
 }
 
 void main() {
+  testWidgets(
+    'English at 200% gives each schedule title its own line above the controls',
+    (tester) async {
+      final locale = LocaleController.instance;
+      final prior = locale.pref;
+      locale.pref = AppLanguage.en;
+      addTearDown(() => locale.pref = prior);
+      await open(
+        tester,
+        DateTime(2026, 12, 30),
+        weekly: true,
+        scale: 2,
+        style: AppThemeStyle.dark,
+      );
+
+      final heading = find.text('Weekly training');
+      final previous = find.byTooltip('Previous week');
+      final next = find.byTooltip('Next week');
+      expect(tester.getRect(heading).width, closeTo(288, 1));
+      expect(
+        tester.getBottomLeft(heading).dy,
+        lessThanOrEqualTo(tester.getTopLeft(previous).dy),
+      );
+      expect(tester.getTopLeft(previous).dy, tester.getTopLeft(next).dy);
+      expect(tester.getSize(previous).width, greaterThanOrEqualTo(48));
+      expect(tester.getSize(next).width, greaterThanOrEqualTo(48));
+      await tap(tester, next);
+      expect(find.text('2027/1/4 – 1/10'), findsOneWidget);
+      await tap(tester, previous);
+      expect(find.text('2026/12/28 – 2027/1/3'), findsOneWidget);
+      await tap(tester, find.byKey(const ValueKey('training-open-all')));
+      final allHeading = find.text('Full schedule');
+      final monthPicker = find.byTooltip('Jump to month');
+      expect(tester.getSize(allHeading).width, closeTo(294, 1));
+      expect(
+        tester.getBottomLeft(allHeading).dy,
+        lessThanOrEqualTo(tester.getTopLeft(monthPicker).dy),
+      );
+      await tap(tester, monthPicker);
+      expect(
+        find.widgetWithText(PopupMenuItem<DateTime>, '2027/1'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('底部导航与左右滑动保持同步', (tester) async {
     await open(tester, DateTime(2026, 12, 30));
     int selected() => tester
@@ -99,13 +147,7 @@ void main() {
   });
   for (final style in AppThemeStyle.values) {
     testWidgets('${style.name} 月份定位与展开在窄屏可用', (tester) async {
-      await open(
-        tester,
-        start,
-        plan: longPlan,
-        style: style,
-        scale: 1.6,
-      );
+      await open(tester, start, plan: longPlan, style: style, scale: 1.6);
       if (style == AppThemeStyle.journal) {
         final january = find.byKey(const ValueKey('schedule-month-2027-1'));
         await tester.ensureVisible(january);

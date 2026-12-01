@@ -21,12 +21,17 @@ class HistoryPage extends StatefulWidget {
 }
 
 class _HistoryPageState extends State<HistoryPage> {
-  List<RunRecord>? _runs;
+  _HistoryMonth? _data;
+  late DateTime _month = _thisMonth();
+  int get _year => _month.year;
+  static DateTime _thisMonth() {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month);
+  }
+
   bool _loadError = false;
   int _loadVersion = 0;
   bool _followingCurrentMonth = true;
-  late int _year = DateTime.now().year;
-  late int _month = DateTime.now().month;
 
   @override
   void initState() {
@@ -45,18 +50,19 @@ class _HistoryPageState extends State<HistoryPage> {
 
   Future<void> _load() async {
     final version = ++_loadVersion;
-    setState(() => _loadError = false);
-    try {
-      // 本地个人应用，全量加载避免超过固定条数后旧数据静默丢失。
-      final runs = await RunDatabase.instance.listRuns();
-      if (!mounted || version != _loadVersion) return;
+    final requested = _followingCurrentMonth ? _thisMonth() : _month;
+    if (requested != _month || _loadError) {
       setState(() {
-        _runs = runs;
-        if (_followingCurrentMonth) {
-          _year = DateTime.now().year;
-          _month = DateTime.now().month;
-        }
+        _month = requested;
+        _loadError = false;
       });
+    }
+    try {
+      final (runs, hasRuns) = await RunDatabase.instance.historyMonth(
+        requested,
+      );
+      if (!mounted || version != _loadVersion) return;
+      setState(() => _data = _HistoryMonth(requested, runs, hasRuns));
     } catch (_) {
       if (mounted && version == _loadVersion) setState(() => _loadError = true);
     }
@@ -64,113 +70,131 @@ class _HistoryPageState extends State<HistoryPage> {
 
   void _shiftMonth(int delta) {
     setState(() {
-      _month += delta;
-      if (_month > 12) {
-        _month = 1;
-        _year++;
-      } else if (_month < 1) {
-        _month = 12;
-        _year--;
-      }
-      _followingCurrentMonth =
-          _year == DateTime.now().year && _month == DateTime.now().month;
+      _month = DateTime(_year, _month.month + delta);
+      _followingCurrentMonth = _month == _thisMonth();
     });
+    _load();
   }
 
   bool get _isEnglish => LocaleController.instance.isEnglish;
 
-  String _monthTitle() =>
-      _isEnglish ? '${enMonthAbbr[_month - 1]} $_year' : '$_year年$_month月';
+  String _monthTitle() => _isEnglish
+      ? '${enMonthAbbr[_month.month - 1]} $_year'
+      : '$_year年${_month.month}月';
 
-  String _monthShort() => _isEnglish ? enMonthAbbr[_month - 1] : '$_month 月';
+  String _monthShort() =>
+      _isEnglish ? enMonthAbbr[_month.month - 1] : '${_month.month} 月';
 
-  String _monthGroupTitle() =>
-      _isEnglish ? '${enMonthAbbr[_month - 1]} $_year' : '$_year 年 $_month 月';
+  String _monthGroupTitle() => _isEnglish
+      ? '${enMonthAbbr[_month.month - 1]} $_year'
+      : '$_year 年 ${_month.month} 月';
 
   String _emptyMonthText() => _isEnglish
-      ? 'No runs in ${enMonthAbbr[_month - 1]} $_year'
-      : '$_year 年 $_month 月没有跑步记录';
+      ? 'No runs in ${enMonthAbbr[_month.month - 1]} $_year'
+      : '$_year 年 ${_month.month} 月没有跑步记录';
 
   @override
   Widget build(BuildContext context) {
     context.watch<LocaleController>();
-    if (_loadError) {
+    if (_loadError && _data == null) {
       return LoadErrorPage(onRetry: _load, showBack: true, title: '跑步记录'.tr);
     }
     final c = context.colors;
-    final runs = _runs;
-    final monthRuns =
-        runs
-            ?.where((r) => r.start.year == _year && r.start.month == _month)
-            .toList() ??
-        const <RunRecord>[];
-    final monthKm = monthRuns.fold<double>(0, (a, r) => a + r.distanceKm);
-    final monthSecs = monthRuns.fold<int>(0, (a, r) => a + r.durationS);
-    final isCurrentMonth =
-        _year == DateTime.now().year && _month == DateTime.now().month;
-
+    final data = _data?.month == _month ? _data : null;
+    final isCurrentMonth = _month == _thisMonth();
     return Scaffold(
       body: Backdrop(
         child: SafeArea(
           top: false,
           bottom: false,
-          child: ListView(
+          child: CustomScrollView(
             physics: dampedPhysics,
-            padding: EdgeInsets.fromLTRB(
-              20,
-              MediaQuery.of(context).padding.top + 8,
-              20,
-              tabScrollBottomPadding(context),
-            ),
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      if (Navigator.canPop(context)) const BackButton(),
-                      Expanded(
-                        child: PageHeading(
-                          title: '跑步记录'.tr,
-                          kicker: 'RUN',
-                          trailing: _monthSwitcher(c, isCurrentMonth),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              if (runs != null)
-                AnimatedSwitcher(
-                  duration: MediaQuery.disableAnimationsOf(context)
-                      ? Duration.zero
-                      : const Duration(milliseconds: 180),
-                  child: KeyedSubtree(
-                    key: ValueKey((_year, _month)),
-                    child: _monthCard(c, monthKm, monthSecs, monthRuns.length),
-                  ),
+            slivers: [
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(
+                  AppLayout.gutter,
+                  MediaQuery.paddingOf(context).top + 8,
+                  AppLayout.gutter,
+                  tabScrollBottomPadding(context),
                 ),
-              const SizedBox(height: 16),
-              if (runs == null)
-                Center(
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: c.accent,
-                  ),
-                )
-              else if (runs.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 48),
-                  child: Center(
-                    child: Text(
-                      '暂无跑步记录'.tr,
-                      style: TextStyle(fontSize: 13, color: c.textSecondary),
+                sliver: SliverMainAxisGroup(
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              if (Navigator.canPop(context)) const BackButton(),
+                              Expanded(
+                                child: PageHeading(
+                                  title: '跑步记录'.tr,
+                                  kicker: 'RUN',
+                                  trailing: _monthSwitcher(c, isCurrentMonth),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          if (_loadError) RefreshErrorNotice(onRetry: _load),
+                          if (data != null)
+                            _monthCard(c, data.km, data.seconds, data.count),
+                          const SizedBox(height: 16),
+                          if (data == null && !_loadError)
+                            Center(
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: c.accent,
+                              ),
+                            )
+                          else if (data != null && data.count == 0)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 32),
+                              child: Text(
+                                data.hasRuns ? _emptyMonthText() : '暂无跑步记录'.tr,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: c.textSecondary,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
-                )
-              else
-                _groupedList(c, monthRuns),
+                    if (data != null)
+                      for (final group in data.groups.values) ...[
+                        SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: _sectionHead(c, group),
+                          ),
+                        ),
+                        SliverPadding(
+                          padding: const EdgeInsets.only(bottom: 14),
+                          sliver: DecoratedSliver(
+                            decoration: cardDecoration(c),
+                            sliver: SliverPadding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppLayout.inset,
+                              ),
+                              sliver: SliverList.builder(
+                                itemCount: group.runs.length,
+                                itemBuilder: (context, i) => Column(
+                                  children: [
+                                    if (i > 0)
+                                      Divider(height: 1, color: c.divider),
+                                    _row(c, group.runs[i]),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                  ],
+                ),
+              ),
             ],
           ),
         ),
@@ -292,73 +316,8 @@ class _HistoryPageState extends State<HistoryPage> {
     );
   }
 
-  Widget _groupedList(AppPalette c, List<RunRecord> monthRuns) {
-    if (monthRuns.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 32),
-        child: Center(
-          child: Text(
-            _emptyMonthText(),
-            style: TextStyle(fontSize: 13, color: c.textSecondary),
-          ),
-        ),
-      );
-    }
-    final now = DateTime.now();
-    final isCurrentMonth = _year == now.year && _month == now.month;
-
-    // 当前月沿用本周/上周/更早分组；历史月按月展示单组。
-    final List<(String, List<RunRecord>)> groups;
-    if (isCurrentMonth) {
-      final today = DateTime(now.year, now.month, now.day);
-      final monday = Calendar.monday(today);
-      final lastMonday = Calendar.addDays(monday, -7);
-      groups = [
-        ('本周'.tr, monthRuns.where((r) => !r.start.isBefore(monday)).toList()),
-        (
-          '上周'.tr,
-          monthRuns
-              .where(
-                (r) =>
-                    r.start.isBefore(monday) && !r.start.isBefore(lastMonday),
-              )
-              .toList(),
-        ),
-        (
-          '更早'.tr,
-          monthRuns.where((r) => r.start.isBefore(lastMonday)).toList(),
-        ),
-      ];
-    } else {
-      groups = [(_monthGroupTitle(), monthRuns)];
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final (title, list) in groups)
-          if (list.isNotEmpty) ...[
-            _sectionHead(c, title, list),
-            const SizedBox(height: 8),
-            AppCard(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Column(
-                children: [
-                  for (final (i, r) in list.indexed) ...[
-                    if (i > 0) Divider(height: 1, color: c.divider),
-                    _row(c, r),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-          ],
-      ],
-    );
-  }
-
-  Widget _sectionHead(AppPalette c, String title, List<RunRecord> list) {
-    final km = list.fold<double>(0, (a, r) => a + r.distanceKm);
+  Widget _sectionHead(AppPalette c, _HistoryGroup group) {
+    final title = group.title.isEmpty ? _monthGroupTitle() : group.title.tr;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Wrap(
@@ -368,7 +327,7 @@ class _HistoryPageState extends State<HistoryPage> {
         children: [
           Text(title, style: sectionStyle(c, size: 14)),
           Text(
-            '${km.toStringAsFixed(1)} km · ${list.length} ${'次'.tr}',
+            '${group.km.toStringAsFixed(1)} km · ${group.runs.length} ${'次'.tr}',
             style: TextStyle(fontSize: 11, color: c.textSecondary),
           ),
         ],
@@ -378,7 +337,8 @@ class _HistoryPageState extends State<HistoryPage> {
 
   Widget _row(AppPalette c, RunRecord r) {
     final title = r.displayTitle;
-    final today = r.start.year == DateTime.now().year &&
+    final today =
+        r.start.year == DateTime.now().year &&
         r.start.month == DateTime.now().month &&
         r.start.day == DateTime.now().day;
     return InkWell(
@@ -420,7 +380,10 @@ class _HistoryPageState extends State<HistoryPage> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(r.distanceKm.toStringAsFixed(2), style: numberStyle(c, size: 15)),
+                Text(
+                  r.distanceKm.toStringAsFixed(2),
+                  style: numberStyle(c, size: 15),
+                ),
                 const SizedBox(width: 2),
                 Text(
                   'km',
@@ -433,4 +396,45 @@ class _HistoryPageState extends State<HistoryPage> {
       ),
     );
   }
+}
+
+class _HistoryMonth {
+  _HistoryMonth(this.month, List<RunRecord> runs, this.hasRuns)
+    : count = runs.length {
+    final now = DateTime.now();
+    final current = month.year == now.year && month.month == now.month;
+    final monday = Calendar.monday(Calendar.day(now));
+    final lastMonday = Calendar.addDays(monday, -7);
+    for (final run in runs) {
+      var title = '';
+      if (current) {
+        if (!run.start.isBefore(monday)) {
+          title = '本周';
+        } else if (!run.start.isBefore(lastMonday)) {
+          title = '上周';
+        } else {
+          title = '更早';
+        }
+      }
+      final group = groups.putIfAbsent(title, () => _HistoryGroup(title));
+      group.runs.add(run);
+      group.km += run.distanceKm;
+      km += run.distanceKm;
+      seconds += run.durationS;
+    }
+  }
+
+  final DateTime month;
+  final bool hasRuns;
+  final int count;
+  final groups = <String, _HistoryGroup>{};
+  double km = 0;
+  int seconds = 0;
+}
+
+class _HistoryGroup {
+  _HistoryGroup(this.title);
+  final String title;
+  final runs = <RunRecord>[];
+  double km = 0;
 }

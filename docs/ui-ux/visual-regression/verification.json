@@ -1,0 +1,85 @@
+{
+  "date": "2026-12-01",
+  "baseline": "main@8b549f3 plus the existing local running/pace and language edits",
+  "flutterAnalyze": "No issues found",
+  "isolatedDelivery": {
+    "base": "8b549f3",
+    "preexistingPacingAndLanguageHunksExcluded": true,
+    "flutterAnalyze": "No issues found",
+    "flutterTestsPassed": 808
+  },
+  "checks": {
+    "flutter": {
+      "kind": "tests",
+      "passed": 811
+    },
+    "designContract": {
+      "kind": "tests",
+      "passed": 7
+    },
+    "adaptiveControls": {
+      "kind": "tests",
+      "passed": 20
+    },
+    "pythonNative": {
+      "kind": "tests",
+      "passed": 23
+    },
+    "reminderAndIcons": {
+      "kind": "tests",
+      "passed": 36
+    },
+    "harmonyBridges": {
+      "kind": "scripts",
+      "passed": 3
+    }
+  },
+  "productionDartFiles": 92,
+  "productionSourceSha256LF": "8dfccadcadbb14e78c67a2554808c4fc09a56b3e9296085cb01bfa7c627d921a",
+  "debugPackages": [
+    {
+      "name": "runtrail-ui-arm64-debug.apk",
+      "sha256": "370dddf77bb8aa506e9b78e1867502f25dc7ed66f638d77d8efbc8ce42898f20",
+      "bytes": 170299675,
+      "engine": "lib/arm64-v8a/libflutter.so",
+      "executedOnEmulator": false
+    },
+    {
+      "name": "runtrail-ui-x86_64-debug.apk",
+      "sha256": "15a2dd388b7ded9c27e31fb7763aabcbda3b3be391e3f0c8f14d332394390010",
+      "bytes": 131467876,
+      "engine": "lib/x86_64/libflutter.so",
+      "executedOnEmulator": true
+    },
+    {
+      "name": "runtrail-ui-arm64-debug.hap",
+      "sha256": "6e3610ee8871bce29f8584fb60862229af150038f80e708fa71372464be21b60",
+      "bytes": 142471583,
+      "engine": "libs/arm64-v8a/libflutter.so",
+      "executedOnEmulator": false
+    },
+    {
+      "name": "runtrail-ui-x86_64-debug.hap",
+      "sha256": "e4204faa98875549b7933e14609f8ed17b7f082e92c661d1aa607ef6b73d039b",
+      "bytes": 143957979,
+      "engine": "libs/x86_64/libflutter.so",
+      "executedOnEmulator": true
+    }
+  ],
+  "pairedFlutterPagesPerPhase": 210,
+  "historyFirstViewport": {
+    "sizeDp": [
+      390,
+      844
+    ],
+    "monthRows": 180,
+    "mountedBefore": 180,
+    "mountedAfter": 10,
+    "oldestRecordReached": true
+  },
+  "pairedFlutterSecondaryStatesPerPhase": 78,
+  "androidNativeScreensPerPhase": 10,
+  "harmonyNativeScreensAfter": 18,
+  "comparisonViewer": {"browser": "Edge", "pairsDecoded": 318, "designRuntimePairs": 20},
+  "sourceHashMethod": "Sorted paths relative to app/lib, UTF-8 path + NUL + LF-normalized file bytes + NUL."
+}

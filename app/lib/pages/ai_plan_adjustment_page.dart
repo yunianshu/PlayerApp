@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/i18n.dart';
 import '../core/calendar.dart';
 import '../core/theme.dart';
 import '../services/ai_plan_generator.dart';
@@ -19,17 +20,17 @@ class AiPlanAdjustmentPage extends StatelessWidget {
   final Set<int>? beforeWeekdays;
 
   static String sessionLabel(dynamic type) =>
-      const {
-        'EASY': '轻松跑',
-        'LONG': '长距离',
-        'TEMPO': '节奏跑',
-        'INTERVAL': '间歇跑',
-        'HILL': '坡度训练',
-        'REST': '恢复休息',
-        'STRENGTH': '力量训练',
-        'RACE': '比赛',
+      {
+        'EASY': '轻松跑'.tr,
+        'LONG': '长距离'.tr,
+        'TEMPO': '节奏跑'.tr,
+        'INTERVAL': '间歇跑'.tr,
+        'HILL': '坡度训练'.tr,
+        'REST': '恢复休息'.tr,
+        'STRENGTH': '力量训练'.tr,
+        'RACE': '比赛'.tr,
       }[type] ??
-      '训练';
+      '训练'.tr;
 
   static String distance(dynamic value) {
     final km = (value as num).toDouble();
@@ -47,8 +48,8 @@ class AiPlanAdjustmentPage extends StatelessWidget {
     }
     if (fast is int) return '${part(fast)} /km';
     if (slow is int) return '${part(slow)} /km';
-    if (task['type'] == 'STRENGTH') return '按训练说明完成，无跑步配速';
-    return (task['km'] as num) > 0 ? '按体感，不指定配速' : '休息与恢复';
+    if (task['type'] == 'STRENGTH') return '按训练说明完成，无跑步配速'.tr;
+    return (task['km'] as num) > 0 ? '按体感，不指定配速'.tr : '休息与恢复'.tr;
   }
 
   bool _changed(Map<String, dynamic> old, Map<String, dynamic> next) => [
@@ -108,23 +109,23 @@ class AiPlanAdjustmentPage extends StatelessWidget {
         )
         .length;
     return Scaffold(
-      appBar: AppBar(title: const Text('调整预览')),
+      appBar: AppBar(title: Text('调整预览'.tr)),
       body: SafeArea(
         top: false,
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 760),
+            constraints: const BoxConstraints(maxWidth: AppLayout.contentWidth),
             child: ListView(
               key: const Key('adjustment-review-scroll'),
               padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
               children: [
                 Align(
                   alignment: Alignment.centerLeft,
-                  child: _tag(context, 'AI 调整建议 · 待你确认', selected: true),
+                  child: _tag(context, 'AI 调整建议 · 待你确认'.tr, selected: true),
                 ),
                 const SizedBox(height: 18),
                 Text(
-                  '把调整，看清楚再决定。',
+                  '把调整，看清楚再决定。'.tr,
                   style: appTextStyle(
                     p,
                     fontSize: 27,
@@ -145,7 +146,7 @@ class AiPlanAdjustmentPage extends StatelessWidget {
                 if (draft.userRequest != null) ...[
                   const SizedBox(height: 16),
                   Text(
-                    '你的调整想法',
+                    '你的调整想法'.tr,
                     style: appTextStyle(p, fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 8),
@@ -161,13 +162,13 @@ class AiPlanAdjustmentPage extends StatelessWidget {
                 if (draft.trainingWeekdays != null) ...[
                   const SizedBox(height: 12),
                   Text(
-                    '可训练日：${(draft.trainingWeekdays!.toList()..sort()).map((d) => const ['周一', '周二', '周三', '周四', '周五', '周六', '周日'][d - 1]).join('、')}',
+                    '可训练日：{0}'.trArgs([(draft.trainingWeekdays!.toList()..sort()).map((d) => const ['周一', '周二', '周三', '周四', '周五', '周六', '周日'][d - 1].tr).join('、')]),
                   ),
                 ],
                 if (draft.adaptationEvidence.isNotEmpty) ...[
                   const SizedBox(height: 16),
                   Text(
-                    '本次自适应依据',
+                    '本次自适应依据'.tr,
                     style: appTextStyle(p, fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 8),
@@ -175,7 +176,7 @@ class AiPlanAdjustmentPage extends StatelessWidget {
                 ],
                 const SizedBox(height: 12),
                 Text(
-                  '${draft.plan['name'] ?? '马拉松训练'} · 共 ${changes.length} 个日期变化',
+                  '{0} · 共 {1} 个日期变化'.trArgs([draft.plan['name'] ?? '马拉松训练'.tr, changes.length]),
                   key: const Key('adjustment-change-count'),
                   style: appTextStyle(p, color: p.textMuted, fontSize: 12),
                 ),
@@ -192,7 +193,7 @@ class AiPlanAdjustmentPage extends StatelessWidget {
                 ],
                 const SizedBox(height: 12),
                 Text(
-                  '具体改了什么',
+                  '具体改了什么'.tr,
                   style: appTextStyle(
                     p,
                     fontSize: 19,
@@ -201,13 +202,13 @@ class AiPlanAdjustmentPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 5),
                 Text(
-                  '只列有变化的日期，点击详情查看完整说明。',
+                  '只列有变化的日期，点击详情查看完整说明。'.tr,
                   style: appTextStyle(p, color: p.textSecondary, fontSize: 12),
                 ),
                 const SizedBox(height: 14),
                 if (changes.isEmpty)
                   Text(
-                    weekdaysChanged ? '训练任务不变，仅更新可训练日设置。' : '本次方案没有改变训练安排。',
+                    weekdaysChanged ? '训练任务不变，仅更新可训练日设置。'.tr : '本次方案没有改变训练安排。'.tr,
                     style: appTextStyle(p, color: p.textSecondary),
                   ),
                 for (final next in changes) ...[
@@ -230,7 +231,7 @@ class AiPlanAdjustmentPage extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              oldRest == newRest ? '恢复日数量保持不变' : '恢复日安排有变化',
+                              oldRest == newRest ? '恢复日数量保持不变'.tr : '恢复日安排有变化'.tr,
                               style: appTextStyle(
                                 p,
                                 fontWeight: FontWeight.w700,
@@ -239,7 +240,7 @@ class AiPlanAdjustmentPage extends StatelessWidget {
                             ),
                             const SizedBox(height: 5),
                             Text(
-                              '受影响周内，休息日 $oldRest → $newRest 天。具体日期以上方对比为准；这不代表完成了伤病或医学评估。',
+                              '受影响周内，休息日 {0} → {1} 天。具体日期以上方对比为准；这不代表完成了伤病或医学评估。'.trArgs([oldRest, newRest]),
                               style: appTextStyle(
                                 p,
                                 color: p.textSecondary,
@@ -257,7 +258,7 @@ class AiPlanAdjustmentPage extends StatelessWidget {
                 Divider(color: p.stroke),
                 const SizedBox(height: 12),
                 Text(
-                  '这些不会改变',
+                  '这些不会改变'.tr,
                   style: appTextStyle(p, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 12),
@@ -265,7 +266,7 @@ class AiPlanAdjustmentPage extends StatelessWidget {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    for (final label in ['已完成记录', '比赛日期', '过去与今天'])
+                    for (final label in ['已完成记录'.tr, '比赛日期'.tr, '过去与今天'.tr])
                       _tag(context, label),
                   ],
                 ),
@@ -273,7 +274,7 @@ class AiPlanAdjustmentPage extends StatelessWidget {
                 PlanNotice(
                   messages: [
                     ...draft.warnings,
-                    '仅调整未来未完成安排。取消或返回保留原计划；确认时若训练数据有变化，将要求重新生成。',
+                    '仅调整未来未完成安排。取消或返回保留原计划；确认时若训练数据有变化，将要求重新生成。'.tr,
                   ],
                 ),
                 const SizedBox(height: 24),
@@ -285,8 +286,8 @@ class AiPlanAdjustmentPage extends StatelessWidget {
                   icon: const Icon(Icons.check_rounded),
                   label: Text(
                     changes.isEmpty && weekdaysChanged
-                        ? '确认更新可训练日'
-                        : '确认这 ${changes.length} 项调整',
+                        ? '确认更新可训练日'.tr
+                        : '确认这 {0} 项调整'.trArgs([changes.length]),
                     textAlign: TextAlign.center,
                   ),
                 ),
@@ -294,7 +295,7 @@ class AiPlanAdjustmentPage extends StatelessWidget {
                 TextButton(
                   key: const Key('adjustment-cancel'),
                   onPressed: () => Navigator.pop(context, false),
-                  child: const Text('保留原计划，暂不调整', textAlign: TextAlign.center),
+                  child: Text('保留原计划，暂不调整'.tr, textAlign: TextAlign.center),
                 ),
               ],
             ),
@@ -360,7 +361,7 @@ class AiPlanAdjustmentPage extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            '周计划跑量 · ${date(monday)}—${date(sunday)}',
+            '周计划跑量 · {0}—{1}'.trArgs([date(monday), date(sunday)]),
             style: appTextStyle(p, color: p.textSecondary, fontSize: 11),
           ),
           const SizedBox(height: 10),
@@ -409,7 +410,7 @@ class AiPlanAdjustmentPage extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    '$changedDays 个日期变化',
+                    '{0} 个日期变化'.trArgs([changedDays]),
                     style: appTextStyle(
                       p,
                       color: p.textSecondary,
@@ -424,7 +425,7 @@ class AiPlanAdjustmentPage extends StatelessWidget {
               next.any((t) => t['type'] == 'RACE')) ...[
             const SizedBox(height: 8),
             Text(
-              '本周合计含比赛距离。',
+              '本周合计含比赛距离。'.tr,
               style: appTextStyle(p, fontSize: 11, color: p.textMuted),
             ),
           ],
@@ -440,7 +441,7 @@ class AiPlanAdjustmentPage extends StatelessWidget {
   ) {
     final p = PlanDesign.of(context).palette;
     final date = DateTime.parse(next['date'] as String);
-    final weekday = const ['一', '二', '三', '四', '五', '六', '日'][date.weekday - 1];
+    final weekday = const ['一', '二', '三', '四', '五', '六', '日'][date.weekday - 1].tr;
     return Container(
       key: ValueKey('adjustment-day-${next['date']}'),
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
@@ -457,7 +458,7 @@ class AiPlanAdjustmentPage extends StatelessWidget {
             runSpacing: 6,
             children: [
               Text(
-                '周$weekday · ${next['date']}',
+                '周{0} · {1}'.trArgs([weekday, next['date']]),
                 style: appTextStyle(p, color: p.textSecondary, fontSize: 12),
               ),
               Text(
@@ -518,7 +519,7 @@ class AiPlanAdjustmentPage extends StatelessWidget {
                 tilePadding: EdgeInsets.zero,
                 childrenPadding: const EdgeInsets.only(bottom: 12),
                 title: Text(
-                  '配速与完整对比',
+                  '配速与完整对比'.tr,
                   style: appTextStyle(p, color: p.textSecondary, fontSize: 12),
                 ),
                 children: [
@@ -546,7 +547,7 @@ class AiPlanAdjustmentPage extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '${proposed ? '建议' : '原安排'} · ${task['title'] ?? sessionLabel(task['type'])}',
+            '${proposed ? '建议'.tr : '原安排'.tr} · ${task['title'] ?? sessionLabel(task['type'])}',
             style: appTextStyle(p, fontSize: 13, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 5),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/i18n.dart';
 import '../core/theme.dart';
 
 /// Circular completion control with a full-size keyboard/touch target.
@@ -40,7 +41,7 @@ class TrainingCompletionToggle extends StatelessWidget {
 
     return MergeSemantics(
       child: Semantics(
-        label: busy ? '$label，正在保存' : label,
+        label: busy ? '{0}，正在保存'.trArgs([label]) : label,
         checked: value,
         enabled: enabled,
         child: IconButton(

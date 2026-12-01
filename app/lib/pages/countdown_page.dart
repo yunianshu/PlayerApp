@@ -154,6 +154,13 @@ class _CountdownPageState extends State<CountdownPage>
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    Widget ring(double progress) => CircularProgressIndicator(
+      value: progress,
+      strokeWidth: 10,
+      backgroundColor: c.track,
+      color: c.actionForeground,
+    );
     return PopScope(
       // ignore: deprecated_member_use
       onPopInvoked: (didPop) {
@@ -174,26 +181,30 @@ class _CountdownPageState extends State<CountdownPage>
                   ),
                 ),
               Center(
-                child: SizedBox(
-                  width: 220,
-                  height: 220,
-                  child: AnimatedBuilder(
-                    animation: _progress,
-                    builder: (context, child) {
-                      return Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          CircularProgressIndicator(
-                            value: _progress.value,
-                            strokeWidth: 10,
-                            backgroundColor: c.track,
-                            valueColor: AlwaysStoppedAnimation<Color>(c.accent),
+                child: Semantics(
+                  label: '开跑倒计时'.tr,
+                  value: '$_current',
+                  excludeSemantics: true,
+                  child: SizedBox.square(
+                    dimension: 220,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        if (reduceMotion)
+                          ring(_current / _totalSeconds)
+                        else
+                          AnimatedBuilder(
+                            animation: _progress,
+                            builder: (context, _) => ring(_progress.value),
                           ),
-                          Center(child: child),
-                        ],
-                      );
-                    },
-                    child: _countText(c),
+                        Center(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: _countText(c),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
