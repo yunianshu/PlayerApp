@@ -52,6 +52,9 @@ extension ExerciseAnimVideo on ExerciseAnim {
 /// 作为视频缺失或加载失败时的回退画面）。
 extension ExerciseAnimAsset on ExerciseAnim {
   String get assetName => 'assets/exercises/${_snakeCase(this)}.png';
+
+  /// Stills preserve the framing of the corresponding warm-up video.
+  String get warmupPhoto => 'assets/exercises/course_${_snakeCase(this)}.webp';
 }
 
 /// 动作真人演示视频（Keep 同款课程体验）：assets/videos/{动作}.mp4

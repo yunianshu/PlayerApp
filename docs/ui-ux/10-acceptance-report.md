@@ -1,4 +1,34 @@
-# 跑迹六主题界面验收
+# 跑迹界面验收
+
+## 1.4.1（40）十款主题独立排版
+
+2026 年 12 月 2 日，按用户确认的组合将十款首页和二级任务接入 Flutter。五款从已保存的跑步记录展开，三款从当天训练、课程或手记展开，两款用跑道和站牌直达工具。完整统计、既有六套主题和自动模式继续可用。[正式页面与二级对照](screenshots/theme-layouts/README.md) · [花叔定稿](../../design-demos/theme-layouts/direction-approved.md)
+
+| 蒲公英安装页 | 版本 | 字节数 | SHA-256 |
+| --- | --- | ---: | --- |
+| [Android 构建 52](https://www.pgyer.com/paojiruntrail) | 1.4.1（40） | 79,964,691 | `c9b95e147d2fe1bbc8e7e0850a8cf2e944623e9b71177a46108a886b22832746` |
+| [HarmonyOS 构建 56](https://www.pgyer.com/paojiruntrail-harmonyos) | 1.4.1（40） | 43,476,752 | `6b09e2737247d136bd827e0d075126992b0829160662d846c682cfae4b017db8` |
+
+39 号包在 Android 和鸿蒙模拟器上逐款验证了首页、二级入口及返回。鸿蒙系统截图揭示三款浅色记录明细的时间和电量图标对比度只有 1.08–1.14∶1。40 号包修正后，同一模拟器实测山野、晨报和柑橘的时间和系统图标均达到 18∶1 以上，工程蓝图的浅色图标保持在 14∶1 以上。该包的 1097 项 Flutter 测试和 17 项设计契约全部通过。[鸿蒙两版像素测量](screenshots/theme-layouts/harmony/status-bar-40/status-contrast.json) · [测试范围](09-test-report.md) · [39 号包归档](screenshots/theme-layouts/release-39.json)
+
+从 Android 公开安装页匿名下载完整 APK，文件大小和 SHA-256 与本地签名包一致，签名证书与 39 号包一致。鸿蒙公开安装清单和本地 ARM64 发布 HAP 均通过华为工具验签，签署证书、模块哈希及文件大小均吻合。其内测签名覆盖 1 台已登记设备。[40 号包发布回执](screenshots/theme-layouts/release.json) · [Android 公开下载](screenshots/theme-layouts/android/public-download-40.json) · [鸿蒙公开清单验签](screenshots/theme-layouts/harmony/public-manifest-40.json)
+
+## 16 套主题与动作图鉴
+
+新增十套外观采用用户选定的 B「动作图鉴」。两门课程以各自的三幅真实姿势、动作数与精确用时供跑者选择。跟练按原片取景显示动作，竖屏固定剩余秒数和暂停。六款经典主题沿用既有课程布局。416 张最终 Flutter 截图覆盖 16 套外观。[逐屏设计复核](设计稿复核与十款主题.md) · [运行图集](theme-catalog/index.html) · [花叔原型与选择记录](../../design-demos/direction-approved.md)
+
+发布版包名为 `com.runtrail.runtrail`，版本为 **1.4.0+38**。37 号包的英文系统小屏实测发现，200% 字号下示范照片只有 59.5 dp 高。38 号包在同一台 Android 模拟器上实测为 206 dp，并在鸿蒙原生辅助功能树中验证了按名称点击上一步与下一步。[同场景原图](theme-catalog/android/atlas/narrow/course.png) · [修正前原图](theme-catalog/android/atlas/narrow-37-course.png) · [鸿蒙原生操作](screenshots/themes-16/harmony/README.md)
+
+| 构建 | 实际签名检查 | SHA-256 |
+| --- | --- | --- |
+| [Android APK · 蒲公英 50](https://www.pgyer.com/paojiruntrail) | `apksigner verify` 通过，签名证书与 1.3.18(36) 相同。短链回查版本、包名和 79,145,091 字节大小均匹配。 | `129e440060b3b249716e07d2c5562b28c4e0ca0257c1bc88346b53d37a589d8a` |
+| [HarmonyOS HAP · 蒲公英 54](https://www.pgyer.com/paojiruntrail-harmonyos) | 官方签名工具通过 HAP 与发布 Profile 校验，蒲公英回查包名、版本与 43,194,162 字节大小均匹配。指定设备内测 Profile 包含 1 台设备，有效期至 2027-04-15 UTC。 | `1751a0c499d9b0d9ecbe33cc4753a034e6dd9728036597f4a88ffc3b795f0ed1` |
+
+通过鸿蒙公开下载页取得本版安装清单后，以只含公开发布证书的信任库运行华为 `manifest-sign-tool`，验签成功。线上清单中的包名、版本和 `module.packageHash` 均与上述 HAP 相符。该检查截至网页分发环节，指定真机的安装仍待实际设备验证。
+
+按下列八项权重重评 38 号包，本轮工程验收为 **91/100**，目标为 95。16 套主题已覆盖页面、课程、换步及布局复测。保留的 9 分分别来自 iOS 原生视觉、原生交互、辅助功能各 1 分，真机持续性能与跨设备复现 4 分，真实定位、外部 AI 和分享接收端验证合计 2 分。[运行验收](theme-catalog/README.md) · [性能证据](08-performance-report.md)
+
+## 六套经典主题的验收基线
 
 2026-12-01。本次按约定的八项权重评得 **91/100**，低于 95 分目标。19 个生产页面类所对应的 20 个业务屏已逐页审计并实施。共登记 20 项问题，19 项已修复复测，1 项 Android 启动与切页性能问题仍在跟踪。Android 和 HarmonyOS 已实际构建运行。跨平台最终验收仍需补齐 iOS、真机和外部服务的证据。
 

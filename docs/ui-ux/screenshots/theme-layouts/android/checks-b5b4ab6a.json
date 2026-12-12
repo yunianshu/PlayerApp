@@ -1,0 +1,100 @@
+{
+  "package": "com.runtrail.runtrail",
+  "version": "1.4.1",
+  "code": 39,
+  "apkSha256": "b5b4ab6a11dad7fe8f8305a80242901667284e9a4def0c91493e6599b1f8f459",
+  "certificateSha256": "0f5b7248a10cd3e052753dc66893ae824bf95d5314c81f03c3d051d621d5db61",
+  "accessibility": {
+    "bounds": "[32,868][748,964]",
+    "center": [
+      390,
+      916
+    ],
+    "label": "Mileage milestones",
+    "home": {
+      "file": "alpine-accessible-home.webp",
+      "pngSha256": "4358a0b2ad7e19a2d3a262057e14ff9a8589d28e744d0962d57b4682de1f8197",
+      "webpSha256": "856a5df4d2c5113215d4ee16420a141350d23d0bcd30093831ca048e64f92bd5",
+      "labels": [
+        "Mileage survey　11.30 – 12.06\nThis week\n0 km\nCumulative distance\nGoal 20 km\n11.30　0 km, 12.01　0 km, 12.02　0 km, 12.03　0 km, 12.04　0 km, 12.05　0 km, 12.06　0 km\n0 min\n0 runs\nNo runs this week\nLog a run to see your week here.",
+        "Mileage milestones",
+        "Add manually",
+        "Stats",
+        "Run history",
+        "Home",
+        "Courses",
+        "Stats",
+        "Start run",
+        "Me"
+      ]
+    },
+    "detail": {
+      "file": "alpine-accessible-detail.webp",
+      "pngSha256": "9ecdfd163dd0b7ecf7a3c24fcf02c1d89d850bf2f773b5b07f356677eca546fb",
+      "webpSha256": "194cc7058a42b141d9a6aa219f35f0fea395ae63fd387374e9a19e63649872b8",
+      "labels": [
+        "Back",
+        "Mileage milestones",
+        "Mileage survey　11.30 – 12.06\nCumulative distance\n11.30　0 km, 12.01　0 km, 12.02　0 km, 12.03　0 km, 12.04　0 km, 12.05　0 km, 12.06　0 km\nNo runs this week\nLog a run to see your week here.",
+        "Add manually"
+      ]
+    }
+  },
+  "metroCalendarToday": {
+    "calendar": {
+      "file": "metro-calendar.webp",
+      "pngSha256": "89b3e48bd1cf37a1a841f2084013ab31138925386f3d70777829714d36e9931d",
+      "webpSha256": "41b1c98287bef3d570deb7ab3f8bff3419a71ad7fa61d2252e16191150a53407",
+      "labels": [
+        "Back",
+        "2027厦门马拉松",
+        "Weekly training",
+        "Previous week",
+        "Next week",
+        "2026/11/30 – 12/6",
+        "This week planned mileage\nRunning days: 4 · other training days: 3\n11/30, Mo, Non-running training day\n12/1, Tu, Planned: 5 km\n12/2, We, today, Non-running training day\n12/3, Th, Planned: 8 km\n12/4, Fr, Non-running training day\n12/5, Sa, Planned: 5 km\n12/6, Su, Planned: 18 km\nRun\nNon-running day",
+        "This week · planned 36 km",
+        "Daily schedule",
+        "Collapsed",
+        "Mon\n休息恢复, Collapsed",
+        "Collapsed",
+        "Tue\n轻松跑\n5 km, Collapsed",
+        "Collapsed",
+        "Today\n休息恢复, Collapsed",
+        "Collapsed",
+        "Thu\n比赛配速练习\n8 km, Collapsed",
+        "Collapsed",
+        "Fri\n休息恢复, Collapsed",
+        "Collapsed",
+        "Sat\n轻松跑\n5 km, Collapsed",
+        "Today’s training\nToday",
+        "Schedule\nAll",
+        "Week plan\nWeek plan"
+      ]
+    },
+    "plan": {
+      "file": "metro-today-plan.webp",
+      "pngSha256": "189efdf62a13aba42dad13858d8e31169ef23ec33bd140d36de494d4c1d8bdd4",
+      "webpSha256": "cb1d7f2916c44dc06ad782caeb8f3979fd8b3483b79b3d7aeaabc39f7c1332a1",
+      "labels": [
+        "Back",
+        "RunTrail\n2027厦门马拉松",
+        "More training settings",
+        "Today’s training\n休息恢复\n保证睡眠，散步或休息；不补跑遗漏的训练。\nThis week  mileage\n36 km\n11/30, Mo, Non-running training day\n12/1, Tu, Planned: 5 km\n12/2, We, today, Non-running training day\n12/3, Th, Planned: 8 km\n12/4, Fr, Non-running training day\n12/5, Sa, Planned: 5 km\n12/6, Su, Planned: 18 km\nRun\nNon-running day",
+        "Previous day",
+        "12.2 Wed",
+        "Next day",
+        "Workout instructions",
+        "Mark workout complete",
+        "Tomorrow\n比赛配速练习",
+        "0, No runs yet · Running distance does not complete this workout\n2027厦门马拉松\n2027.01.10  Race day\n39\ndays to go\nPlan progress\n0 / 80 days\nTraining progress: completed 0 of 80 days\nGoal: 4:45–4:50（备选 5:00）",
+        "Record pain and fatigue",
+        "Today’s training\nToday",
+        "Schedule\nAll",
+        "Week plan\nWeek plan"
+      ]
+    },
+    "back": "Training guide"
+  },
+  "restored": "auto"
+}

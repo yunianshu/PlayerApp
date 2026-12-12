@@ -1,0 +1,17 @@
+const toolLayoutEnglish = <String, String>{
+  '本周进度': 'This week’s progress',
+  '周里程目标': 'Weekly distance goal',
+  '训练日历': 'Training calendar',
+  '跑步统计': 'Running stats',
+  '训练导航': 'Training guide',
+  '训练前': 'Before training',
+  '本周回顾': 'Week in review',
+  '查看训练安排': 'View your schedule',
+  '今日 · {0}': 'Today · {0}',
+  '跑前热身 / 跑后拉伸': 'Warm up / cool down',
+  '已跑 {0} / {1} km': '{0} of {1} km run',
+  '设置周目标': 'Set a weekly goal',
+  '累计 {0} 分钟': '{0} min total',
+  '{0} 次': '{0} runs',
+  '1 次': '1 run',
+};

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>跑迹 · 三种设计方向</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fafaf7;color:#202622;font:16px/1.6 "Microsoft YaHei","PingFang SC",sans-serif}
+main{max-width:1312px;margin:auto;padding:32px 4vw 64px}header{display:flex;align-items:center;gap:11px}header img{width:32px;height:32px;border-radius:6px}header strong{font-size:18px}
+h1{font-size:clamp(30px,4.2vw,55px);margin:22px 0 4px;letter-spacing:-.045em}p{margin:3px 0 18px;color:#484f48}
+.choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:24px 0 12px}
+.choices a{display:block;background:white;border:1px solid #c6c9bd;color:#1d271f;border-radius:7px;text-decoration:none;overflow:hidden}
+.choices a:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #30669a;outline-offset:2px}.choices img{width:100%;display:block;aspect-ratio:8/5;object-fit:cover}
+.caption{padding:13px 16px 16px;display:block}.caption strong{display:block;font-size:20px}.caption small{display:block;font-size:14px;color:#4d554e}
+details{margin:15px 0 32px}summary{width:fit-content;cursor:pointer;min-height:44px;line-height:44px;color:#385149;text-decoration:underline}.proof{width:min(100%,860px);display:block}
+.actual{border-top:1px solid #b6baad;display:grid;grid-template-columns:minmax(0,1fr) minmax(185px,280px);gap:32px;padding-top:30px;align-items:start}
+h2{font-size:28px;line-height:1.2;margin:0 0 12px}.form{display:flex;flex-wrap:wrap;gap:12px 16px;margin-bottom:22px}label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
+select{height:46px;max-width:100%;font:inherit;color:#1d271f;background:#fff;border:1px solid #777e73;border-radius:4px;padding:0 27px 0 8px}
+.actual img{width:100%;height:auto;border:1px solid #c2c7ba;display:block}.actual a{color:#23523d}
+@media(max-width:720px){main{padding:18px 16px 36px}.choices{grid-template-columns:1fr}.choices a{display:grid;grid-template-columns:40% 1fr;align-items:center}.caption{padding:7px 10px}.caption strong{font-size:18px}.actual{grid-template-columns:1fr;gap:10px}.actual img{width:min(100%,320px)}}
+</style>
+<main><header><img src="../app/assets/icon/icon.png" alt=""><strong>跑迹 RunTrail</strong></header>
+<h1>三种选课与跟练方向</h1><p>打开原型，比较两门课程，试一次暂停和换动作。</p>
+<section class="choices" aria-label="可操作原型">
+<a href="A-赛道分段.html"><img src="previews/A.png" alt="按动作时间分段的课程列表"><span class="caption"><strong>A　赛道分段</strong><small>在同一刻度上比较动作和用时</small></span></a>
+<a href="B-动作图鉴.html"><img src="previews/B.png" alt="通过真实动作组图比较热身和拉伸"><span class="caption"><strong>B　动作图鉴</strong><small>先看姿势，再跟着演示练习</small></span></a>
+<a href="C-随身秒表.html"><img src="previews/C.png" alt="用大数字呈现总时长和剩余秒数"><span class="caption"><strong>C　随身秒表</strong><small>运动中一眼读到剩余时间</small></span></a>
+</section>
+<details><summary>对照初稿与打磨后画面</summary><img class="proof" src="previews/初稿与打磨后.webp" alt="三个原型各自的第一轮与最后一轮截图"></details>
+<section class="actual"><div><h2>对照 16 套主题的实际界面</h2><p>下图来自 Flutter 运行截图。可以逐套查看 10 套新增主题和原有 6 套主题。</p>
+<div class="form"><label>主题<select id="theme"><optgroup label="新增主题">
+<option value="alpine">山野测绘</option><option value="harbor">港湾航图</option><option value="clay">红土跑道</option><option value="blueprint">工程蓝图</option><option value="stopwatch">琥珀秒表</option><option value="dusk">紫暮夜跑</option><option value="press">铅印晨报</option><option value="citrus">柑橘晨光</option><option value="metro">都市导视</option><option value="plum">梅色花笺</option>
+</optgroup><optgroup label="经典主题"><option value="light">清透玻璃</option><option value="dark">高燃运动</option><option value="editorial">编辑风</option><option value="readout">起跑读数</option><option value="rhythm">周节奏</option><option value="journal">训练手账</option></optgroup></select></label>
+<label>页面<select id="route"><option value="courses">课程</option><option value="course">课程跟练</option><option value="home">首页</option><option value="stats">统计</option><option value="running">跑步中</option><option value="schedule-week">周计划</option></select></label></div>
+<p><a href="../docs/ui-ux/design/review-2026-12/weekly-overview.webp">同时查看 10 套周里程卡设计</a></p></div><img id="runtime" src="../docs/ui-ux/theme-catalog/pages/alpine/courses.png" alt="山野测绘主题的课程实装截图"></section>
+</main>
+<script>
+const theme = document.querySelector('#theme'), route = document.querySelector('#route'), capture = document.querySelector('#runtime');
+function refresh(){
+  capture.src='../docs/ui-ux/theme-catalog/pages/'+theme.value+'/'+route.value+'.png';
+  capture.alt=theme.selectedOptions[0].text+'主题的'+route.selectedOptions[0].text+'实装截图';
+}
+theme.addEventListener('change',refresh);route.addEventListener('change',refresh);
+</script></html>

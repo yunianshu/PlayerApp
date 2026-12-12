@@ -1,0 +1,90 @@
+{
+  "alpine": {
+    "before": {
+      "clock": {
+        "contrast": 1.14,
+        "foreground": "light"
+      },
+      "systemIcons": {
+        "contrast": 1.14,
+        "foreground": "light"
+      }
+    },
+    "after": {
+      "clock": {
+        "contrast": 18.07,
+        "foreground": "dark"
+      },
+      "systemIcons": {
+        "contrast": 18.05,
+        "foreground": "dark"
+      }
+    }
+  },
+  "press": {
+    "before": {
+      "clock": {
+        "contrast": 1.12,
+        "foreground": "light"
+      },
+      "systemIcons": {
+        "contrast": 1.11,
+        "foreground": "light"
+      }
+    },
+    "after": {
+      "clock": {
+        "contrast": 18.44,
+        "foreground": "dark"
+      },
+      "systemIcons": {
+        "contrast": 18.47,
+        "foreground": "dark"
+      }
+    }
+  },
+  "citrus": {
+    "before": {
+      "clock": {
+        "contrast": 1.09,
+        "foreground": "light"
+      },
+      "systemIcons": {
+        "contrast": 1.08,
+        "foreground": "light"
+      }
+    },
+    "after": {
+      "clock": {
+        "contrast": 18.87,
+        "foreground": "dark"
+      },
+      "systemIcons": {
+        "contrast": 18.89,
+        "foreground": "dark"
+      }
+    }
+  },
+  "blueprint": {
+    "before": {
+      "clock": {
+        "contrast": 14.17,
+        "foreground": "light"
+      },
+      "systemIcons": {
+        "contrast": 14.21,
+        "foreground": "light"
+      }
+    },
+    "after": {
+      "clock": {
+        "contrast": 14.18,
+        "foreground": "light"
+      },
+      "systemIcons": {
+        "contrast": 14.21,
+        "foreground": "light"
+      }
+    }
+  }
+}

@@ -203,7 +203,7 @@ class _PacingGoalCardState extends State<PacingGoalCard> {
                 key: const ValueKey('home-pacing-forecast'),
                 onPressed: () => showPacingForecast(context),
                 icon: const Icon(Icons.calculate_outlined, size: 18),
-                label: Text('配速预测完赛表'.tr),
+                label: Text('跑前配速计算器'.tr),
               ),
             ),
           ),
@@ -505,7 +505,7 @@ class _PacingGoalSheetState extends State<_PacingGoalSheet> {
                 child: TextButton.icon(
                   onPressed: () => showPacingForecast(context),
                   icon: const Icon(Icons.calculate_outlined, size: 18),
-                  label: Text('配速预测完赛表'.tr),
+                  label: Text('跑前配速计算器'.tr),
                 ),
               ),
               if (_error != null) ...[

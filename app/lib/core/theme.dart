@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 
 import 'theme_controller.dart';
 
+part 'theme_collection.dart';
+
 /// 全局圆角默认值：只用于 const 构造等拿不到主题的位置。
 /// 能拿到 AppPalette 的地方一律用 c.radius / c.chipRadius。
 abstract final class AppRadius {
@@ -33,10 +35,9 @@ enum ButtonLook { gradient, solid, ink }
 enum RowLeading { iconCircle, dot, date }
 
 /// 主卡上的标志性纹样。
-enum HeroOrnament { none, arc, track }
+enum HeroOrnament { none, arc, track, contour, grid, lanes }
 
-/// 训练页「今日」主卡的版式。六套主题共用同一份课表，只是组织方式不同：
-/// 起跑读数用刻度尺读数，训练手账用大日期，其余四套用主卡。
+/// 各套主题共享同一份课表，分别以主卡、刻度读数或日记日期组织信息。
 enum TrainingLayout { card, readout, journal }
 
 /// 主卡里的指标：环形 / 无框文字 / 色块 / 竖线分栏。
@@ -45,7 +46,7 @@ enum HeroStatLook { rings, plain, boxed, ruled }
 /// 主卡的进度表达：进度条 / 刻度尺 / 不显示。
 enum HeroProgress { bar, ruler, none }
 
-/// 六套主题调色板，同时承载材质、字体与形状令牌。
+/// 全局主题的配色、材质、字体与形状令牌。
 /// 页面只读取这里的令牌，不判断当前是哪套主题。
 class AppPalette {
   final Color bg, surface, surface2;
@@ -61,6 +62,8 @@ class AppPalette {
 
   // —— 结构令牌 ——
   final AppThemeStyle style;
+  final TrainingLayout trainingLayout;
+  final bool usesCourseAtlas;
   final double radius, chipRadius, barRadius;
   final double? heroRadius;
   final CardLook cardLook;
@@ -178,6 +181,8 @@ class AppPalette {
     required this.ringA,
     required this.ringB,
     required this.style,
+    this.trainingLayout = TrainingLayout.card,
+    this.usesCourseAtlas = false,
     required this.radius,
     required this.chipRadius,
     required this.barRadius,
@@ -234,11 +239,19 @@ class AppPalette {
     this.trainingNavLabels = const ['今日', '全部', '周计划'],
   });
 
-  static const _darkStyles = {AppThemeStyle.dark, AppThemeStyle.readout};
+  static const _darkStyles = {
+    AppThemeStyle.dark,
+    AppThemeStyle.readout,
+    AppThemeStyle.blueprint,
+    AppThemeStyle.stopwatch,
+    AppThemeStyle.dusk,
+  };
   static const _cjk = ['Noto Sans SC'];
 
-  /// 六套主题，顺序与选择器一致。
-  static const List<AppPalette> values = [light, dark, editorial, readout, rhythm, journal];
+  /// 顺序与选择器一致，已有六套主题保留原位置。
+  static final List<AppPalette> values = List.unmodifiable([
+    light, dark, editorial, readout, rhythm, journal, ..._collectionPalettes,
+  ]);
 
   static AppPalette of(AppThemeStyle style) => values[style.index];
 
@@ -276,12 +289,6 @@ class AppPalette {
     NavLook.pill => accentSoft,
     NavLook.glass when cardLook == CardLook.shadow => surface,
     _ => const Color(0x00000000),
-  };
-
-  TrainingLayout get trainingLayout => switch (style) {
-    AppThemeStyle.readout => TrainingLayout.readout,
-    AppThemeStyle.journal => TrainingLayout.journal,
-    _ => TrainingLayout.card,
   };
 
   /// 直角主题：卡片圆角不超过 4（起跑读数、训练手账）。
@@ -567,6 +574,7 @@ class AppPalette {
   /// 「起跑读数」：石墨底 + 运动橙 + 鼠尾草绿，刻度读数，直角平面。
   static const readout = AppPalette(
     style: AppThemeStyle.readout,
+    trainingLayout: TrainingLayout.readout,
     bg: Color(0xFF161815),
     surface: Color(0xFF1B1D19),
     surface2: Color(0xFF242720),
@@ -736,6 +744,7 @@ class AppPalette {
   /// 「训练手账」：米白纸张 + 墨色 + 朱红批注，横线分节，楷体标题。
   static const journal = AppPalette(
     style: AppThemeStyle.journal,
+    trainingLayout: TrainingLayout.journal,
     bg: Color(0xFFF4F4EE),
     surface: Color(0xFFFBFBF8),
     surface2: Color(0xFFECEDE6),
@@ -821,7 +830,7 @@ class AppPalette {
   );
 }
 
-/// 快捷取色：context.colors（跟随 ThemeController，支持六套主题）。
+/// 快捷取色：context.colors 随 ThemeController 更新。
 /// 树上没有 ThemeController 时按当前 Material 主题反查调色板。
 extension PaletteX on BuildContext {
   /// Non-listening access for tap handlers and asynchronous callbacks.
@@ -1042,6 +1051,7 @@ ThemeData _buildTheme(AppThemeStyle style) {
       bodyColor: p.textPrimary,
       displayColor: p.textPrimary,
       fontFamily: p.bodyFont,
+      fontFamilyFallback: p.bodyFont == null ? null : const ['Noto Sans SC'],
     ),
     iconTheme: IconThemeData(color: p.textSecondary),
     appBarTheme: AppBarTheme(
@@ -1204,7 +1214,7 @@ TextStyle sectionStyle(
   double size = 15,
   Color? color,
   FontWeight weight = FontWeight.w700,
-}) => p.style == AppThemeStyle.journal
+}) => p.titleFont == 'Training Journal Kai'
     ? TextStyle(
         fontFamily: p.titleFont,
         fontFamilyFallback: p.titleFontFallback,
@@ -1233,7 +1243,7 @@ TextStyle titleStyle(
   fontFamilyFallback: const ['Noto Sans SC'],
   fontSize: size,
   // 楷体只随包提供常规字重，标题靠字号建立层级，不做伪粗体。
-  fontWeight: p.style == AppThemeStyle.journal ? FontWeight.w400 : weight,
+  fontWeight: p.titleFont == 'Training Journal Kai' ? FontWeight.w400 : weight,
   color: color ?? p.textPrimary,
   height: 1.2,
 );
@@ -1408,3 +1418,6 @@ String formatPace(double? secPerKm) {
   final m = total ~/ 60, s = total % 60;
   return "$m'${s.toString().padLeft(2, '0')}\"";
 }
+
+String formatSpeedKmh(double? kmh) =>
+    kmh == null || !kmh.isFinite ? '—' : '${kmh.toStringAsFixed(1)} km/h';

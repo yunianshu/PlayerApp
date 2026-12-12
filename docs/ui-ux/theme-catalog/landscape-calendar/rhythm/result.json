@@ -1,0 +1,14 @@
+{
+  "theme": "rhythm",
+  "size": [
+    640,
+    320
+  ],
+  "scale": 2,
+  "language": "zh",
+  "exitCode": 0,
+  "scenes": [
+    "marathon"
+  ],
+  "missing": []
+}

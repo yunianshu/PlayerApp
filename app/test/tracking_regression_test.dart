@@ -230,7 +230,9 @@ void main() {
   });
   test('A06 split calculation must preserve distance beyond km boundary', () {
     final pts = [for (var i = 0; i <= 5; i++) point(i * 600.1, i * 120)];
-    expect(splitsOf(pts).length, 3);
+    final splits = splitsOf(pts);
+    expect(splits.where((s) => s.isFullKm), hasLength(3));
+    expect(splits.last.distanceM, closeTo(0.5, 0.001));
   });
   testWidgets('A07 countdown must still show 3 after 100 ms', (tester) async {
     await tester.pumpWidget(
@@ -386,8 +388,10 @@ void main() {
       emit(1500, 300);
       final splits = splitsOf(tracker.points);
       expect(tracker.distanceM, closeTo(1200, 0.01));
-      expect(splits.length, 1);
-      expect(splits.first.$2, closeTo(200, 0.01));
+      expect(splits, hasLength(2));
+      expect(splits.first.paceSecPerKm, closeTo(200, 0.01));
+      expect(splits.last.distanceM, closeTo(200, 0.01));
+      expect(splits.last.seconds, closeTo(40, 0.01));
       expect(await tracker.stop(), isNotNull);
       final draft = RunDraft.fromMap((await RunDraft.load())!.toMap())!;
       expect(draft.points[2].startsSegment, isTrue);

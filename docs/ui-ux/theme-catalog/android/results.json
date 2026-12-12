@@ -1,0 +1,100 @@
+{
+  "package": "com.runtrail.runtrail",
+  "api": "30",
+  "apkSha256": "958402b89ed2cc03a42c21e1ad4a8d63ceba7a32acba875e386e6eb8259ffc4f",
+  "captures": {
+    "light": "2c961f221d6093ed3d59e7b056b4c4c75bbca7fd323c86742fd21a937bf11664",
+    "dark": "724e972fcf7f44631d037f68c389a23a9346afdcfbae0911db388f9c11b44955",
+    "editorial": "4f4f3148365b190c2caae308cb882738f3de9bd690f39ffe7f4b4625212838b0",
+    "readout": "6c6d7b6e29284e21e6956cad746cb47f0506cce2de4ef8a7f1b1afa83628cc01",
+    "rhythm": "4f7f3fd2947bbb41ebbb8ea53fd68d441ac054281383653f31f894300bd4d918",
+    "journal": "5bcc04a8f5ffd1032bcd9c3b13a2eb60f4d7dea57a21d0142edec37a3379f19d",
+    "alpine": "127b337783ea2b317a009464b86d2503010137595abe6e65e923ad2891519d29",
+    "harbor": "209c1bd92c8baf1ad563a06a704f53a453bd9c9ef5b7ec2ba8f3a2a3b218554c",
+    "clay": "dad521af184a8f3642a75e79fb8d1339b3addeca15d1dbf1bd79369d09b02787",
+    "blueprint": "297d2c0d626e477566520d6347a555e9d58cf047397edb37a629ef1c213dbf13",
+    "stopwatch": "a14a872d885b296716f006e838329474f1dcf202528a681fce36ebacf2bd5ad2",
+    "dusk": "e5a633119bb8ecbf6e4b482c5e387f13ee11810ab31f9af225ba804d968e56d0",
+    "press": "fd531d7308a65613dda9c1da14ce24c1c8853546526f2ba9ea3c52ed1dcc483e",
+    "citrus": "20841d41238b401e50272ed448b386f1783980bd2df1096c67db921bf3341dcf",
+    "metro": "c59b9ff047e3d82427ec47516ab530911ad15665e8fa86713842f00cd683ecaa",
+    "plum": "7c0be7af78e32af70b6f64410591a06ebb4b538946f68aaf3bbfe7db0bfac94d"
+  },
+  "restored": "auto",
+  "atlas": {
+    "atlas/alpine/courses": "4e411b4fe76fef3c489a18eff7d404d0afd1d6c03f85dd9bc52d729fd9db064b",
+    "atlas/alpine/course": "6ad81ce1940e8bab7168eea6b7d5c0682df1b81003cda0d8556add8b2c312f11",
+    "atlas/harbor/courses": "e54952cfb392a50e52f0fb710939c2fea7f68c6cd28cbfdba9b34267593625bd",
+    "atlas/harbor/course": "9161a7c4aa5e026e7b97ca26e5dbf3138d5f55b14022e59ec7379e5705488f5c",
+    "atlas/clay/courses": "bf36bf365f7e1a64b0556532ef3a793c55426fd6d173b23621bda7a165dd686d",
+    "atlas/clay/course": "870c8f0745e88bc73a2c4061e4bab067c56af0915b7a653888765dca12b3343d",
+    "atlas/blueprint/courses": "3c81bca0f0f6678ee88fa06e846d3f9df7d6be91b09c80bd7eec4860322c5157",
+    "atlas/blueprint/course": "be35cbe884facdadd15f3b66d0fad78c524a4d33df15fb788679925b2fedf06e",
+    "atlas/stopwatch/courses": "673a218c7cbf0dc6d509dcd844ecd27c7d195e84406232e275bedfb890d9bfc0",
+    "atlas/stopwatch/course": "bb87d2fa53572dae8f9c083556b53e14e0956f557166f805758520bc82f1aa3f",
+    "atlas/dusk/courses": "f9311fa3594fc77744115c3bff707a26eba6eca6b9464be019223a15906801cb",
+    "atlas/dusk/course": "3dad5f2e30aa3c4dff205c5e0a6b4a5ed7febe53013e03f3d1b859729c1adaac",
+    "atlas/press/courses": "16a1e1f5fcb2be9a0481e4d456ca1a53e94459e2ab1bf445d2fba65ef29ad633",
+    "atlas/press/course": "2942191ee9e022f2510e877a990d0ff608f55da1c51ffb68205c268f236419b2",
+    "atlas/citrus/courses": "bd78dc4e79ff5ae2ab9404fd4f60c383975bc1e71e40b554e0711e37f6593867",
+    "atlas/citrus/course": "2d93bd0515d14de4a7a3fec272c0e43af9a24ac14427066c85b9179cc2ec6884",
+    "atlas/metro/courses": "e10825bdcf7a1897a3a5de1998b56f62fd5b12cdef6e2cfb4a051b28d543a2fa",
+    "atlas/metro/course": "410cf27599ed0a064385af90f1157242bd4362bb2c16cb8b47c43d5ec51d813f",
+    "atlas/plum/courses": "939096904e31095ad613d75ecad411bdf57baf72c687f31b1242a249b48b6590",
+    "atlas/plum/course": "b0509279d9eb453d59e837f5c95d648af1e5430310aaca7fd21d4dfba5c680a3"
+  },
+  "androidWaitPrompts": 0,
+  "weightEditor320": "33e92a62b1d5fcc6480ac125081aa96622c7a4d7d901644ddaec0b9a87b22173",
+  "backgroundPercentWithin8": {
+    "light": 22.1,
+    "dark": 20.5,
+    "editorial": 56.3,
+    "readout": 71.4,
+    "rhythm": 23.8,
+    "journal": 34.3,
+    "alpine": 29.5,
+    "harbor": 23.7,
+    "clay": 27.3,
+    "blueprint": 20.8,
+    "stopwatch": 21.8,
+    "dusk": 20.2,
+    "press": 45.9,
+    "citrus": 24.3,
+    "metro": 22.6,
+    "plum": 31.6
+  },
+  "appVersion": "1.4.0+37",
+  "supersededNarrow37": {
+    "captures": {
+      "atlas/narrow/courses": "09e9cb7b6be6998cfcfce9ec1d08f1e51e4d4774018809cf8a23cb04f36ecc34",
+      "atlas/narrow/course": "f749f0729cc4f4c1efeca1ff95d4546708c275a65a72f8e0889c56fcff86afcb",
+      "atlas/narrow/paused": "a4c809789f44a74e445a426d15428276b31c073632ace091985171c2aaf6c8f9",
+      "atlas/narrow/right": "cf023b4cd8f680546dcc1bd24649692d7a23c58969cf2f49789683135288d1cf"
+    },
+    "photoBand": {
+      "topInclusive": 464,
+      "bottomInclusive": 582,
+      "heightPx": 119,
+      "heightDp": 59.5
+    }
+  },
+  "englishNarrow38": {
+    "appVersion": "1.4.0+38",
+    "apkSha256": "652b380e65acf96a4086bde51ba6b90eb808b44db47910d73e7be64c890e3dfb",
+    "captures": {
+      "atlas/narrow/courses": "02e29265c541467d33effe74eab8a22f2e8c9aca3f3adcd06b712515324e4d99",
+      "atlas/narrow/course": "8da6d270b8f91ecebea6c02da43e0a794821c8b49b718af26c559a34935e0dd3",
+      "atlas/narrow/paused": "c1e10b86fe0400054583115f1fdc87d3dc3add515504ec34ba17022b34a871b9",
+      "atlas/narrow/right": "201353863abc17b977eb8307bdf9026a31e93aa18c9dff12038d7f06b63f5a68"
+    },
+    "androidWaitPrompts": 0,
+    "restored": "auto",
+    "photoBand": {
+      "topInclusive": 376,
+      "bottomInclusive": 787,
+      "heightPx": 412,
+      "heightDp": 206.0
+    },
+    "scalePxPerDp": 2
+  }
+}

@@ -227,14 +227,7 @@ void main() {
     expect(find.byType(GoalDialog), findsNothing);
   });
 
-  for (final mode in [
-    AppThemeMode.light,
-    AppThemeMode.dark,
-    AppThemeMode.editorial,
-    AppThemeMode.readout,
-    AppThemeMode.rhythm,
-    AppThemeMode.journal,
-  ]) {
+  for (final mode in AppThemeMode.values.where((m) => m != AppThemeMode.auto)) {
     testWidgets('320px navigation works in ${mode.name} theme', (tester) async {
       tester.view.physicalSize = const Size(320, 800);
       tester.view.devicePixelRatio = 1;

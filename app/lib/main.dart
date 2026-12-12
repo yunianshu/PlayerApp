@@ -18,7 +18,7 @@ import 'pages/history_page.dart';
 import 'pages/home_page.dart';
 import 'pages/profile_page.dart';
 import 'pages/running_page.dart';
-import 'pages/stats_page.dart';
+import 'pages/theme_layouts/theme_landing_page.dart';
 import 'services/run_tracker.dart';
 import 'services/run_draft.dart';
 import 'services/live_pacing_coach.dart';
@@ -200,7 +200,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
   late final _pages = [
     // 首页与统计内容对调：启动即见数据统计；原首页内容移至"统计"tab。
-    const StatsPage(),
+    ThemeLandingPage(openCourses: () => setState(() => _index = 1)),
     const CoursesPage(),
     HomePage(
       // 历史 tab 已让位给课程；全部记录从列表页"全部"以路由进入。

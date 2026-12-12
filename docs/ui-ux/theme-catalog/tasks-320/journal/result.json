@@ -1,0 +1,17 @@
+{
+  "theme": "journal",
+  "size": [
+    320,
+    640
+  ],
+  "scale": 2,
+  "language": "zh",
+  "exitCode": 0,
+  "scenes": [
+    "course",
+    "courses",
+    "running",
+    "weight-editor"
+  ],
+  "missing": []
+}

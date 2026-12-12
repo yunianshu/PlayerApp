@@ -191,7 +191,7 @@ void main() {
     });
   }
 
-  testWidgets('外观主题选择器列出自动模式与六套主题，选择后立即生效并保存', (tester) async {
+  testWidgets('外观主题选择器列出自动模式与所有主题，滚动选择后立即生效并保存', (tester) async {
     tester.view.physicalSize = const Size(390, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -211,11 +211,10 @@ void main() {
         );
       }
       expect(find.byKey(const ValueKey('theme-option-跟随时间自动')), findsOneWidget);
-      await tester.tap(
-        find
-            .byKey(ValueKey('theme-option-${option.style.label}'))
-            .hitTestable(),
-      );
+      final optionCard = find.byKey(ValueKey('theme-option-${option.style.label}'));
+      await tester.ensureVisible(optionCard);
+      await tester.pumpAndSettle();
+      await tester.tap(optionCard.hitTestable());
       await tester.pumpAndSettle();
       expect(controller.mode.name, option.style.name);
       expect(controller.effectiveStyle, option.style);

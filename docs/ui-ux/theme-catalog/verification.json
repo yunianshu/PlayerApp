@@ -1,0 +1,121 @@
+{
+  "appVersion": "1.4.0+38",
+  "flutter": "3.47.5",
+  "dart": "3.13.4",
+  "frameworkTests": {
+    "command": "flutter test --no-pub --concurrency=4 -r expanded",
+    "passed": 1061,
+    "failed": 0,
+    "elapsed": "03:50"
+  },
+  "courseAtlasTests": {
+    "command": "flutter test --no-pub -r expanded test/course_atlas_workflows_test.dart",
+    "passed": 44,
+    "failed": 0
+  },
+  "pencilContract": {
+    "command": "flutter test --no-pub -r expanded design_preview/design_contract_test.dart",
+    "passed": 17,
+    "failed": 0
+  },
+  "analyzer": {
+    "command": "flutter analyze --no-pub",
+    "issues": 0
+  },
+  "screenshots": {
+    "pages": {
+      "width": 390,
+      "height": 844,
+      "themes": 16,
+      "frames": 336
+    },
+    "tasks-320": {
+      "width": 320,
+      "height": 640,
+      "themes": 16,
+      "frames": 64
+    },
+    "landscape-calendar": {
+      "width": 640,
+      "height": 320,
+      "themes": 16,
+      "frames": 16
+    }
+  },
+  "checkedFiles": {
+    "app/lib/pages/courses_page.dart": "aba778b2a2324cd02985776e5ee3d5cb73e800ab448f585c2eca47331b06ece4",
+    "app/lib/pages/course_page.dart": "c1ccd1a49dc6f5ad5afc063b0f59db8b51c09c1b2c464d0cad5b0d8c0b6eeba2",
+    "app/lib/pages/body_weight_page.dart": "b5503f3bb26c21625e1e16c9edac05ad9b381065bf78d4e9a96f99eb86221a60",
+    "app/lib/core/theme.dart": "05ad8a2cd903dc52a01a725fc8b6242eb0d96f07ebc0f0409fdf956f1a9281da",
+    "app/test/course_atlas_workflows_test.dart": "b73eb301cf18742a8a776e594ee0402351ed042e7cc55b2f1931f43e30629d78",
+    "app/test/theme_catalog_workflows_test.dart": "c3b582c00e2930e141117438bdd05c5a6d2e717f81d34f4ccfc6124bfc0e2a4c"
+  },
+  "android": {
+    "api": 30,
+    "release": "11",
+    "standardBuild": {
+      "version": "1.4.0+37",
+      "apkSha256": "958402b89ed2cc03a42c21e1ad4a8d63ceba7a32acba875e386e6eb8259ffc4f",
+      "homes": 16,
+      "atlas390": 20,
+      "weight320": 1,
+      "originalEnglishPlayer": 1
+    },
+    "narrowBuild": {
+      "version": "1.4.0+38",
+      "apkSha256": "652b380e65acf96a4086bde51ba6b90eb808b44db47910d73e7be64c890e3dfb",
+      "englishAtlas320": 4,
+      "autoRestored": true,
+      "systemWaitPrompts": 0
+    }
+  },
+  "combinedThemeAndCourseTests": {
+    "passed": 110,
+    "failed": 0,
+    "command": "flutter test --no-pub --concurrency=1 -r expanded test/course_atlas_workflows_test.dart test/theme_catalog_workflows_test.dart"
+  },
+  "chineseScreenshotProvenance": {
+    "sourceVersion": "1.4.0+37",
+    "capturedCoursePageSha256": "d4b17768c2fd6b4b8141fd9e942354cc27e186379851326704889af5fc479d03",
+    "unchangedAt38": [
+      "pages/plum/course.png",
+      "tasks-320/plum/course.png"
+    ],
+    "comparison": "identical PNG bytes at 390dp and at 320dp / 200%"
+  },
+  "english320": {
+    "fontScale": 2,
+    "safeInsetsDp": [
+      24,
+      48
+    ],
+    "minimumPhotoHeightDp": 144,
+    "bundledFontsVisibleDp": {
+      "alpine": 206.0,
+      "harbor": 206.0,
+      "clay": 206.0,
+      "blueprint": 206.0,
+      "stopwatch": 206.0,
+      "dusk": 206.0,
+      "press": 206.0,
+      "citrus": 206.0,
+      "metro": 206.0,
+      "plum": 206.0
+    },
+    "fallbackFontsVisibleDp": {
+      "alpine": 206.0,
+      "harbor": 206.0,
+      "clay": 148.0,
+      "blueprint": 206.0,
+      "stopwatch": 148.0,
+      "dusk": 148.0,
+      "press": 148.0,
+      "citrus": 206.0,
+      "metro": 206.0,
+      "plum": 148.0
+    },
+    "native37VisibleDp": 59.5,
+    "native38VisibleDp": 206.0,
+    "measurement": "Flutter intersects the fitted source-image destination with the scrolling viewport and safe screen. Native counts the pale blue photo-background scanlines against the Plum Letter surface at two physical pixels per dp."
+  }
+}

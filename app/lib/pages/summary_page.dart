@@ -20,10 +20,40 @@ import '../widgets/common.dart';
 import '../widgets/route_painter.dart';
 import 'home_page.dart' show formatRunTime;
 
-/// 每公里分段配速（秒/公里），由轨迹点计算。
-List<(int, double)> splitsOf(List<RunPoint> pts) {
+const _splitEpsilonM = 1e-8;
+
+class RunSplit {
+  const RunSplit(this.kmIndex, this.distanceM, this.seconds);
+
+  final int kmIndex;
+  final double distanceM;
+  final double seconds;
+
+  bool get isFullKm => distanceM == 1000;
+  double get paceSecPerKm => seconds / (distanceM / 1000);
+  double get speedKmh => distanceM * 3.6 / seconds;
+
+  String get distanceLabel {
+    if (isFullKm) return '$kmIndex km';
+    final meters = (distanceM + _splitEpsilonM).floor();
+    return '末段 {0} m'.trArgs([meters == 0 ? '<1' : meters]);
+  }
+
+  static double? fastestFullKmPace(List<RunSplit> splits) {
+    double? fastest;
+    for (final split in splits) {
+      if (split.isFullKm && (fastest == null || split.seconds < fastest)) {
+        fastest = split.seconds;
+      }
+    }
+    return fastest;
+  }
+}
+
+/// 每公里切段，最后不足一公里时保留实际距离和用时。
+List<RunSplit> splitsOf(List<RunPoint> pts) {
   if (pts.length < 2) return const [];
-  final result = <(int, double)>[];
+  final result = <RunSplit>[];
   double seg = 0, seconds = 0;
   int kmIdx = 1;
   for (var i = 1; i < pts.length; i++) {
@@ -35,19 +65,20 @@ List<(int, double)> splitsOf(List<RunPoint> pts) {
         : b.time.difference(a.time).inMilliseconds;
     if (!d.isFinite || d <= 0 || ms <= 0) continue;
     var remaining = d;
-    while (remaining > 1e-8) {
+    while (remaining > _splitEpsilonM) {
       final needed = 1000 - seg;
       final take = remaining < needed ? remaining : needed;
       seg += take;
       seconds += ms / 1000 * take / d;
       remaining -= take;
-      if (seg >= 1000 - 1e-8) {
-        result.add((kmIdx++, seconds));
+      if (seg >= 1000 - _splitEpsilonM) {
+        result.add(RunSplit(kmIdx++, 1000, seconds));
         seg = 0;
         seconds = 0;
       }
     }
   }
+  if (seg > _splitEpsilonM) result.add(RunSplit(kmIdx, seg, seconds));
   return result;
 }
 
@@ -75,7 +106,7 @@ class _SummaryPageState extends State<SummaryPage> {
   bool _saved = false;
   bool _saving = false;
   bool _discarding = false;
-  List<(int, double)>? _splitsCache;
+  List<RunSplit>? _splitsCache;
   List<RunPoint>? _displayCache;
 
   @override
@@ -138,7 +169,7 @@ class _SummaryPageState extends State<SummaryPage> {
     unawaited(TtsService.speak(text));
   }
 
-  List<(int, double)> get _splits => _splitsCache ??= splitsOf(widget.points);
+  List<RunSplit> get _splits => _splitsCache ??= splitsOf(widget.points);
 
   /// 绘制用抽稀轨迹：长距离总结页海报/地图不再整段重绘卡顿。
   List<RunPoint> get _displayPoints =>
@@ -213,9 +244,7 @@ class _SummaryPageState extends State<SummaryPage> {
     final r = widget.record;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final splits = _splits;
-    final fastest = splits.isEmpty
-        ? null
-        : splits.reduce((a, b) => a.$2 < b.$2 ? a : b).$2;
+    final fastest = RunSplit.fastestFullKmPace(splits);
     return PopScope(
       // 未保存：返回手势先弹放弃确认，避免误触丢弃记录；
       // 已保存（含长按结束的自动保存）：直接返回。
@@ -456,10 +485,12 @@ class _SummaryPageState extends State<SummaryPage> {
 
   Widget _splitsCard(
     AppPalette c,
-    List<(int, double)> splits,
+    List<RunSplit> splits,
     double? fastest,
   ) {
-    final maxPace = splits.map((s) => s.$2).fold(0.0, (a, b) => a > b ? a : b);
+    final maxPace = splits
+        .map((s) => s.paceSecPerKm)
+        .reduce((a, b) => a > b ? a : b);
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -478,19 +509,21 @@ class _SummaryPageState extends State<SummaryPage> {
             ],
           ),
           const SizedBox(height: 12),
-          for (final (idx, secs) in splits)
+          for (final split in splits)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Row(
                 children: [
-                  SizedBox(
-                    width: 28,
+                  Expanded(
+                    flex: 2,
                     child: Text(
-                      '$idx km',
+                      split.distanceLabel,
                       style: TextStyle(fontSize: 11, color: c.textSecondary),
                     ),
                   ),
+                  const SizedBox(width: 6),
                   Expanded(
+                    flex: 4,
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(c.barRadius),
                       child: SizedBox(
@@ -499,10 +532,12 @@ class _SummaryPageState extends State<SummaryPage> {
                           children: [
                             Container(color: c.track),
                             FractionallySizedBox(
-                              widthFactor: (secs / maxPace).clamp(0.2, 1),
+                              widthFactor: (split.paceSecPerKm / maxPace)
+                                  .clamp(0.2, 1),
                               child: Container(
                                 // 最快一段用「今天 / 当前」的强调色，其余用浅一档的强调色。
-                                color: secs == fastest
+                                color: split.isFullKm &&
+                                        split.paceSecPerKm == fastest
                                     ? c.highlight
                                     : c.accentDeep,
                               ),
@@ -512,12 +547,27 @@ class _SummaryPageState extends State<SummaryPage> {
                       ),
                     ),
                   ),
-                  SizedBox(
-                    width: 44,
-                    child: Text(
-                      formatPace(secs),
-                      textAlign: TextAlign.right,
-                      style: numberStyle(c, size: 11, weight: FontWeight.w500),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    flex: 3,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          '${formatPace(split.paceSecPerKm)}/km',
+                          textAlign: TextAlign.right,
+                          style: numberStyle(
+                            c,
+                            size: 11,
+                            weight: FontWeight.w500,
+                          ),
+                        ),
+                        Text(
+                          formatSpeedKmh(split.speedKmh),
+                          textAlign: TextAlign.right,
+                          style: TextStyle(fontSize: 10, color: c.textSecondary),
+                        ),
+                      ],
                     ),
                   ),
                 ],

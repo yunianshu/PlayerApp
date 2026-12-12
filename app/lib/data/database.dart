@@ -182,6 +182,18 @@ class RunDatabase {
     return rows.map(RunRecord.fromMap).toList();
   }
 
+  /// Chronological sessions inside a half-open local calendar interval.
+  Future<List<RunRecord>> runsInRange(DateTime start, DateTime end) async {
+    final d = await db;
+    final rows = await d.query(
+      'runs',
+      where: 'start_ms >= ? AND start_ms < ?',
+      whereArgs: [start.millisecondsSinceEpoch, end.millisecondsSinceEpoch],
+      orderBy: 'start_ms ASC, id ASC',
+    );
+    return rows.map(RunRecord.fromMap).toList();
+  }
+
   /// Returns the selected local calendar month and whether any month has runs.
   Future<(List<RunRecord>, bool)> historyMonth(DateTime month) async {
     final d = await db;

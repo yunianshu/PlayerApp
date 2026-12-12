@@ -62,17 +62,23 @@ void main() {
         ),
       ),
     );
-    for (var i = 0; i < 8; i++) {
+    // SQLite completes on a real isolate. Wait until the home summary is built
+    // before opening a sheet over the home loading indicator.
+    final loadedSummary = find.text('本周里程');
+    for (var i = 0; i < 400 && loadedSummary.evaluate().isEmpty; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 50)),
       );
       await tester.pump(const Duration(milliseconds: 100));
     }
+    expect(loadedSummary, findsOneWidget);
 
     expect(find.byKey(const ValueKey('home-pacing-goal-card')), findsOneWidget);
     expect(find.text('本次目标'), findsOneWidget);
 
     final forecastEntry = find.byKey(const ValueKey('home-pacing-forecast'));
+    expect(find.text('跑前配速计算器'), findsOneWidget);
+    expect(find.text('配速预测完赛表'), findsNothing);
     await tester.ensureVisible(forecastEntry);
     await tester.tap(forecastEntry);
     await tester.pumpAndSettle();

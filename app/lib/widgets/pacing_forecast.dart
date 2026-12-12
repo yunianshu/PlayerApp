@@ -65,7 +65,7 @@ class _PacingForecastState extends State<_PacingForecast> {
                 children: [
                   Expanded(
                     child: Text(
-                      '配速预测完赛表'.tr,
+                      '跑前配速计算器'.tr,
                       style: theme.textTheme.titleLarge,
                     ),
                   ),

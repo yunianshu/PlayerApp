@@ -309,6 +309,22 @@ class CoachVoiceEvent {
 }
 
 /// 供跑步页实时展示的教练分析快照。
+enum PacingMilestoneStatus { planned, predicted, reached }
+
+class PacingMilestone {
+  final double distanceKm;
+  final bool isFinish;
+  final int? cumulativeSeconds;
+  final PacingMilestoneStatus status;
+
+  const PacingMilestone({
+    required this.distanceKm,
+    required this.isFinish,
+    required this.cumulativeSeconds,
+    required this.status,
+  });
+}
+
 class LivePacingSnapshot {
   final RunPacingGoal goal;
   final double progress;
@@ -322,6 +338,7 @@ class LivePacingSnapshot {
 
   /// 动态加权预计完赛总用时（秒）。
   final int? projectedFinishSec;
+  final List<PacingMilestone> milestones;
 
   /// 剩余里程准时完赛所需配速（秒/公里）；已跑完目标距离时为 null。
   final double? requiredRemainingPaceSec;
@@ -350,6 +367,7 @@ class LivePacingSnapshot {
     required this.phaseKey,
     required this.timeBankSec,
     required this.projectedFinishSec,
+    this.milestones = const [],
     required this.requiredRemainingPaceSec,
     required this.safetyFuseActive,
     required this.liveDeviation,
@@ -624,9 +642,11 @@ class LivePacingCoach {
           _intraDeviatingForSec = 0;
           final cur = _spokenPace(currentPaceSecPerKm, english);
           final tgt = _spokenPace(phase.idealSec, english);
-          final zh = '起步偏快，当前配速${_spokenPace(currentPaceSecPerKm, false)}，'
+          final zh =
+              '起步偏快，当前配速${_spokenPace(currentPaceSecPerKm, false)}，'
               '长距离注意压住呼吸，放慢到${_spokenPace(phase.idealSec, false)}左右';
-          final en = 'Fast start at $cur. Settle your breathing and ease back '
+          final en =
+              'Fast start at $cur. Settle your breathing and ease back '
               'toward $tgt per kilometer';
           _latestAdviceZh = '起步偏快，建议放慢至 ${formatPaceInput(phase.idealSec)}/km';
           _latestAdviceEn =
@@ -726,6 +746,7 @@ class LivePacingCoach {
         : 0.0;
     double? timeBank;
     int? projectedSec;
+    double? weightedRemPace;
     double? reqPace;
     var safetyFuse = false;
 
@@ -735,21 +756,22 @@ class LivePacingCoach {
       final avgPace = elapsedSeconds / kmNow;
       final recentPace = _recentPaceEstimate(avgPace);
       final remKm = math.max(0.0, goal.targetKm - kmNow);
-      if (remKm > 0.05) {
-        final weightedRemPace = 0.35 * avgPace + 0.65 * recentPace;
+      if (remKm > 0) {
+        weightedRemPace = 0.35 * avgPace + 0.65 * recentPace;
         projectedSec = (elapsedSeconds + remKm * weightedRemPace).round();
+      } else {
+        projectedSec = elapsedSeconds;
+      }
+      if (remKm > 0.05) {
         reqPace = (goal.targetDurationSec - elapsedSeconds) / remKm;
         if (goal.basePaceSecPerKm - reqPace > 22) {
           safetyFuse = true;
         }
-      } else {
-        projectedSec = elapsedSeconds;
       }
     }
 
     final defaultZh = switch (phase.phaseKey) {
-      'warmup' =>
-        '前程蓄力段 · 目标 ${formatPaceInput(phase.idealSec)}/km，压稳呼吸别抢跑',
+      'warmup' => '前程蓄力段 · 目标 ${formatPaceInput(phase.idealSec)}/km，压稳呼吸别抢跑',
       'cruise' => '中程巡航段 · 稳住 ${formatPaceInput(phase.idealSec)}/km 节奏',
       'kick' => '后程收尾段 · 体感轻松可提至 ${formatPaceInput(phase.idealSec)}/km',
       'zone' =>
@@ -777,6 +799,7 @@ class LivePacingCoach {
       phaseKey: phase.phaseKey,
       timeBankSec: timeBank,
       projectedFinishSec: projectedSec,
+      milestones: _milestones(kmNow, elapsedSeconds, weightedRemPace),
       requiredRemainingPaceSec: reqPace,
       safetyFuseActive: safetyFuse,
       liveDeviation: _liveDeviation,
@@ -785,6 +808,62 @@ class LivePacingCoach {
           ? (_latestAdviceEn ?? defaultEn)
           : (_latestAdviceZh ?? defaultZh),
       splits: splits,
+    );
+  }
+
+  List<PacingMilestone> _milestones(
+    double kmNow,
+    int elapsedSeconds,
+    double? weightedRemPace,
+  ) {
+    if (!goal.isActive) return const [];
+    final distances = [
+      for (final km in [5.0, 10.0, 20.0, 30.0])
+        if (km < goal.targetKm) km,
+      goal.targetKm,
+    ];
+    return List.unmodifiable([
+      for (final km in distances)
+        _milestone(km, kmNow, elapsedSeconds, weightedRemPace),
+    ]);
+  }
+
+  PacingMilestone _milestone(
+    double km,
+    double kmNow,
+    int elapsedSeconds,
+    double? weightedRemPace,
+  ) {
+    final isFinish = km == goal.targetKm;
+    if (kmNow >= km) {
+      // Whole-kilometre cumulative splits capture the crossing; the current
+      // elapsed time may already include distance beyond this checkpoint.
+      int? cumulative;
+      if (km == km.roundToDouble()) {
+        final index = km.toInt() - 1;
+        if (index >= 0 &&
+            index < _splits.length &&
+            _splits[index].kmIndex == km.toInt()) {
+          cumulative = _splits[index].cumulativeSeconds;
+        }
+      }
+      return PacingMilestone(
+        distanceKm: km,
+        isFinish: isFinish,
+        cumulativeSeconds: cumulative,
+        status: PacingMilestoneStatus.reached,
+      );
+    }
+    final pace = weightedRemPace;
+    return PacingMilestone(
+      distanceKm: km,
+      isFinish: isFinish,
+      cumulativeSeconds: pace == null
+          ? goal.plannedSecondsAtMeters(km * 1000).round()
+          : (elapsedSeconds + (km - kmNow) * pace).round(),
+      status: pace == null
+          ? PacingMilestoneStatus.planned
+          : PacingMilestoneStatus.predicted,
     );
   }
 
@@ -912,7 +991,8 @@ class LivePacingCoach {
           ? '${_spokenShortDiff(-diffTotal, true)} behind target, strong finish!'
           : 'right on your target time, textbook pacing!';
       final targetShown = _formatKm(goal.targetKm);
-      _latestAdviceZh = '已达成 $targetShown km 目标 · 总用时 ${formatClock(elapsedSeconds)}';
+      _latestAdviceZh =
+          '已达成 $targetShown km 目标 · 总用时 ${formatClock(elapsedSeconds)}';
       _latestAdviceEn =
           'Goal $targetShown km complete · ${formatClock(elapsedSeconds)}';
       return CoachVoiceEvent(
@@ -932,8 +1012,8 @@ class LivePacingCoach {
     final avgPace = elapsedSeconds / (distanceM / 1000);
     final recentPace = _recentPaceEstimate(avgPace);
     final weightedRemPace = 0.35 * avgPace + 0.65 * recentPace;
-    final projectedTotal = (elapsedSeconds + math.max(0, remKm) * weightedRemPace)
-        .round();
+    final projectedTotal =
+        (elapsedSeconds + math.max(0, remKm) * weightedRemPace).round();
 
     String statusZh;
     String statusEn;
@@ -992,8 +1072,7 @@ class LivePacingCoach {
           '目前落后较多，切勿猛冲硬追谨防拉伤，建议按${_spokenPace(safeHold, false)}稳住节奏，预计${_spokenClock(realisticFinish, false)}安全完赛';
       adviceVoiceEn =
           'Do not surge hard to chase the clock; hold a steady ${_spokenPace(safeHold, true)} for a strong ${_spokenClock(realisticFinish, true)} finish';
-      _latestAdviceZh =
-          '安全熔断 · 勿猛冲，稳在 ${formatPaceInput(safeHold)}/km 完赛';
+      _latestAdviceZh = '安全熔断 · 勿猛冲，稳在 ${formatPaceInput(safeHold)}/km 完赛';
       _latestAdviceEn =
           'Pace guard · hold steady ${formatPaceInput(safeHold)}/km, no surging';
     } else if (timeBank <= -15) {
@@ -1006,8 +1085,7 @@ class LivePacingCoach {
           '剩余$remShown公里每公里稳在${_spokenPace(targetNext, false)}即可追回，放松肩臂加快一点步频';
       adviceVoiceEn =
           'Hold ${_spokenPace(targetNext, true)} over the remaining $remShown km to get back on goal; relax shoulders and quicken cadence';
-      _latestAdviceZh =
-          '连续纠偏 · 下公里建议稳在 ${formatPaceInput(targetNext)}/km';
+      _latestAdviceZh = '连续纠偏 · 下公里建议稳在 ${formatPaceInput(targetNext)}/km';
       _latestAdviceEn =
           'Recovering · aim for ${formatPaceInput(targetNext)}/km next km';
     } else if (trend == PaceTrendKind.erratic) {
@@ -1039,16 +1117,14 @@ class LivePacingCoach {
           '已完成过半里程，配速控制很稳，下一公里继续保持${_spokenPace(nextPhase.idealSec, false)}';
       adviceVoiceEn =
           'Past halfway with steady splits; keep cruising at ${_spokenPace(nextPhase.idealSec, true)}';
-      _latestAdviceZh =
-          '过半稳健 · 继续保持 ${formatPaceInput(nextPhase.idealSec)}/km';
+      _latestAdviceZh = '过半稳健 · 继续保持 ${formatPaceInput(nextPhase.idealSec)}/km';
       _latestAdviceEn =
           'Past halfway · keep holding ${formatPaceInput(nextPhase.idealSec)}/km';
     } else {
       adviceVoiceZh = '节奏很稳，下一公里继续保持${_spokenPace(nextPhase.idealSec, false)}';
       adviceVoiceEn =
           'Smooth rhythm, keep holding ${_spokenPace(nextPhase.idealSec, true)} next kilometer';
-      _latestAdviceZh =
-          '配速达标 · 继续稳住 ${formatPaceInput(nextPhase.idealSec)}/km';
+      _latestAdviceZh = '配速达标 · 继续稳住 ${formatPaceInput(nextPhase.idealSec)}/km';
       _latestAdviceEn =
           'On target · keep steady at ${formatPaceInput(nextPhase.idealSec)}/km';
     }
@@ -1066,8 +1142,7 @@ class LivePacingCoach {
     );
   }
 
-  static String _formatKm(double km) =>
-      (km - km.roundToDouble()).abs() < 0.05
+  static String _formatKm(double km) => (km - km.roundToDouble()).abs() < 0.05
       ? km.round().toString()
       : km.toStringAsFixed(1);
 
@@ -1120,9 +1195,7 @@ class LivePacingCoach {
       return sec == 0 ? '$m minutes' : '$m minutes $sec seconds';
     }
     if (h > 0) {
-      return sec == 0
-          ? '$h小时$m分'
-          : '$h小时$m分${sec.toString().padLeft(2, '0')}秒';
+      return sec == 0 ? '$h小时$m分' : '$h小时$m分${sec.toString().padLeft(2, '0')}秒';
     }
     return sec == 0 ? '$m分钟' : '$m分${sec.toString().padLeft(2, '0')}秒';
   }

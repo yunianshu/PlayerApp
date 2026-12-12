@@ -72,7 +72,8 @@ Widget _app(Widget page, {double textScale = 1, bool reducedMotion = false}) =>
     );
 
 Future<void> _load(WidgetTester tester, {Finder? until}) async {
-  final attempts = until == null ? 10 : 100;
+  // SQLite runs outside the widget test's simulated clock.
+  final attempts = until == null ? 10 : 400;
   for (var i = 0; i < attempts; i++) {
     if (until != null && until.evaluate().isNotEmpty) return;
     await tester.runAsync(
@@ -191,12 +192,14 @@ void main() {
       tester.view.physicalSize = const Size(390, 844);
       addTearDown(tester.view.reset);
       await tester.pumpWidget(_app(const HomeShell()));
-      await _load(tester);
       // 首页 tab 渲染 StatsPage：问候语与品牌名。记录体重入口在统计 tab。
-      expect(find.text('跑迹 RunTrail').hitTestable(), findsOneWidget);
+      final homeHeading = find.text('跑迹 RunTrail').hitTestable();
+      await _load(tester, until: homeHeading);
+      expect(homeHeading, findsOneWidget);
       await tester.tap(find.text('统计').last);
-      await _load(tester);
-      expect(find.text('数据统计').hitTestable(), findsOneWidget);
+      final statsHeading = find.text('数据统计').hitTestable();
+      await _load(tester, until: statsHeading);
+      expect(statsHeading, findsOneWidget);
       await tester.tap(find.text('记录体重').hitTestable());
       await _load(tester);
       expect(find.byType(BodyWeightPage), findsOneWidget);

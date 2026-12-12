@@ -1,0 +1,22 @@
+/// Task-first home layouts. Source training-plan text remains in its original language.
+const Map<String, String> taskLayoutEnglish = {
+  '出门前': 'Before heading out',
+  '跑前': 'Before',
+  '跑后': 'After',
+  '周目标 {0} km': 'Goal: {0} km',
+  '比较两门课程': 'Compare courses',
+  '本周最近记录': 'Latest run this week',
+  '跑前准备': 'Pre-run prep',
+  '查看分段用时': 'View interval times',
+  '记录用时 {0}': 'Recorded time: {0}',
+  '记录 {0} 次': 'Runs: {0}',
+  '课程时长': 'Course time',
+  '{0} 个动作': '{0} moves',
+  '分段用时': 'Interval times',
+  '翻开今日手记': 'Open today’s journal',
+  '跑前与跑后': 'Before and after your run',
+  '跑步次数': 'Run count',
+  '今日手记': 'Today’s journal',
+  '计划里程 {0} km': 'Planned distance: {0} km',
+  '当天的跑步记录': 'Runs on this date',
+};

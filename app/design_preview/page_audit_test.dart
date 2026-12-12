@@ -14,6 +14,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:runtrail/core/i18n.dart';
+import 'package:runtrail/core/calendar.dart';
 import 'package:runtrail/core/launcher_icon_controller.dart';
 import 'package:runtrail/core/prefs.dart';
 import 'package:runtrail/core/theme.dart';
@@ -78,12 +79,16 @@ void main() {
     databaseFactory = databaseFactoryFfi;
     dbFolder = await Directory.systemTemp.createTemp('runtrail-page-audit-');
     await databaseFactory.setDatabasesPath(dbFolder.path);
-    final start = DateTime.now().subtract(const Duration(hours: 2));
+    final collectionWeek = Platform.environment['RUNTRAIL_AUDIT_WEEK'] == '1';
+    final now = DateTime.now();
+    final monday = Calendar.monday(now);
+    final start = collectionWeek ? DateTime(monday.year, monday.month, monday.day, 7)
+        : now.subtract(const Duration(hours: 2));
     final sample = RunRecord(
       start: start,
-      end: start.add(const Duration(minutes: 32)),
-      distanceM: 5100,
-      durationS: 1920,
+      end: start.add(Duration(minutes: collectionWeek ? 25 : 32)),
+      distanceM: collectionWeek ? 4000 : 5100,
+      durationS: collectionWeek ? 1500 : 1920,
       calories: 287,
       title: '河畔晨跑',
     );
@@ -99,6 +104,15 @@ void main() {
     }
     final id = await RunDatabase.instance.insertRun(sample, points);
     record = sample.copyWith(id: id);
+    if (collectionWeek) {
+      for (final (offset, hour, km, minutes) in [(2, 19, 5, 29), (5, 8, 6, 36)]) {
+        final day = Calendar.addDays(monday, offset.clamp(0, now.weekday - 1).toInt());
+        final at = DateTime(day.year, day.month, day.day, hour);
+        await RunDatabase.instance.insertRun(RunRecord(start: at,
+          end: at.add(Duration(minutes: minutes)), distanceM: km * 1000.0,
+          durationS: minutes * 60, calories: km * 58), const []);
+      }
+    }
     for (final name in ['Roboto', 'Noto Sans SC', 'Ahem']) {
       await (FontLoader(name)
             ..addFont(rootBundle.load('assets/fonts/NotoSansSC-Regular.ttf'))
@@ -185,7 +199,12 @@ void main() {
     ),
   };
   final statesOnly = Platform.environment['RUNTRAIL_AUDIT_STATES'] == '1';
-  final scenarios = statesOnly
+  final allScenes = {for (final name in cases.keys) name: name, ...reviewStatePages,
+    'theme-task': 'home'};
+  final requested = Platform.environment['RUNTRAIL_AUDIT_CASES']?.split(',');
+  final scenarios = requested != null
+      ? {for (final name in requested) name: allScenes[name]!}
+      : statesOnly
       ? reviewStatePages
       : {for (final page in cases.keys) page: page};
   for (final scenario in scenarios.entries) {
@@ -306,7 +325,37 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
       }
-      if (statesOnly) await openReviewState(tester, scenario.key);
+      if (reviewStatePages.containsKey(scenario.key)) {
+        await openReviewState(tester, scenario.key);
+      }
+      if (scenario.key == 'theme-task') {
+        final target = switch(mode) {
+          AppThemeMode.harbor => find.text('比较两门课程'.tr),
+          AppThemeMode.stopwatch => find.text('查看分段用时'.tr),
+          AppThemeMode.plum => find.text('翻开今日手记'.tr),
+          AppThemeMode.metro => find.byKey(const ValueKey('tool-metro-calendar')),
+          AppThemeMode.clay => find.byKey(const ValueKey('tool-clay-goal')),
+          _ => find.byKey(ValueKey('record-layout-open-${mode.name}')),
+        };
+        final origin = ModalRoute.of(tester.element(target))!;
+        await Scrollable.ensureVisible(tester.element(target), alignment: .45);
+        await tester.pumpAndSettle();
+        await tester.tap(target);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds:350));
+        for (var i = 0; i < 8; i++) {
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds:50)));
+          await tester.pump(const Duration(milliseconds:80));
+        }
+        expect(origin.isCurrent, isFalse);
+      }
+      if (entry.key == 'marathon' &&
+          Platform.environment['RUNTRAIL_AUDIT_FOCUS_CALENDAR'] == '1') {
+        final day = find.byKey(const ValueKey('training-day-2026-11-27'));
+        await Scrollable.ensureVisible(tester.element(day), alignment: .35);
+        await tester.pumpAndSettle();
+        expect(day.hitTestable(), findsOneWidget);
+      }
       expect(tester.takeException(), isNull);
       // flutter_tester uses Ahem for an unspecified primary family, including
       // Latin glyphs. Bind those spans to their app-declared fallback only for
@@ -343,6 +392,23 @@ void main() {
             .writeAsBytes(png!.buffer.asUint8List());
         image.dispose();
       });
+      if (scenario.key == 'theme-task' && mode == AppThemeMode.metro) {
+        await tester.tap(find.byKey(const ValueKey('training-open-today')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+        expect(find.byType(MarathonTrainingPage), findsOneWidget);
+        // Exercise the platform back action, including the route's pop policy.
+        await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+          SystemChannels.navigation.name,
+          SystemChannels.navigation.codec.encodeMethodCall(
+            const MethodCall('popRoute'),
+          ),
+          null,
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+        expect(find.byKey(const ValueKey('tool-metro-calendar')), findsOneWidget);
+      }
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 3));
     });

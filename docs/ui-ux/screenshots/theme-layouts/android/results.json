@@ -1,0 +1,365 @@
+{
+  "package": "com.runtrail.runtrail",
+  "versionName": "1.4.1",
+  "versionCode": 39,
+  "apkSha256": "e2ff9c4880b1777f4373637f0688746a7dff84d824e77246b4e456411645a7c2",
+  "certificateSha256": "0f5b7248a10cd3e052753dc66893ae824bf95d5314c81f03c3d051d621d5db61",
+  "api": "30",
+  "avd": "RunTrailVisualQA",
+  "deviceTime": "2026-12-02",
+  "captures": {
+    "alpine": {
+      "home": {
+        "file": "alpine-home.webp",
+        "pngSha256": "808c867888f931bb6c7822f391dc1b421a452e311e3681946ce725789d9450d3",
+        "webpSha256": "d58c20dcda37681507c696127460cdcfca0dd125a7bc96fc334de5af2eb5231f",
+        "labels": [
+          "Mileage survey　11.30 – 12.06\nThis week\n0 km\nCumulative distance\nGoal 20 km\n11.30　0 km, 12.01　0 km, 12.02　0 km, 12.03　0 km, 12.04　0 km, 12.05　0 km, 12.06　0 km\n0 min\n0 runs\nMileage milestones\nNo runs this week\nLog a run to see your week here.",
+          "Add manually",
+          "Stats",
+          "历史记录",
+          "Home",
+          "Courses",
+          "Stats",
+          "Start run",
+          "Me"
+        ]
+      },
+      "detail": {
+        "file": "alpine-detail.webp",
+        "pngSha256": "8d278d35c5fe2be3f5779a50675c4a4f71ffa01861b98e21f6c7508d97f542d6",
+        "webpSha256": "1b8b91836b06027c7e73b63a0943b5be2d904a10d5046c38fc879291ba070b08",
+        "labels": [
+          "Back",
+          "Mileage milestones",
+          "Mileage survey　11.30 – 12.06\nCumulative distance\n11.30　0 km, 12.01　0 km, 12.02　0 km, 12.03　0 km, 12.04　0 km, 12.05　0 km, 12.06　0 km\nNo runs this week\nLog a run to see your week here.",
+          "Add manually"
+        ]
+      }
+    },
+    "harbor": {
+      "home": {
+        "file": "harbor-home.webp",
+        "pngSha256": "19578c408f00234339cfdd8512b74e19cc377cc93b09bde0bb7fd02fbe9fa508",
+        "webpSha256": "55563fbc0e1ed0a8f3ad2025c0f79096b8e31b7c4c065c5bd748068369b3b799",
+        "labels": [
+          "Before heading out\nWed, Dec 2\nRunning courses\nPre-run warm-up\n6 moves · 03:20",
+          "Before",
+          "Start course",
+          "After",
+          "Today's plan\nRest and recovery",
+          "This week\n0.0 km\nGoal 20 km",
+          "Compare courses\nPre-run warm-up · Post-run stretch",
+          "Latest run this week\nNo records",
+          "历史记录",
+          "Home",
+          "Courses",
+          "Stats",
+          "Start run",
+          "Me"
+        ]
+      },
+      "detail": {
+        "file": "harbor-detail.webp",
+        "pngSha256": "5a1bb07d2dfa4cf774e6e8262a59b57a9a0a8820d11e0b2cdd363ee12910804b",
+        "webpSha256": "80fa08cefd6e7b86c232b882d9a111794086f32c36bb967fbb29b360cf039821",
+        "labels": [
+          "Back",
+          "Compare courses",
+          "Pre-run warm-up\n6 moves · 03:20\nDynamic moves to wake up joints and muscles before you run\nPost-run stretch\n10 moves · 04:00\nStatic stretches for the major muscle groups after you run",
+          "Start course",
+          "Start course"
+        ]
+      }
+    },
+    "clay": {
+      "home": {
+        "file": "clay-home.webp",
+        "pngSha256": "c22424b9b9972335eba800f0b0f7a2cd2a8dbc1378db8b7afac1c419b5594dfb",
+        "webpSha256": "f48844a30dab6baa99977fd27b716951c01f4ecccafcf9925832f09db5a96494",
+        "labels": [
+          "This week’s progress",
+          "Weekly distance goal\n0%\n0 / 20 km",
+          "Pre-run prep",
+          "Pre-run warm-up\n6 moves · 03:20, Start course",
+          "Training calendar\nToday · Rest and recovery",
+          "Running stats\n0 runs",
+          "历史记录",
+          "Home",
+          "Courses",
+          "Stats",
+          "Start run",
+          "Me"
+        ]
+      },
+      "detail": {
+        "file": "clay-detail.webp",
+        "pngSha256": "b2190cb4502b7be55baef6c47ae5c35fa238264494b0b269dd554a4146ca5f86",
+        "webpSha256": "1bc40c4fb56add37515b6988a542dadcd0d65571ec2d72dee21435c81249c367",
+        "labels": [
+          "Back",
+          "Stats",
+          "Good morning, Runner\n跑迹 RunTrail",
+          "W",
+          "M",
+          "Y",
+          "This month summary\n0.0\nkm\nRuns\n0\nTime\n00:00\nAvg pace\n--'--\"",
+          "Activity calendar\n0/28  days\nMo\nTu\nWe\nTh\nFr\nSa\nSu\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n1\n2\n3\n4\n5\n6",
+          "Last 8 weeks\nkm",
+          "Oct 12, 0.0 km",
+          "Oct 19, 0.0 km",
+          "Oct 26, 0.0 km",
+          "Nov 2, 0.0 km",
+          "Nov 9, 0.0 km",
+          "Nov 16, 0.0 km",
+          "Nov 23, 0.0 km",
+          "Nov 30, 0.0 km",
+          "Personal records\nFastest 1 km\n--\nFastest 5 km\n--\nFastest 10 km\n--\nLongest run\n--\nLongest time\n--\nNot enough data yet"
+        ]
+      }
+    },
+    "blueprint": {
+      "home": {
+        "file": "blueprint-home.webp",
+        "pngSha256": "7269b8bb019d4228dc12a638159926f732299e450525fde19476703b0102e7de",
+        "webpSha256": "cce53124f8cd97d5f42f9c13deb7dec61fb835c3548a8b8439ba7205c8c61d16",
+        "labels": [
+          "Weekly measurements　11.30 – 12.06\nRun measurements\n0 km\nGoal 20 km　0% complete\nNo runs this week\nLog a run to see your week here.\n0 min\n0 runs\nCompare individual runs",
+          "Add manually",
+          "Stats",
+          "历史记录",
+          "Home",
+          "Courses",
+          "Stats",
+          "Start run",
+          "Me"
+        ]
+      },
+      "detail": {
+        "file": "blueprint-detail.webp",
+        "pngSha256": "80d1dffff5096f60230d366ffc4ae7c14911f07c3088694aaf79d451fc7ff01f",
+        "webpSha256": "3a046eda94cbd140ede297ab0c351c2b3984dfe59157970499a744d459c7e6c9",
+        "labels": [
+          "Back",
+          "Compare measurements",
+          "Weekly measurements　11.30 – 12.06\nCompare measurements\nNo runs this week\nLog a run to see your week here.",
+          "By distance",
+          "By duration",
+          "Add manually"
+        ]
+      }
+    },
+    "stopwatch": {
+      "home": {
+        "file": "stopwatch-home.webp",
+        "pngSha256": "54ea05f6265265068b4988ee00a26d9f767a9f53c8d3c4e43e6f1e98db06ff1b",
+        "webpSha256": "10e73cb34aed8a5c5343050a5c8e0f5f50e76dd4e8bf1ccb7c8845c857b42541",
+        "labels": [
+          "Wed, Dec 2\nCourse time · 03:20 · 6 moves\nWeekly activity\nRecorded time: 00:00\nRuns: 0",
+          "Pre-run prep",
+          "Pre-run warm-up",
+          "Start course",
+          "View interval times",
+          "Today's plan\nRest and recovery",
+          "Post-run stretch\n04:00",
+          "This week\n0.0 / 20 km",
+          "Running courses",
+          "历史记录",
+          "Home",
+          "Courses",
+          "Stats",
+          "Start run",
+          "Me"
+        ]
+      },
+      "detail": {
+        "file": "stopwatch-detail.webp",
+        "pngSha256": "2dad88330a50b67b4bff8bc1c66eb2c86b28552c5029ca3beb7b6240ff6645c0",
+        "webpSha256": "170640f246633a0c9942d8f9d0a8af210c4f748963825a66bb8c8ac734ae27b3",
+        "labels": [
+          "Back",
+          "Interval times",
+          "Pre-run warm-up\n6 moves · 03:20\nJog in place\n00:00 – 00:30\nAnkle circles\n00:30 – 01:00\nJumping jacks\n01:00 – 01:30\nLunge with twist\n01:30 – 02:10\nHigh knees\n02:10 – 02:40\nDynamic hamstring stretch\n02:40 – 03:20",
+          "Start course"
+        ]
+      }
+    },
+    "dusk": {
+      "home": {
+        "file": "dusk-home.webp",
+        "pngSha256": "1390a491d11f3305d8b9536dc2f53078e678e6200824c58edcea515634e2dbb0",
+        "webpSha256": "306709d006934a79750c717435d2acfefe4c4a22c974b0cb7c0f0cc5ca105456",
+        "labels": [
+          "Weekly distance distribution　11.30 – 12.06\nAM and PM runs\n0 km　/　Goal 20 km\n0 min\n0 runs\nNo runs this week\nLog a run to see your week here.",
+          "AM runs\n0 km\n0 runs　›",
+          "PM runs\n0 km\n0 runs　›",
+          "Add manually",
+          "Stats",
+          "历史记录",
+          "Home",
+          "Courses",
+          "Stats",
+          "Start run",
+          "Me"
+        ]
+      },
+      "detail": {
+        "file": "dusk-detail.webp",
+        "pngSha256": "11bb7b622b352c109bc352c16a953ec1b1ced70a0443564922d026fc1033dfc6",
+        "webpSha256": "8391e7dcaa9d58433365211bf5e65b2ce58bc841477f3cc184d7a159801820d4",
+        "labels": [
+          "Back",
+          "Runs by time of day",
+          "11.30 – 12.06\n00:00 – 11:59\n0 km\n0 runs　0 min\nNo runs this week\nLog a run to see your week here.",
+          "AM runs",
+          "PM runs",
+          "Add manually"
+        ]
+      }
+    },
+    "press": {
+      "home": {
+        "file": "press-home.webp",
+        "pngSha256": "74917124c6717ceafd256b64edd4e0600a39b6d7289fa4dede0b49b4412d9757",
+        "webpSha256": "f952890aa232ef8fdd45ce7ee3d7ccab6672180f966947f3bf9661128a56da08",
+        "labels": [
+          "RUNTRAIL WEEKLY\nRunTrail Weekly\n11.30 – 12.06\nWeekly edition\nDistance this week\n0 km\n0 min\n0 runs\nGoal progress\nGoal 20 km\n0% complete\nNo runs this week\nLog a run to see your week here.\nDaily distance\n11.30　0 km, 12.01　0 km, 12.02　0 km, 12.03　0 km, 12.04　0 km, 12.05　0 km, 12.06　0 km\nRead this week’s runs",
+          "Add manually",
+          "Stats",
+          "历史记录",
+          "Home",
+          "Courses",
+          "Stats",
+          "Start run",
+          "Me"
+        ]
+      },
+      "detail": {
+        "file": "press-detail.webp",
+        "pngSha256": "1d8e95afba6f8a68b501a7a0a3fb310b6cffeb1ad112c34e1bb92f82f122d23b",
+        "webpSha256": "faad0d9829f1f3cc118f2abc505f2992ceed8a228d4e90d19eff00b48e8c4bba",
+        "labels": [
+          "Back",
+          "Running journal",
+          "RUNTRAIL WEEKLY\nRunning journal\n11.30 – 12.06\nRun edition\nNo runs this week\nLog a run to see your week here.",
+          "Add manually"
+        ]
+      }
+    },
+    "citrus": {
+      "home": {
+        "file": "citrus-home.webp",
+        "pngSha256": "08621595d5cab9067d680700b4b2c594065112e875c24a510eecf924faa9d289",
+        "webpSha256": "55a71cec10e723ac243a6c74871ffce9b5be6122df1d3feab13bb7fcd6ee1ab7",
+        "labels": [
+          "Weekly goal　11.30 – 12.06\nFill the weekly goal\nGoal 20 km　0% complete\n0 / 20 km\n1 km per cell\n0 min\n0 runs\nNo runs this week\nLog a run to see your week here.",
+          "Add manually",
+          "Explore contributions\n20 km to go",
+          "Edit weekly goal",
+          "Stats",
+          "历史记录",
+          "Home",
+          "Courses",
+          "Stats",
+          "Start run",
+          "Me"
+        ]
+      },
+      "detail": {
+        "file": "citrus-detail.webp",
+        "pngSha256": "12b71c2f1d90d9a1cc6358deeae50cc98c554f3d9f642032f5cf4349e6f5edf7",
+        "webpSha256": "ef95650b3465dc301b8f4803e5244e44ee4fcc515cbc701b77b34086a8d5b000",
+        "labels": [
+          "Back",
+          "Goal breakdown",
+          "Goal 20 km　11.30 – 12.06\n11.30　0 km\n1 km per cell　·　20 km to go\nNo runs this week\nLog a run to see your week here.",
+          "Edit weekly goal",
+          "Add manually"
+        ]
+      }
+    },
+    "metro": {
+      "home": {
+        "file": "metro-home.webp",
+        "pngSha256": "4ee58252191757ce9bd8217e36196944901ba48188e0a63e8785fcd4846b3ffa",
+        "webpSha256": "dd0a56a3f60798000152435828df5ca55fd3da4dc9e9ca1e5a711def1d4db406",
+        "labels": [
+          "Wed, Dec 2\nNov 30 – Dec 6",
+          "Training guide",
+          "Before training",
+          "Training calendar\nToday · Rest and recovery",
+          "Running courses\nWarm up / cool down",
+          "Week in review",
+          "Weekly goal\n0%\n0 of 20 km run",
+          "Running stats\n0 runs\n0 min total",
+          "历史记录",
+          "Home",
+          "Courses",
+          "Stats",
+          "Start run",
+          "Me"
+        ]
+      },
+      "detail": {
+        "file": "metro-detail.webp",
+        "pngSha256": "e209f6a0946a591050ec2feeace7d69bdc78c12a882859dbd3737035be56871c",
+        "webpSha256": "695e6df4a89109cd277324e877f966b3d41047c33263ea10eb8d2e7eb95cb575",
+        "labels": [
+          "Back",
+          "Stats",
+          "Good morning, Runner\n跑迹 RunTrail",
+          "W",
+          "M",
+          "Y",
+          "This month summary\n0.0\nkm\nRuns\n0\nTime\n00:00\nAvg pace\n--'--\"",
+          "Activity calendar\n0/28  days\nMo\nTu\nWe\nTh\nFr\nSa\nSu\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n1\n2\n3\n4\n5\n6",
+          "Last 8 weeks\nkm",
+          "Oct 12, 0.0 km",
+          "Oct 19, 0.0 km",
+          "Oct 26, 0.0 km",
+          "Nov 2, 0.0 km",
+          "Nov 9, 0.0 km",
+          "Nov 16, 0.0 km",
+          "Nov 23, 0.0 km",
+          "Nov 30, 0.0 km",
+          "Personal records\nFastest 1 km\n--\nFastest 5 km\n--\nFastest 10 km\n--\nLongest run\n--\nLongest time\n--\nNot enough data yet"
+        ]
+      }
+    },
+    "plum": {
+      "home": {
+        "file": "plum-home.webp",
+        "pngSha256": "d1fc9ffeeb94d8ffb7aff345e9f81d88c45056e19aa28dd5a7cdb052fc42b39c",
+        "webpSha256": "2602570d3c81931dae05443cb842ca347acc10de82c135cd0cab4913450a44ae",
+        "labels": [
+          "Today's plan\n保证睡眠，散步或休息；不补跑遗漏的训练。\nThis week\n0.0 / 20 km\nTotal time\n00:00\nRun count\nRuns: 0\nBefore and after your run",
+          "2\nDecember 2026\nWed",
+          "Rest and recovery",
+          "Open today’s journal",
+          "Pre-run warm-up\n6 moves · 03:20",
+          "Post-run stretch\n10 moves · 04:00",
+          "Training plan",
+          "历史记录",
+          "Home",
+          "Courses",
+          "Stats",
+          "Start run",
+          "Me"
+        ]
+      },
+      "detail": {
+        "file": "plum-detail.webp",
+        "pngSha256": "8c785094c5fac1d6e7cf555670f6f8880879d7e48125fdeeacce04f4314abab6",
+        "webpSha256": "2da55411d7940d0fe91546ccea549951874adaced4997ae4db9cb0f75359ca06",
+        "labels": [
+          "Back",
+          "Today’s journal",
+          "2\nDecember 2026\nWed\nRest and recovery\n保证睡眠，散步或休息；不补跑遗漏的训练。\nRuns on this date\nNo records",
+          "Training plan",
+          "Add manually"
+        ]
+      }
+    }
+  },
+  "restored": "auto"
+}

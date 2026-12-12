@@ -1,0 +1,22 @@
+{
+  "verifiedAt": "2026-12-02T09:12:00.267187+00:00",
+  "publicLanding": "https://www.pgyer.com/paojiruntrail-harmonyos",
+  "pgyBuild": 55,
+  "manifestHttpStatus": 200,
+  "manifestSignature": "verified",
+  "manifestVerifier": "Huawei manifest-sign-tool 1.0.0",
+  "bundleName": "com.runtrail.runtrail",
+  "versionName": "1.4.1",
+  "versionCode": 39,
+  "moduleName": "entry",
+  "moduleType": "entry",
+  "moduleSha256": "8f9ad7490c83ffc1bae9f62604bf899fa9e9a5445a4ef6afd953f50dfdfdec64",
+  "localHapSize": 43476750,
+  "publishedHapSize": 43476750,
+  "publishedHapSizeSource": "public package response headers",
+  "publicLeafCertSha256": "c54e2a8464ad18b4ffc473323b4de1ac02dce437a5b2de80eb4afc0f8aff12b4",
+  "publicLeafSpkiSha256": "db3d9b963d3332950dd4b9f513d52261b2271be86ea1c45d6032dc736dbcaede",
+  "localHapSignature": "verified",
+  "matchesManifestCertificate": true,
+  "deviceInstallationPerformed": false
+}

@@ -44,7 +44,11 @@ Future<void> openReviewState(WidgetTester tester, String scene) async {
   } else {
     switch (scene) {
       case 'weight-editor':
-        await tester.tap(find.byKey(const Key('weight-add')));
+        final add = find.byKey(const Key('weight-add'));
+        await tester.scrollUntilVisible(add, 180, scrollable: find.byType(Scrollable).first);
+        await tester.ensureVisible(add);
+        await tester.pump();
+        await tester.tap(add.hitTestable());
       case 'poster-preview':
         await tester.tap(find.byTooltip('分享成绩海报'.tr));
       case 'empty-month':

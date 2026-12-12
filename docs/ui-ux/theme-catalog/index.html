@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>跑迹 · 16 款外观实测</title>
+<style>
+  :root { color-scheme:light dark; font:16px/1.5 system-ui,sans-serif }
+  body { max-width:1080px; padding:18px; margin:0 auto }
+  h1 { font-size:1.65rem; margin:0 0 12px }
+  form,main { display:flex; flex-wrap:wrap; gap:14px }
+  form { margin:8px 0 14px }
+  label { display:grid; gap:3px }
+  select { min-height:44px; padding:3px 8px; font:inherit }
+  figure { margin:0; flex:1 1 280px; min-width:0 }
+  figcaption { font-weight:650; padding:4px 0 }
+  img { display:block; max-width:100%; height:auto; margin:auto }
+  a:focus-visible,select:focus-visible { outline:3px solid #7976e0; outline-offset:2px }
+</style>
+<h1>跑迹 · 16 款外观实测</h1>
+<form>
+  <label>测试场景<select id="config">
+    <option value="pages">390 × 844 · 中文</option>
+    <option value="tasks-320">320 × 640 · 中文大字 200%</option>
+    <option value="landscape-calendar">640 × 320 · 横屏中文大字 200%</option>
+    <option value="android">Android 系统截图</option>
+    <option value="android-atlas">Android 动作图鉴 · 十款新增外观</option>
+    <option value="harmony">HarmonyOS 系统截图</option>
+    <option value="harmony-atlas">HarmonyOS 动作图鉴 · 十款新增外观</option>
+  </select></label>
+  <label>页面<select id="page"></select></label>
+  <label>左图外观<select id="theme-left"></select></label>
+  <label>右图外观<select id="theme-right"></select></label>
+</form>
+<main>
+  <figure><figcaption></figcaption><a rel="noopener" target="_blank"><img></a></figure>
+  <figure><figcaption></figcaption><a rel="noopener" target="_blank"><img></a></figure>
+</main>
+<script>
+  const themes = {
+    light:"清透玻璃",dark:"高燃运动",editorial:"编辑风",readout:"起跑读数",rhythm:"周节奏",journal:"训练手账",
+    alpine:"山野测绘",harbor:"港湾航图",clay:"红土跑道",blueprint:"工程蓝图",stopwatch:"琥珀秒表",dusk:"紫暮夜跑",
+    press:"铅印晨报",citrus:"柑橘晨光",metro:"都市导视",plum:"梅色花笺"
+  };
+  const pages = {
+    home:"首页",courses:"课程列表",stats:"统计",profile:"我的","theme-picker":"外观选择",
+    history:"历史记录",manual:"手动补录",detail:"记录详情",summary:"运动总结",countdown:"倒计时",
+    running:"跑步中",course:"跟练动作",weight:"体重记录",marathon:"训练主界面",
+    schedule:"全部安排","schedule-week":"周计划","plan-share":"训练计划分享",
+    "ai-settings":"AI 设置","ai-create":"创建训练计划","ai-request":"调整请求","ai-review":"调整预览"
+  };
+  const cases = {pages, "tasks-320":{courses:pages.courses,course:pages.course,running:pages.running,
+    "weight-editor":"录入体重"}, "landscape-calendar":{marathon:"训练月历"},
+    android:{home:pages.home}, "android-atlas":{courses:pages.courses,course:pages.course},
+    harmony:{home:pages.home}, "harmony-atlas":{courses:pages.courses,course:pages.course}};
+  const byId = id => document.getElementById(id);
+  const configs = byId("config"), scene = byId("page");
+  const selectors = [byId("theme-left"), byId("theme-right")];
+  function options(entries) {
+    return Object.entries(entries).map(([key,label]) => new Option(label,key));
+  }
+  function show() {
+    const type = configs.value;
+    for (const [i, figure] of [...document.querySelectorAll("figure")].entries()) {
+      const key = selectors[i].value;
+      const label = themes[key] + " · " + cases[type][scene.value];
+      const ordinal = String(Object.keys(themes).indexOf(key) + 1).padStart(2, "0");
+      const src = type === "android" ? "android/" + key + ".png" :
+        type === "android-atlas" ? "android/atlas/" + key + "/" + scene.value + ".png" :
+        type === "harmony-atlas" ? "../screenshots/themes-16/harmony/course-atlas/" + key +
+          (scene.value === "courses" ? "-catalog.webp" : "-player.webp") :
+        type === "harmony" ? "../screenshots/themes-16/harmony/" + ordinal + "-" + key + "-home.webp" :
+        type + "/" + key + "/" + scene.value + ".png";
+      figure.querySelector("figcaption").textContent = label;
+      figure.querySelector("a").href = src;
+      figure.querySelector("img").alt = label;
+      figure.querySelector("img").src = src;
+    }
+  }
+  function configChanged() {
+    const value = scene.value;
+    const catalog = configs.value.endsWith("-atlas")
+      ? Object.fromEntries(Object.entries(themes).slice(6)) : themes;
+    for (const [i,select] of selectors.entries()) {
+      const previous = select.value;
+      select.replaceChildren(...options(catalog));
+      select.value = previous in catalog ? previous : (i === 0 ? "alpine" : "blueprint");
+    }
+    scene.replaceChildren(...options(cases[configs.value]));
+    if (value in cases[configs.value]) scene.value = value;
+    show();
+  }
+  for (const select of selectors) {
+    select.replaceChildren(...options(themes));
+    select.addEventListener("change", show);
+  }
+  selectors[0].value = "alpine";
+  selectors[1].value = "blueprint";
+  configs.addEventListener("change", configChanged);
+  scene.addEventListener("change", show);
+  configChanged();
+</script>
+</html>

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -5,7 +7,7 @@ import '../core/i18n.dart';
 import '../core/theme.dart';
 import '../core/theme_controller.dart';
 
-/// 外观主题选择：自动模式，加六套主题各自的预览卡。
+/// 外观主题选择：自动模式及按使用场景分组的主题预览。
 Future<void> showThemePicker(BuildContext context) {
   final c = context.readColors;
   return showModalBottomSheet<void>(
@@ -85,26 +87,42 @@ class ThemePickerSheet extends StatelessWidget {
                     .floor()
                     .clamp(1, 3);
                 final width = (space.maxWidth - gap * (columns - 1)) / columns;
-                return Wrap(
-                  spacing: gap,
-                  runSpacing: gap,
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    for (final p in AppPalette.values)
-                      SizedBox(
-                        width: width,
-                        child: _OptionCard(
-                          selected: tc.mode.name == p.style.name,
-                          onTap: () {
-                            tc.setMode(
-                              AppThemeMode.values.byName(p.style.name),
-                            );
-                            Navigator.pop(context);
-                          },
-                          preview: ThemePreview(p),
-                          label: p.style.label.tr,
-                          summary: p.style.summary.tr,
+                    for (final group in ThemeGroup.values) ...[
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12, bottom: 8),
+                        child: Semantics(
+                          header: true,
+                          child: Text(group.label.tr, style: sectionStyle(c)),
                         ),
                       ),
+                      Wrap(
+                        spacing: gap,
+                        runSpacing: gap,
+                        children: [
+                          for (final p in AppPalette.values.where(
+                            (p) => p.style.group == group,
+                          ))
+                            SizedBox(
+                              width: width,
+                              child: _OptionCard(
+                                selected: tc.mode.name == p.style.name,
+                                onTap: () {
+                                  tc.setMode(
+                                    AppThemeMode.values.byName(p.style.name),
+                                  );
+                                  Navigator.pop(context);
+                                },
+                                preview: ThemePreview(p),
+                                label: p.style.label.tr,
+                                summary: p.style.summary.tr,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
                   ],
                 );
               },
@@ -198,6 +216,168 @@ class _OptionCard extends StatelessWidget {
   }
 }
 
+/// Language-independent thumbnail of the selected theme's primary task.
+class _CollectionPreview extends CustomPainter {
+  const _CollectionPreview(this.p);
+  final AppPalette p;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final scale = (size.width / 132).clamp(0.0, size.height / 54).toDouble();
+    if (scale <= 0) return;
+    canvas.save();
+    canvas.translate(
+      (size.width - 132 * scale) / 2,
+      (size.height - 54 * scale) / 2,
+    );
+    canvas.scale(scale);
+    final ink = p.textPrimary, accent = p.actionForeground;
+    void rule(double x, double y, double end, {double height = 2}) => canvas
+        .drawRect(Rect.fromLTWH(x, y, end - x, height), Paint()..color = ink);
+    void panel(double x, double y, double w, double h, Color color) =>
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(x, y, w, h),
+            const Radius.circular(2),
+          ),
+          Paint()..color = color,
+        );
+    void line(Offset a, Offset b, Color color) => canvas.drawLine(
+      a,
+      b,
+      Paint()
+        ..color = color
+        ..strokeWidth = 1.7,
+    );
+    switch (p.style) {
+      case AppThemeStyle.alpine:
+        rule(4, 3, 41);
+        final path = Path()
+          ..moveTo(5, 47)
+          ..lineTo(25, 47)
+          ..lineTo(25, 36)
+          ..lineTo(60, 36)
+          ..lineTo(60, 25)
+          ..lineTo(98, 25)
+          ..lineTo(98, 12)
+          ..lineTo(127, 12);
+        canvas.drawPath(
+          path,
+          Paint()
+            ..color = accent
+            ..strokeWidth = 2.8
+            ..style = PaintingStyle.stroke,
+        );
+        for (final pt in [
+          const Offset(25, 36),
+          const Offset(60, 25),
+          const Offset(98, 12),
+        ]) {
+          canvas.drawCircle(pt, 2.8, Paint()..color = accent);
+        }
+      case AppThemeStyle.harbor:
+        panel(3, 4, 103, 45, p.heroA);
+        for (var i = 0; i < 3; i++) {
+          panel(9 + i * 30, 14, 27, 21, p.heroInk);
+        }
+        panel(109, 4, 19, 21, p.accent);
+        panel(109, 28, 19, 21, p.surface2);
+      case AppThemeStyle.clay:
+        for (final inset in [0.0, 4.0]) {
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(
+              Rect.fromLTWH(
+                6 + inset,
+                4 + inset,
+                120 - 2 * inset,
+                44 - 2 * inset,
+              ),
+              const Radius.circular(22),
+            ),
+            Paint()
+              ..color = accent
+              ..strokeWidth = 1.8
+              ..style = PaintingStyle.stroke,
+          );
+        }
+        rule(51, 24, 81, height: 5);
+      case AppThemeStyle.blueprint:
+        rule(4, 3, 44, height: 3);
+        for (var i = 0; i <= 4; i++) {
+          line(Offset(4, 13 + i * 9), Offset(128, 13 + i * 9), accent);
+        }
+        for (var i = 0; i <= 4; i++) {
+          line(Offset(4 + i * 31, 13), Offset(4 + i * 31, 49), accent);
+        }
+      case AppThemeStyle.stopwatch:
+        final dial = Paint()
+          ..color = accent
+          ..strokeWidth = 2
+          ..style = PaintingStyle.stroke;
+        canvas.drawCircle(const Offset(66, 24), 21, dial);
+        for (var i = 0; i < 12; i++) {
+          canvas.save();
+          canvas.translate(66, 24);
+          canvas.rotate(i * math.pi / 6);
+          line(const Offset(0, -16), const Offset(0, -18.5), accent);
+          canvas.restore();
+        }
+        rule(55, 23, 77, height: 4);
+        panel(53, 47, 26, 4, accent);
+      case AppThemeStyle.dusk:
+        panel(4, 5, 78, 31, p.accentSoft);
+        panel(85, 5, 43, 31, p.heroA);
+        line(const Offset(4, 46), const Offset(128, 46), accent);
+        for (final x in [19.0, 36.0, 106.0]) {
+          line(Offset(x, 39), Offset(x, 46), accent);
+        }
+      case AppThemeStyle.press:
+        rule(4, 3, 128);
+        rule(38, 9, 94, height: 6);
+        rule(4, 20, 128);
+        for (final x in [5.0, 68.0]) {
+          rule(x, 27, x + 44, height: 3);
+          for (var i = 0; i < 3; i++) {
+            rule(x, 34 + i * 5, x + 53, height: 1);
+          }
+        }
+      case AppThemeStyle.citrus:
+        for (var i = 0; i < 20; i++) {
+          final fill = Paint()
+            ..color = accent
+            ..style = i < 15 ? PaintingStyle.fill : PaintingStyle.stroke;
+          canvas.drawOval(
+            Rect.fromLTWH(33 + i % 5 * 14, 2 + i ~/ 5 * 13, 11, 10),
+            fill,
+          );
+        }
+      case AppThemeStyle.metro:
+        panel(4, 3, 123, 33, p.heroA);
+        line(const Offset(14, 10), const Offset(14, 28), p.heroInk);
+        for (final y in [11.0, 26.0]) {
+          canvas.drawCircle(Offset(14, y), 2.8, Paint()..color = p.heroInk);
+          panel(23, y - 1.6, 70, 3, p.heroInk);
+          line(Offset(110, y + 3), Offset(118, y - 4), p.heroInk);
+        }
+        panel(4, 40, 59, 10, p.surface2);
+        panel(68, 40, 59, 10, p.surface2);
+      case AppThemeStyle.plum:
+        rule(5, 5, 33, height: 7);
+        rule(39, 7, 71);
+        line(const Offset(10, 20), const Offset(10, 48), accent);
+        for (var i = 0; i < 4; i++) {
+          rule(18, 21 + i * 8, i == 3 ? 75 : 121, height: 1);
+        }
+      default:
+        break;
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_CollectionPreview oldDelegate) => p != oldDelegate.p;
+}
+
 /// 一套主题的缩略预览：场地、主卡、纸卡与底栏都取自该主题自己的令牌。
 class ThemePreview extends StatelessWidget {
   final AppPalette palette;
@@ -207,6 +387,17 @@ class ThemePreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = palette;
+    if (p.style.group != ThemeGroup.original) {
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          color: p.bg,
+          border: Border.all(color: p.stroke),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: CustomPaint(painter: _CollectionPreview(p)),
+      );
+    }
+    final miniatureCorner = p.heroCorner / 3;
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -224,7 +415,7 @@ class ThemePreview extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 6),
               alignment: Alignment.centerLeft,
-              decoration: heroDecoration(p, radius: 4),
+              decoration: heroDecoration(p, radius: miniatureCorner),
               child: Text('5.1', style: heroNumberStyle(p, size: 18)),
             ),
           ),
@@ -233,14 +424,18 @@ class ThemePreview extends StatelessWidget {
             right: 8,
             width: 44,
             height: 9,
-            child: DecoratedBox(decoration: cardDecoration(p, radius: 2)),
+            child: DecoratedBox(
+              decoration: cardDecoration(p, radius: p.radius / 4),
+            ),
           ),
           Positioned(
             top: 25,
             right: 8,
             width: 30,
             height: 9,
-            child: DecoratedBox(decoration: cardDecoration(p, radius: 2)),
+            child: DecoratedBox(
+              decoration: cardDecoration(p, radius: p.radius / 4),
+            ),
           ),
           Positioned(
             left: 8,

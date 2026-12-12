@@ -1,0 +1,34 @@
+{
+  "theme": "readout",
+  "size": [
+    390,
+    844
+  ],
+  "scale": 1,
+  "language": "zh",
+  "exitCode": 0,
+  "scenes": [
+    "ai-create",
+    "ai-request",
+    "ai-review",
+    "ai-settings",
+    "countdown",
+    "course",
+    "courses",
+    "detail",
+    "history",
+    "home",
+    "manual",
+    "marathon",
+    "plan-share",
+    "profile",
+    "running",
+    "schedule",
+    "schedule-week",
+    "stats",
+    "summary",
+    "theme-picker",
+    "weight"
+  ],
+  "missing": []
+}

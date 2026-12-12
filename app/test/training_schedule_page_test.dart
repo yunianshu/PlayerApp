@@ -148,7 +148,7 @@ void main() {
   for (final style in AppThemeStyle.values) {
     testWidgets('${style.name} 月份定位与展开在窄屏可用', (tester) async {
       await open(tester, start, plan: longPlan, style: style, scale: 1.6);
-      if (style == AppThemeStyle.journal) {
+      if (AppPalette.of(style).trainingLayout == TrainingLayout.journal) {
         final january = find.byKey(const ValueKey('schedule-month-2027-1'));
         await tester.ensureVisible(january);
         await tap(tester, january);

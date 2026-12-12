@@ -1,0 +1,400 @@
+{
+  "source": "../../../../design/runtrail.pen",
+  "routePreviews": [
+    {
+      "node": "oy7m7",
+      "preview": "../screens/oy7m7.webp"
+    },
+    {
+      "node": "LvJmZ",
+      "preview": "../screens/LvJmZ.webp"
+    },
+    {
+      "node": "z998gC",
+      "preview": "../screens/z998gC.webp"
+    },
+    {
+      "node": "Q7vmc",
+      "preview": "../screens/Q7vmc.webp"
+    },
+    {
+      "node": "CUhjX",
+      "preview": "../screens/CUhjX.webp"
+    },
+    {
+      "node": "dtBYY",
+      "preview": "../screens/dtBYY.webp"
+    },
+    {
+      "node": "KS3j3",
+      "preview": "../screens/KS3j3.webp"
+    },
+    {
+      "node": "LcOX8",
+      "preview": "../screens/LcOX8.webp"
+    },
+    {
+      "node": "II7fC",
+      "preview": "../screens/II7fC.webp"
+    },
+    {
+      "node": "q6kmwN",
+      "preview": "../screens/q6kmwN.webp"
+    },
+    {
+      "node": "wk5tP",
+      "preview": "../screens/wk5tP.webp"
+    },
+    {
+      "node": "uTIiC",
+      "preview": "../screens/uTIiC.webp"
+    },
+    {
+      "node": "tXY5w",
+      "preview": "../screens/tXY5w.webp"
+    },
+    {
+      "node": "Aj1i4",
+      "preview": "../screens/Aj1i4.webp"
+    },
+    {
+      "node": "fKlPt",
+      "preview": "../screens/fKlPt.webp"
+    },
+    {
+      "node": "tlssE",
+      "preview": "../screens/tlssE.webp"
+    },
+    {
+      "node": "aZL60",
+      "preview": "../screens/aZL60.webp"
+    },
+    {
+      "node": "kKSoh",
+      "preview": "../screens/kKSoh.webp"
+    },
+    {
+      "node": "fooLP",
+      "preview": "../screens/fooLP.webp"
+    },
+    {
+      "node": "WJDZe",
+      "preview": "../screens/WJDZe.webp"
+    }
+  ],
+  "themes": [
+    {
+      "style": "alpine",
+      "zh": "山野测绘",
+      "en": "Alpine Survey",
+      "courseNode": "UmgCY",
+      "coursePreview": "course-alpine.webp",
+      "weeklyMileageNode": "VUZWz",
+      "weeklyMileagePreview": "weekly-alpine.webp",
+      "canvas": "#EBF1E7",
+      "surface": "#FBFCF6",
+      "accent": "#315B36",
+      "hero": "#254B37",
+      "heroAccent": "#D3E6B4",
+      "titleFont": "Inter",
+      "numberFont": "Inter",
+      "radius": 6,
+      "cardLook": "hairline",
+      "navLook": "underline",
+      "heroStatLook": "ruled",
+      "heroProgress": "ruler",
+      "heroOrnament": "contour",
+      "trainingLayout": "readout",
+      "playerNode": "gMeXt",
+      "playerPreview": "player-alpine.webp"
+    },
+    {
+      "style": "harbor",
+      "zh": "港湾航图",
+      "en": "Harbor Chart",
+      "courseNode": "F79a8",
+      "coursePreview": "course-harbor.webp",
+      "weeklyMileageNode": "qQPnx",
+      "weeklyMileagePreview": "weekly-harbor.webp",
+      "canvas": "#E5F2F4",
+      "surface": "#F8FDFD",
+      "accent": "#006575",
+      "hero": "#073D4B",
+      "heroAccent": "#B9F2E4",
+      "titleFont": "Inter",
+      "numberFont": "Barlow Condensed",
+      "radius": 10,
+      "cardLook": "flat",
+      "navLook": "text",
+      "heroStatLook": "boxed",
+      "heroProgress": "ruler",
+      "heroOrnament": "none",
+      "trainingLayout": "card",
+      "playerNode": "IcQrB",
+      "playerPreview": "player-harbor.webp"
+    },
+    {
+      "style": "clay",
+      "zh": "红土跑道",
+      "en": "Clay Track",
+      "courseNode": "d0ARJ",
+      "coursePreview": "course-clay.webp",
+      "weeklyMileageNode": "W80ZyQ",
+      "weeklyMileagePreview": "weekly-clay.webp",
+      "canvas": "#F7E8DF",
+      "surface": "#FFF8F0",
+      "accent": "#91351F",
+      "hero": "#89331E",
+      "heroAccent": "#FFF1DE",
+      "titleFont": "Barlow Condensed",
+      "numberFont": "Barlow Condensed",
+      "radius": 4,
+      "cardLook": "flat",
+      "navLook": "underline",
+      "heroStatLook": "ruled",
+      "heroProgress": "bar",
+      "heroOrnament": "lanes",
+      "trainingLayout": "card",
+      "playerNode": "XeuHh",
+      "playerPreview": "player-clay.webp"
+    },
+    {
+      "style": "blueprint",
+      "zh": "工程蓝图",
+      "en": "Blueprint",
+      "courseNode": "UJmxX",
+      "coursePreview": "course-blueprint.webp",
+      "weeklyMileageNode": "mpVxc",
+      "weeklyMileagePreview": "weekly-blueprint.webp",
+      "canvas": "#112A49",
+      "surface": "#183650",
+      "accent": "#90D5FF",
+      "hero": "#173D60",
+      "heroAccent": "#B6E5FF",
+      "titleFont": "Inter",
+      "numberFont": "Barlow Condensed",
+      "radius": 2,
+      "cardLook": "hairline",
+      "navLook": "underline",
+      "heroStatLook": "ruled",
+      "heroProgress": "ruler",
+      "heroOrnament": "grid",
+      "trainingLayout": "readout",
+      "playerNode": "pUaiU",
+      "playerPreview": "player-blueprint.webp"
+    },
+    {
+      "style": "stopwatch",
+      "zh": "琥珀秒表",
+      "en": "Amber Stopwatch",
+      "courseNode": "TNMaI",
+      "coursePreview": "course-stopwatch.webp",
+      "weeklyMileageNode": "LG89W",
+      "weeklyMileagePreview": "weekly-stopwatch.webp",
+      "canvas": "#211D17",
+      "surface": "#2B271E",
+      "accent": "#FFD061",
+      "hero": "#332B1E",
+      "heroAccent": "#FFD061",
+      "titleFont": "Barlow Condensed",
+      "numberFont": "Barlow Condensed",
+      "radius": 8,
+      "cardLook": "hairline",
+      "navLook": "pill",
+      "heroStatLook": "plain",
+      "heroProgress": "ruler",
+      "heroOrnament": "none",
+      "trainingLayout": "readout",
+      "playerNode": "uYeN7",
+      "playerPreview": "player-stopwatch.webp"
+    },
+    {
+      "style": "dusk",
+      "zh": "紫暮夜跑",
+      "en": "Violet Dusk",
+      "courseNode": "Q32njT",
+      "coursePreview": "course-dusk.webp",
+      "weeklyMileageNode": "fWKGh",
+      "weeklyMileagePreview": "weekly-dusk.webp",
+      "canvas": "#292334",
+      "surface": "#362D42",
+      "accent": "#E5B7FF",
+      "hero": "#503450",
+      "heroAccent": "#F2CBFF",
+      "titleFont": "Playfair Display",
+      "numberFont": "Inter",
+      "radius": 16,
+      "cardLook": "flat",
+      "navLook": "pill",
+      "heroStatLook": "rings",
+      "heroProgress": "none",
+      "heroOrnament": "none",
+      "trainingLayout": "card",
+      "playerNode": "cW0oF",
+      "playerPreview": "player-dusk.webp"
+    },
+    {
+      "style": "press",
+      "zh": "铅印晨报",
+      "en": "Morning Gazette",
+      "courseNode": "RPElZ",
+      "coursePreview": "course-press.webp",
+      "weeklyMileageNode": "aoa0q",
+      "weeklyMileagePreview": "weekly-press.webp",
+      "canvas": "#F5F0DF",
+      "surface": "#FFFAEC",
+      "accent": "#613B29",
+      "hero": "#FBF3DE",
+      "heroAccent": "#4A3022",
+      "titleFont": "Playfair Display",
+      "numberFont": "Playfair Display",
+      "radius": 2,
+      "cardLook": "hairline",
+      "navLook": "text",
+      "heroStatLook": "ruled",
+      "heroProgress": "none",
+      "heroOrnament": "none",
+      "trainingLayout": "journal",
+      "playerNode": "Vy9Yt",
+      "playerPreview": "player-press.webp"
+    },
+    {
+      "style": "citrus",
+      "zh": "柑橘晨光",
+      "en": "Citrus Grove",
+      "courseNode": "eLOA6",
+      "coursePreview": "course-citrus.webp",
+      "weeklyMileageNode": "ABc9y",
+      "weeklyMileagePreview": "weekly-citrus.webp",
+      "canvas": "#FCF3D9",
+      "surface": "#FFFBEB",
+      "accent": "#8A4900",
+      "hero": "#FFDF84",
+      "heroAccent": "#633408",
+      "titleFont": "Inter",
+      "numberFont": "Inter",
+      "radius": 16,
+      "cardLook": "shadow",
+      "navLook": "pill",
+      "heroStatLook": "rings",
+      "heroProgress": "bar",
+      "heroOrnament": "none",
+      "trainingLayout": "card",
+      "playerNode": "Xpj9F",
+      "playerPreview": "player-citrus.webp"
+    },
+    {
+      "style": "metro",
+      "zh": "都市导视",
+      "en": "Metro Signs",
+      "courseNode": "cQoBx",
+      "coursePreview": "course-metro.webp",
+      "weeklyMileageNode": "zJ0Kq",
+      "weeklyMileagePreview": "weekly-metro.webp",
+      "canvas": "#F0F1EF",
+      "surface": "#FFFFFF",
+      "accent": "#204AA7",
+      "hero": "#203A77",
+      "heroAccent": "#FFFFFF",
+      "titleFont": "Inter",
+      "numberFont": "Barlow Condensed",
+      "radius": 0,
+      "cardLook": "flat",
+      "navLook": "underline",
+      "heroStatLook": "boxed",
+      "heroProgress": "bar",
+      "heroOrnament": "none",
+      "trainingLayout": "card",
+      "playerNode": "F7e8pD",
+      "playerPreview": "player-metro.webp"
+    },
+    {
+      "style": "plum",
+      "zh": "梅色花笺",
+      "en": "Plum Letter",
+      "courseNode": "bxbhD",
+      "coursePreview": "course-plum.webp",
+      "weeklyMileageNode": "VvNvp",
+      "weeklyMileagePreview": "weekly-plum.webp",
+      "canvas": "#F8EDEF",
+      "surface": "#FFF9F8",
+      "accent": "#8D3657",
+      "hero": "#F5DFE6",
+      "heroAccent": "#6C2340",
+      "titleFont": "Training Journal Kai",
+      "numberFont": "Playfair Display",
+      "radius": 10,
+      "cardLook": "hairline",
+      "navLook": "text",
+      "heroStatLook": "plain",
+      "heroProgress": "bar",
+      "heroOrnament": "none",
+      "trainingLayout": "journal",
+      "playerNode": "c2XS9",
+      "playerPreview": "player-plum.webp"
+    }
+  ],
+  "additionalStates": [
+    {
+      "node": "t6Bs9W",
+      "state": "320 dp / 200% / 英文课程卡",
+      "preview": "course-compact-en.webp"
+    },
+    {
+      "node": "fRwOE",
+      "state": "无定位数据的手动记录",
+      "preview": "detail-manual.webp"
+    },
+    {
+      "node": "FsJYM",
+      "state": "运动中配速预测",
+      "preview": "running-pacing.webp"
+    },
+    {
+      "node": "V4FCP",
+      "state": "已配置 AI 的服务设置",
+      "preview": "settings-configured.webp"
+    }
+  ],
+  "approvedCourseDirection": {
+    "key": "B",
+    "label": "动作图鉴",
+    "approval": "../../../../design-demos/direction-approved.md",
+    "prototype": "../../../../design-demos/B-动作图鉴.html",
+    "themes": [
+      "alpine",
+      "harbor",
+      "clay",
+      "blueprint",
+      "stopwatch",
+      "dusk",
+      "press",
+      "citrus",
+      "metro",
+      "plum"
+    ],
+    "warmupPhotoSteps": [
+      1,
+      3,
+      4
+    ],
+    "stretchPhotoSteps": [
+      1,
+      3,
+      5
+    ],
+    "playerExample": {
+      "course": "跑后拉伸",
+      "step": 1,
+      "stepCount": 10,
+      "side": "左",
+      "remainingSeconds": 20,
+      "playing": true
+    }
+  },
+  "themePicker": {
+    "node": "rkx4F",
+    "preview": "theme-chooser.webp",
+    "theme": "light"
+  }
+}

@@ -33,15 +33,8 @@ void main() {
   testWidgets('home and profile clear measured bar in all themes and insets', (
     tester,
   ) async {
-    // 自动模式随时间变化，这里逐一检查六套固定主题。
-    for (final mode in [
-          AppThemeMode.light,
-      AppThemeMode.dark,
-      AppThemeMode.editorial,
-      AppThemeMode.readout,
-      AppThemeMode.rhythm,
-      AppThemeMode.journal,
-    ]) {
+    // 自动模式随时间变化，这里逐一检查全部固定主题。
+    for (final mode in AppThemeMode.values.where((m) => m != AppThemeMode.auto)) {
       for (final profile in [false, true]) {
         if (Platform.environment.containsKey('TAB_PREVIEW_DIR')) {
           final loader = FontLoader('Noto Sans SC')

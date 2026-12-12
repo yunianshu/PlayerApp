@@ -1,6 +1,24 @@
 # 功能、可访问性与视觉回归
 
-2026-12-01，主工程使用 Flutter 3.47.5。最终全量 `flutter test --no-pub --reporter expanded --concurrency=3` 通过 **811/811**，`flutter analyze --no-pub` 通过，报告 0 项问题。另从仓库运行 Pencil 与 Flutter 的 7 项契约测试，全部通过。
+## 十款独立排版与系统栏复测
+
+2026 年 12 月 2 日，在 1.4.1+40 发布工作区运行 Flutter 全量测试，**1097/1097 通过**。另行运行 Pencil 设计契约，**17/17 通过**。`dart analyze lib` 报告 0 项问题。
+
+五款记录主题的测试同时读取二级页 AppBar 的状态栏配置，以及 Flutter 最终传给系统的图标亮度。山野测绘、铅印晨报和柑橘晨光使用深色图标，工程蓝图和紫暮夜跑使用浅色图标。同一条测试在 39 号包的山野页复现了缺少显式图标亮度的问题。全部 23 项记录主题专项已计入上述全量测试。[记录主题测试](../../app/test/record_layouts_test.dart) · [十款主题的运行截图](screenshots/theme-layouts/README.md)
+
+## 16 套主题的增量验证
+
+运行图集包括 336 张常规页面、64 张 320 dp 大字任务画面和 16 张横屏训练月历，共 416 张。20 个业务屏和外观选择器覆盖每一套主题。窄屏专项另外检查选课与暂停、跑中锁屏、计划日期和体重录入。原生系统截图单列，可核对系统弹窗、输入与重启后主题保留。[16 套运行图集](theme-catalog/index.html) · [交互测试](../../app/test/theme_catalog_workflows_test.dart) · [Pencil 与 Flutter 的设计契约](../../app/design_preview/design_contract_test.dart)
+
+2026-12-02，1.4.0+38 的发布工作区运行 `flutter test --no-pub --reporter expanded --concurrency=2 test design_preview/design_contract_test.dart`，4 分 41 秒内 **1078/1078 通过**，其中包括 1061 项应用测试和 17 项 Pencil 设计契约。静态分析为 0 项。同期发现一条上游首页配速测试以固定 400 ms 等待 SQLite，在并发构建时可能提前打开弹层。测试改为等待首页出现已加载的「本周里程」，再打开配速预测并检查结果。[设计与测试结果](theme-catalog/verification.json) · [配速预测回归](../../app/test/pacing_goal_widget_test.dart)
+
+应用测试中含 44 项动作图鉴专项测试。覆盖六款经典外观、十款新外观、选课实帧与课程时长、倒计时、暂停与继续、切换左右侧和退出确认。新增十项英文 320 dp、200% 字号回归测量照片的实际可见矩形。Android 模拟器上，梅色花笺的照片从 59.5 dp 增至 206 dp，画面完整，暂停按钮首屏可用。鸿蒙模拟器按原生辅助功能名称点击上下步，先从左腿切换到右腿，再返回左腿。[课程回归](../../app/test/course_atlas_workflows_test.dart) · [正式界面打磨](../../design-demos/polish-log.md)
+
+同一发布工作区通过 23 项 Python 原生项目校验和 39 项 Node 校验，覆盖启动图标、构建隔离、提醒调度、鸿蒙播报与跑步通知。Windows 运行 Python 套件时使用 `python -X utf8 -B -m unittest discover -s tool/tests` 读取项目文本。[主机侧检查](../../app/tool/tests)
+
+## 六套经典主题的回归基线
+
+2026-12-01，六主题基线使用 Flutter 3.47.5。全量 `flutter test --no-pub --reporter expanded --concurrency=3` 通过 **811/811**，`flutter analyze --no-pub` 通过，报告 0 项问题。另从仓库运行 Pencil 与 Flutter 的 7 项契约测试，全部通过。
 
 ## 自动化证据
 

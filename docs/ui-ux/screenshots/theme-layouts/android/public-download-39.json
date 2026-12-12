@@ -1,0 +1,13 @@
+{
+  "verifiedAt": "2026-12-02T09:13:42.388466+00:00",
+  "publicLanding": "https://www.pgyer.com/paojiruntrail",
+  "pgyBuild": 51,
+  "versionName": "1.4.1",
+  "client": "anonymous mobile Chromium",
+  "publicAction": "Tapped the visible Install button",
+  "installedOnDevice": false,
+  "result": "downloaded",
+  "downloadedBytes": 79964691,
+  "downloadedSha256": "b5b4ab6a11dad7fe8f8305a80242901667284e9a4def0c91493e6599b1f8f459",
+  "matchesSignedLocalRelease": true
+}

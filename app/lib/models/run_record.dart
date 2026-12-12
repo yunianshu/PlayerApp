@@ -38,6 +38,8 @@ class RunRecord {
   double get distanceKm => distanceM / 1000;
   String get sessionKey => sessionId ?? 'run-${start.microsecondsSinceEpoch}';
   double get avgPaceSecPerKm => distanceM > 10 ? durationS / distanceKm : 0;
+  double? get avgSpeedKmh =>
+      durationS > 0 ? distanceKm / (durationS / 3600) : null;
   bool get isManual => source == sourceManual;
 
   /// 列表/详情的展示标题：用户标题优先，否则按开始时间生成。

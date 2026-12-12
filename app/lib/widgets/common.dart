@@ -129,26 +129,28 @@ class RingMetric extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              value,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: ink,
+        Flexible(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                value,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: ink,
+                ),
               ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 9,
-                color: scaleAlpha(ink, 0.8),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 9,
+                  color: scaleAlpha(ink, 0.8),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ],
     );
@@ -753,12 +755,77 @@ class HeroCard extends StatelessWidget {
               const Positioned.fill(
                 child: ExcludeSemantics(child: HeroTrackLines()),
               ),
+            if (ornament &&
+                (c.heroOrnament == HeroOrnament.contour ||
+                    c.heroOrnament == HeroOrnament.grid ||
+                    c.heroOrnament == HeroOrnament.lanes))
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: CustomPaint(
+                    painter: _HeroMarkPainter(c.heroOrnament, c.heroInk),
+                  ),
+                ),
+              ),
           ],
         ),
       );
     }
     return card;
   }
+}
+
+/// Printed marks on the outer third of the card leave the readouts unobscured.
+class _HeroMarkPainter extends CustomPainter {
+  const _HeroMarkPainter(this.mark, this.ink);
+  final HeroOrnament mark;
+  final Color ink;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final width = math.min(126.0, size.width * .32);
+    final bounds = Rect.fromLTWH(size.width - width, 0, width, size.height);
+    canvas.save();
+    canvas.clipRect(bounds);
+    canvas.translate(bounds.left, bounds.top);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = ink.withAlpha(30);
+    switch (mark) {
+      case HeroOrnament.contour:
+        for (var i = 0; i < 5; i++) {
+          final inset = i * 11.0;
+          final curve = Path()
+            ..moveTo(width - 10 - inset, -1)
+            ..cubicTo(width - 50 - inset, size.height * .30,
+                width + 7 - inset, size.height * .48,
+                width - 29 - inset, size.height * .62)
+            ..quadraticBezierTo(width - 58 - inset, size.height * .78,
+                width - 49 - inset, size.height + 1);
+          canvas.drawPath(curve, paint);
+        }
+      case HeroOrnament.grid:
+        for (var x = 12.0; x < width; x += 16) {
+          canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
+        }
+        for (var y = 8.0; y < size.height; y += 16) {
+          canvas.drawLine(Offset(0, y), Offset(width, y), paint);
+        }
+      case HeroOrnament.lanes:
+        for (var i = 0; i < 4; i++) {
+          final start = width * .6 + 9 * i;
+          canvas.drawLine(Offset(start + 32, 0),
+              Offset(start - 30, size.height), paint);
+        }
+      default:
+        break;
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_HeroMarkPainter oldDelegate) =>
+      oldDelegate.mark != mark || oldDelegate.ink != ink;
 }
 
 /// 主卡上的标签行（「本周里程」）。夜间主题拉开字距。
@@ -1048,19 +1115,47 @@ class ScaleRuler extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 3),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              for (var i = 0; i <= divisions; i++)
-                Text(
-                  _label(max * i / divisions),
-                  style: numberStyle(
-                    c,
-                    size: 12,
-                    color: i == divisions ? c.accent : c.textMuted,
-                  ),
-                ),
-            ],
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final style = numberStyle(c, size: 12, color: c.textMuted);
+              final labels = [
+                for (var i = 0; i <= divisions; i++) _label(max * i / divisions),
+              ];
+              final measure = TextPainter(
+                textDirection: Directionality.of(context),
+                textScaler: MediaQuery.textScalerOf(context),
+                maxLines: 1,
+              );
+              final inherited = DefaultTextStyle.of(context).style.merge(style);
+              var stride = 1;
+              while (stride < divisions) {
+                final ticks = [
+                  for (var i = 0; i <= divisions; i += stride) labels[i],
+                ];
+                measure.text = TextSpan(
+                  text: ticks.join('  '),
+                  style: inherited,
+                );
+                measure.layout();
+                if (measure.width <= constraints.maxWidth) break;
+                stride *= 2;
+              }
+              measure.dispose();
+              return Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  for (var i = 0; i <= divisions; i += stride)
+                    Flexible(
+                      child: Text(
+                        labels[i],
+                        style: i == divisions
+                            ? style.copyWith(color: c.accent)
+                            : style,
+                      ),
+                    ),
+                ],
+              );
+            },
           ),
         ],
       ),

@@ -136,7 +136,7 @@ class LauncherIconController extends ChangeNotifier
     while (!_disposed && processed != _revision) {
       processed = _revision;
       final nextEnabled = _desiredEnabled;
-      final nextStyle = nextEnabled ? theme.effectiveStyle.name : 'default';
+      final nextStyle = nextEnabled ? theme.effectiveStyle.launcherKey : 'default';
       final previousEnabled = enabled;
       final previousStyle = _appliedStyle;
       var preferenceWriteAttempted = false;
@@ -168,7 +168,7 @@ class LauncherIconController extends ChangeNotifier
         try {
           await service.setIcon(
             previousStyle ??
-                (previousEnabled ? theme.effectiveStyle.name : 'default'),
+                (previousEnabled ? theme.effectiveStyle.launcherKey : 'default'),
           );
         } on Object {
           // Do not claim a restored icon when the OS rejected the rollback.

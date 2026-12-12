@@ -428,7 +428,7 @@ class HomePageState extends State<HomePage> {
 
   /// 上次跑步未正常结束（进程被杀）时显示的恢复卡。
   Widget _draftCard(AppPalette c) {
-    final draft = _draft!;
+    final record = _draft!.record;
     return AppCard(
       padding: const EdgeInsets.all(14),
       child: Row(
@@ -461,8 +461,12 @@ class HomePageState extends State<HomePage> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${(draft.distanceM / 1000).toStringAsFixed(2)} km · '
-                  '${formatDuration(Duration(milliseconds: draft.elapsedMs))}',
+                  '${record.distanceKm.toStringAsFixed(2)} km · '
+                  '${formatDuration(Duration(seconds: record.durationS))}',
+                  style: TextStyle(fontSize: 11, color: c.textSecondary),
+                ),
+                Text(
+                  '平均速度 {0}'.trArgs([formatSpeedKmh(record.avgSpeedKmh)]),
                   style: TextStyle(fontSize: 11, color: c.textSecondary),
                 ),
               ],

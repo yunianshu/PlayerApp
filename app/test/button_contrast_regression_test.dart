@@ -26,14 +26,7 @@ Color renderedText(WidgetTester tester, String label) {
 }
 
 void main() {
-  for (final mode in [
-    AppThemeMode.light,
-    AppThemeMode.dark,
-    AppThemeMode.editorial,
-    AppThemeMode.readout,
-    AppThemeMode.rhythm,
-    AppThemeMode.journal,
-  ]) {
+  for (final mode in AppThemeMode.values.where((m) => m != AppThemeMode.auto)) {
     for (final scale in [1.0, 2.0]) {
       testWidgets('real button gallery $mode at 320px scale $scale', (
         tester,

@@ -1,0 +1,55 @@
+{
+  "apk": {
+    "landing": "https://www.pgyer.com/paojiruntrail",
+    "remote": {
+      "buildName": "跑迹 RunTrail",
+      "buildVersion": "1.4.1",
+      "buildVersionNo": "40",
+      "buildBuildVersion": "52",
+      "buildIdentifier": "com.runtrail.runtrail",
+      "buildShortcutUrl": "paojiruntrail",
+      "buildFileSize": "79964691",
+      "buildUpdated": "2026-12-02 17:29:54",
+      "sha256": "c9b95e147d2fe1bbc8e7e0850a8cf2e944623e9b71177a46108a886b22832746"
+    },
+    "verification": {
+      "package": [
+        "com.runtrail.runtrail",
+        "40",
+        "1.4.1"
+      ],
+      "bytes": 79964691,
+      "sha256": "c9b95e147d2fe1bbc8e7e0850a8cf2e944623e9b71177a46108a886b22832746",
+      "certificateSHA256": "0f5b7248a10cd3e052753dc66893ae824bf95d5314c81f03c3d051d621d5db61",
+      "previousPackage": [
+        "com.runtrail.runtrail",
+        "39",
+        "1.4.1"
+      ]
+    }
+  },
+  "hap": {
+    "landing": "https://www.pgyer.com/paojiruntrail-harmonyos",
+    "remote": {
+      "buildName": "跑迹 RunTrail",
+      "buildVersion": "1.4.1",
+      "buildVersionNo": "40",
+      "buildBuildVersion": "56",
+      "buildIdentifier": "com.runtrail.runtrail",
+      "buildShortcutUrl": "paojiruntrail-harmonyos",
+      "buildFileSize": "43476752",
+      "buildUpdated": "2026-12-02 17:29:47",
+      "sha256": "6b09e2737247d136bd827e0d075126992b0829160662d846c682cfae4b017db8"
+    },
+    "verification": {
+      "package": "com.runtrail.runtrail",
+      "version": "1.4.1",
+      "code": 40,
+      "bytes": 43476752,
+      "sha256": "6b09e2737247d136bd827e0d075126992b0829160662d846c682cfae4b017db8",
+      "profile": "release",
+      "distribution": "internaltesting",
+      "deviceCount": 1
+    }
+  }
+}

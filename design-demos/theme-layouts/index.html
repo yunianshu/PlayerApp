@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>跑迹 · 十款主题排版评审</title>
+<style>
+  :root { color-scheme:light; --ink:#152822; --muted:#51615b; --line:#c8d1c9; --paper:#f4f5ef; --green:#194f3f; --accent:#e7ef98; }
+  * { box-sizing:border-box; }
+  body { margin:0; color:var(--ink); background:var(--paper); font:15px/1.45 "Segoe UI","Microsoft YaHei",sans-serif; }
+  button,select,input { font:inherit; } button,select { cursor:pointer; } a { color:var(--green); text-underline-offset:4px; }
+  button:focus-visible,select:focus-visible,a:focus-visible,input:focus-visible { outline:3px solid #207855; outline-offset:3px; }
+  button { border:1px solid var(--line); border-radius:5px; background:transparent; color:inherit; min-height:40px; padding:7px 12px; }
+  button[aria-pressed="true"] { background:var(--green); color:white; border-color:var(--green); }
+  button:disabled { color:#53605a; background:#e9ece5; cursor:default; }
+  [hidden] { display:none!important; }
+  .mast { background:var(--ink); color:white; }
+  .mast-inner,.workspace { max-width:1440px; margin:auto; }
+  .mast-inner { padding:12px clamp(16px,3vw,48px); display:flex; align-items:center; gap:12px; }
+  .mast img { width:29px; height:29px; border-radius:6px; } .wordmark { font-weight:700; letter-spacing:.01em; }
+  .local { font-size:13px; color:#d9e2d9; margin-left:auto; }
+  .workspace { padding:26px clamp(16px,3vw,48px) 40px; }
+  .intro { display:flex; align-items:end; gap:18px; justify-content:space-between; flex-wrap:wrap; }
+  h1,h2,h3,p { margin:0; } h1 { font-size:clamp(26px,3vw,42px); letter-spacing:-.055em; font-weight:650; line-height:1.15; }
+  .actions,.tabs,.formrow,.segments,.mobile-tabs { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .actions { gap:10px; } .actions output { color:var(--muted); font-size:13px; }
+  .tabs { border-bottom:1px solid var(--line); margin-top:23px; gap:20px; }
+  .tabs button { border:0; border-radius:0; padding:10px 0; margin-bottom:-1px; font-weight:600; }
+  .tabs button[aria-pressed="true"] { border-bottom:3px solid var(--green); color:var(--green); background:transparent; }
+  .bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:15px 0; }
+  .formrow { gap:12px; } label { color:var(--muted); font-size:14px; }
+  select { color:var(--ink); border:1px solid var(--line); background:white; border-radius:5px; padding:7px 24px 7px 9px; min-height:40px; }
+  .gray { display:inline-flex; align-items:center; gap:7px; min-height:40px; cursor:pointer; }
+  input[type=checkbox]{accent-color:var(--green);width:17px;height:17px;}
+  .panels { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(12px,2vw,32px); align-items:start; }
+  .sample { min-width:0; } .sample-head { border-top:2px solid var(--ink); padding:12px 0 9px; }
+  .sample-title { display:flex; align-items:center; gap:8px; }
+  .sample-title h2 { font-size:21px; font-weight:650; letter-spacing:-.035em; }
+  .sample-title a { margin-left:auto; font-size:13px; } .letter { display:grid; place-items:center; font:700 14px/1 Consolas,monospace; background:var(--accent); color:#263927; width:23px;height:23px; }
+  .sample-head p { color:var(--muted); margin:5px 0 3px; font-size:14px; }
+  .preview { position:relative; margin:3px auto 10px; border:1px solid #b7c2b7; background:#fff; overflow:hidden; border-radius:8px; max-width:390px; }
+  .preview iframe { position:absolute; left:0; top:0; border:0; background:white; transform-origin:top left; }
+  body.monochrome .preview,body.monochrome .tile img { filter:grayscale(1); }
+  .pick-row { display:flex; align-items:center; justify-content:center; } .pick-row button { width:100%; max-width:390px; }
+  .mobile-tabs { display:none; padding-bottom:10px; }
+  .wall { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(188px,100%),1fr)); gap:20px 14px; }
+  .tile { text-align:left; padding:0; background:white; overflow:hidden; border-radius:5px; }
+  .tile img { display:block; width:100%; aspect-ratio:390 / 760; object-fit:contain; border-bottom:1px solid var(--line); }
+  .tile span { display:block; padding:9px 11px; font-weight:600; }
+  .evidence { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  .evidence img { width:100%; display:block; margin-top:8px; }
+  .evidence h2 { font-size:19px; } .evidence p { color:var(--muted); margin-top:4px; }
+  footer { margin-top:25px; padding-top:14px; border-top:1px solid var(--line); display:flex; flex-wrap:wrap; gap:8px 22px; font-size:13px; color:var(--muted); }
+  #copyText { width:100%; margin:10px 0; min-height:85px; resize:vertical; }
+  @media(max-width:850px) { .panels { display:block; } .sample:not(.current){display:none;} .mobile-tabs {display:flex;}
+    .sample-head,.pick-row,.preview { max-width:390px; margin-left:auto; margin-right:auto; } .evidence{grid-template-columns:1fr;} }
+  @media(max-width:540px) { .workspace { padding:18px 12px 28px; } .tabs{gap:15px;margin-top:13px;} .intro{gap:10px;} .bar{gap:5px;} .formrow{gap:6px;}
+    .tabs button,.formrow button,.segments button,.mobile-tabs button,.pick-row button,select {min-height:44px;} .wall{grid-template-columns:1fr 1fr;gap:9px;} .local{font-size:12px;} }
+</style>
+</head>
+<body>
+<header class="mast"><div class="mast-inner"><img src="../../app/assets/icon/icon.png" alt=""><span class="wordmark">跑迹 RunTrail</span><span class="local">设计评审 · 交互原型</span></div></header>
+<main class="workspace">
+  <div class="intro"><h1>十款主题排版</h1><div class="actions"><output id="count">已选 0 / 10</output><button type="button" id="fill">填入推荐组合</button><button type="button" id="copy" disabled>复制选择</button></div></div>
+  <textarea id="copyText" aria-label="排版选择清单" hidden readonly></textarea>
+  <nav class="tabs" aria-label="查看方式"><button type="button" data-view="compare">同主题比三稿</button><button type="button" data-view="wall">十款总览</button><button type="button" data-view="baseline">现版对照</button></nav>
+  <div class="bar">
+    <div class="formrow">
+      <label id="themeField">主题 <select id="theme"></select></label>
+      <label id="planField" hidden>方向 <select id="plan"></select></label>
+      <label id="sizeField">屏宽 <select id="width"><option value="390">390 dp</option><option value="320">320 dp</option></select></label>
+    </div>
+    <label class="gray" id="grayField"><input type="checkbox" id="gray">去色看排版</label>
+  </div>
+  <div class="mobile-tabs" id="mobile" aria-label="手机预览方向"></div>
+  <section class="panels" id="compare" aria-label="同主题的三个原型"></section>
+  <section class="wall" id="wall" aria-label="十款主题首页" hidden></section>
+  <section class="evidence" id="baseline" aria-label="现有应用去色对照" hidden>
+    <article><h2>现版首页</h2><p>十款依次显示区间汇总、运动日历和近八周里程。</p><a href="previews/现版-首页-去色.webp"><img src="previews/现版-首页-去色.webp" alt="十款现版首页的去色实装截图"></a></article>
+    <article><h2>现版课程</h2><p>十款均将两门课的三联动作图上下叠放。</p><a href="previews/现版-课程-去色.webp"><img src="previews/现版-课程-去色.webp" alt="十款现版课程列表的去色实装截图"></a></article>
+  </section>
+  <footer><span>样例周 2026.11.23–11.29 · 3 次跑步 · 15 / 20 km · 用时 90 分钟</span><span>选择保存在当前浏览器，可复制给设计方。</span><a href="评审说明.md">结构审查与拆页依据</a></footer>
+</main>
+<script>
+const themes = {
+  alpine:'山野测绘', harbor:'港湾航图', clay:'红土跑道', blueprint:'工程蓝图', stopwatch:'琥珀秒表',
+  dusk:'紫暮夜跑', press:'铅印晨报', citrus:'柑橘晨光', metro:'都市导视', plum:'梅色花笺'
+};
+const plans = {
+  A:{name:'当日任务',desc:'先看今天练什么，再决定如何开始。'},
+  B:{name:'数据与记录',desc:'从这一周的变化，找到对应的跑步记录。'},
+  C:{name:'分屏工具',desc:'从当前目的进入专页，操作完返回原处。'}
+};
+const recommended = {alpine:'B',harbor:'A',clay:'C',blueprint:'B',stopwatch:'A',dusk:'B',press:'B',citrus:'B',metro:'C',plum:'A'};
+const qs=new URLSearchParams(location.search);
+const initialPlan=Object.hasOwn(plans,qs.get('plan'))?qs.get('plan'):'A';
+const state={theme:Object.hasOwn(themes,qs.get('theme'))?qs.get('theme'):'alpine',plan:initialPlan,wallPlan:qs.has('plan')?initialPlan:'mix',view:['wall','baseline'].includes(qs.get('view'))?qs.get('view'):'compare',width:390};
+const el=id=>document.getElementById(id);
+const themeKeys=Object.keys(themes),planKeys=Object.keys(plans);
+const storage='runtrail.theme-layouts.review.v1'; let picks={};
+try { const saved=JSON.parse(localStorage.getItem(storage)||'{}'); for(const k of themeKeys)if(planKeys.includes(saved?.[k]))picks[k]=saved[k]; } catch {}
+function file(key){return key+'-'+plans[key].name+'.html';}
+function options(control, entries){ for(const [value,label] of entries)control.add(new Option(label,value)); }
+options(el('theme'),Object.entries(themes));options(el('plan'),[['mix','推荐组合'],['picked','我的组合'],...planKeys.map(k=>[k,k+' '+plans[k].name])]);
+for(const key of planKeys){
+  const button=document.createElement('button');button.type='button';button.textContent=key+' '+plans[key].name;
+  button.dataset.mobile=key;button.onclick=()=>{state.plan=key;draw();};el('mobile').append(button);
+  const article=document.createElement('article');article.className='sample';article.dataset.sample=key;
+  article.innerHTML='<div class="sample-head"><div class="sample-title"><span class="letter"></span><h2></h2><a target="_blank" rel="noopener">独立打开</a></div><p></p></div><div class="preview"><iframe></iframe></div><div class="pick-row"><button type="button"></button></div>';
+  article.querySelector('.letter').textContent=key;article.querySelector('h2').textContent=plans[key].name;article.querySelector('p').textContent=plans[key].desc;
+  article.querySelector('button').onclick=()=>{if(picks[state.theme]===key)delete picks[state.theme];else picks[state.theme]=key;try{localStorage.setItem(storage,JSON.stringify(picks));}catch{}saveFeedback();};
+  el('compare').append(article);
+}
+function saveFeedback(){
+  const n=Object.keys(picks).length;el('count').textContent='已选 '+n+' / 10';el('copy').disabled=!n;el('copy').textContent='复制选择';el('copyText').hidden=true;
+  el('fill').textContent=n?'按推荐补全':'填入推荐组合';el('fill').disabled=n===10;
+  for(const s of document.querySelectorAll('.sample')){const k=s.dataset.sample,chosen=picks[state.theme]===k;const b=s.querySelector('button');b.setAttribute('aria-pressed',String(chosen));b.textContent=chosen?'已选 '+k+' · '+themes[state.theme]:'为'+themes[state.theme]+'选 '+k;}
+}
+function fit(){
+  for(const frame of document.querySelectorAll('.preview')){
+    const w=Math.min(state.width,frame.parentElement.clientWidth);if(!w)continue;
+    const inner=frame.firstElementChild,screenHeight=state.width===320?640:760;
+    frame.style.width=w+'px';const scale=(w-2)/state.width;
+    frame.style.height=Math.round(scale*screenHeight+2)+'px';inner.style.width=state.width+'px';inner.style.height=screenHeight+'px';inner.style.transform='scale('+scale+')';
+  }
+}
+function draw(){
+  for(const id of ['compare','wall','baseline'])el(id).hidden=id!==state.view;
+  el('mobile').hidden=state.view!=='compare';el('themeField').hidden=state.view!=='compare';el('sizeField').hidden=state.view!=='compare';el('planField').hidden=state.view!=='wall';el('grayField').hidden=state.view==='baseline';
+  for(const btn of document.querySelectorAll('[data-view]'))btn.setAttribute('aria-pressed',String(btn.dataset.view===state.view));
+  for(const btn of document.querySelectorAll('[data-mobile]'))btn.setAttribute('aria-pressed',String(btn.dataset.mobile===state.plan));
+  el('theme').value=state.theme;el('plan').value=state.wallPlan;
+  if(state.view==='compare'){
+    for(const s of document.querySelectorAll('.sample')){
+      const k=s.dataset.sample,href=file(k)+'?theme='+state.theme;
+      s.classList.toggle('current',k===state.plan);s.querySelector('a').href=href;
+      const iframe=s.querySelector('iframe');iframe.title=themes[state.theme]+' · '+k+' '+plans[k].name;
+      const src=href+'&embed=1';if(iframe.getAttribute('src')!==src)iframe.src=src;
+    }
+  }
+  if(state.view==='wall'){
+    el('wall').replaceChildren();
+    for(const t of themeKeys){if(state.wallPlan==='picked'&&!picks[t])continue;const k=state.wallPlan==='picked'?picks[t]:state.wallPlan==='mix'?recommended[t]:state.wallPlan;const tile=document.createElement('button');tile.type='button';tile.className='tile';
+      const photo=document.createElement('img');photo.alt='';photo.src='previews/thumbs/'+k+'/'+t+'.webp';photo.loading='lazy';
+      const name=document.createElement('span');name.textContent=planKeys.includes(state.wallPlan)?themes[t]:themes[t]+' · '+k;tile.append(photo,name);
+      tile.onclick=()=>{state.theme=t;state.plan=k;state.view='compare';draw();window.scrollTo(0,0);el('theme').focus({preventScroll:true});};el('wall').append(tile);}
+  }
+  el('plan').querySelector('[value="picked"]').disabled=!Object.keys(picks).length;saveFeedback();requestAnimationFrame(fit);
+}
+for(const btn of document.querySelectorAll('[data-view]'))btn.onclick=()=>{state.view=btn.dataset.view;draw();};
+el('theme').onchange=()=>{state.theme=el('theme').value;draw();};el('plan').onchange=()=>{state.wallPlan=el('plan').value;draw();};
+el('fill').onclick=()=>{ for(const k of themeKeys)if(!picks[k])picks[k]=recommended[k];try{localStorage.setItem(storage,JSON.stringify(picks));}catch{}state.wallPlan='picked';state.view='wall';draw(); };
+el('width').onchange=()=>{state.width=Number(el('width').value);fit();};el('gray').onchange=()=>document.body.classList.toggle('monochrome',el('gray').checked);
+el('copy').onclick=async()=>{
+  const summary=themeKeys.filter(k=>picks[k]).map(k=>themes[k]+'用 '+picks[k]+' '+plans[picks[k]].name).join('；');
+  try{await navigator.clipboard.writeText(summary);el('copy').textContent='已复制';}
+  catch {el('copyText').value=summary;el('copyText').hidden=false;el('copyText').focus();el('copyText').select();}
+};
+window.addEventListener('resize',fit);draw();
+</script>
+</body>
+</html>

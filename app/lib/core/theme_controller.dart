@@ -5,8 +5,36 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'theme.dart';
 
-/// 主题模式：自动，或固定使用六套主题之一。
-enum AppThemeMode { auto, light, dark, editorial, readout, rhythm, journal }
+/// 主题模式：自动，或固定使用一套全局主题。
+enum AppThemeMode {
+  auto,
+  light,
+  dark,
+  editorial,
+  readout,
+  rhythm,
+  journal,
+  alpine,
+  harbor,
+  clay,
+  blueprint,
+  stopwatch,
+  dusk,
+  press,
+  citrus,
+  metro,
+  plum,
+}
+
+enum ThemeGroup {
+  original('经典主题'),
+  outdoors('训练与户外'),
+  night('夜间仪表'),
+  paper('纸面与日常');
+
+  const ThemeGroup(this.label);
+  final String label;
+}
 
 /// 实际生效的视觉主题。Material 只认 light/dark，每套主题自带明暗。
 enum AppThemeStyle {
@@ -15,9 +43,91 @@ enum AppThemeStyle {
   editorial('编辑风', '奶油纸面、墨色与荧光绿', Icons.article_outlined),
   readout('起跑读数', '石墨底、运动橙与刻度读数', Icons.speed_outlined),
   rhythm('周节奏', '薄荷绿、松绿与本周跑量', Icons.bar_chart_rounded),
-  journal('训练手账', '米白纸张、朱红批注与楷体标题', Icons.menu_book_outlined);
+  journal('训练手账', '米白纸张、朱红批注与楷体标题', Icons.menu_book_outlined),
+  alpine(
+    '山野测绘',
+    '沿里程阶梯查看每次跑步',
+    Icons.landscape_outlined,
+    ThemeGroup.outdoors,
+    'rhythm',
+  ),
+  harbor(
+    '港湾航图',
+    '切换跑前跑后，按动作照片选课',
+    Icons.sailing_outlined,
+    ThemeGroup.outdoors,
+    'light',
+  ),
+  clay(
+    '红土跑道',
+    '从跑道看周目标，进入跑前准备',
+    Icons.directions_run_outlined,
+    ThemeGroup.outdoors,
+    'dark',
+  ),
+  blueprint(
+    '工程蓝图',
+    '在参数表里比较距离、用时与配速',
+    Icons.grid_on_outlined,
+    ThemeGroup.night,
+    'readout',
+  ),
+  stopwatch(
+    '琥珀秒表',
+    '从秒表正中开始热身跟练',
+    Icons.timer_outlined,
+    ThemeGroup.night,
+    'readout',
+  ),
+  dusk(
+    '紫暮夜跑',
+    '按开跑时段翻看晨跑和晚跑',
+    Icons.nights_stay_outlined,
+    ThemeGroup.night,
+    'dark',
+  ),
+  press(
+    '铅印晨报',
+    '阅读本周头版，点开最长的一跑',
+    Icons.newspaper_outlined,
+    ThemeGroup.paper,
+    'editorial',
+  ),
+  citrus(
+    '柑橘晨光',
+    '按里程刻度看每次跑步的贡献',
+    Icons.wb_sunny_outlined,
+    ThemeGroup.paper,
+    'rhythm',
+  ),
+  metro(
+    '都市导视',
+    '跟着站牌直达日历、课程和周目标',
+    Icons.subway_outlined,
+    ThemeGroup.paper,
+    'light',
+  ),
+  plum(
+    '梅色花笺',
+    '翻开今天的课表与训练手记',
+    Icons.local_florist_outlined,
+    ThemeGroup.paper,
+    'journal',
+  );
 
-  const AppThemeStyle(this.label, this.summary, this.icon);
+  const AppThemeStyle(
+    this.label,
+    this.summary,
+    this.icon, [
+    this.group = ThemeGroup.original,
+    this._launcherAlias,
+  ]);
+
+  final ThemeGroup group;
+  final String? _launcherAlias;
+
+  /// The six registered native launcher aliases are independent of the in-app theme.
+  String get launcherKey => _launcherAlias ?? name;
 
   /// 主题名（i18n key）。
   final String label;
@@ -85,7 +195,9 @@ class ThemeController extends ChangeNotifier {
     } on Object {
       // 清理失败不影响主题；下次启动会再试一次。
     }
-    final style = AppThemeStyle.values.where((s) => s.name == legacy).firstOrNull;
+    final style = AppThemeStyle.values
+        .where((s) => s.name == legacy)
+        .firstOrNull;
     if (style != null && style != effectiveStyle) _legacyNotice = style.label;
   }
 

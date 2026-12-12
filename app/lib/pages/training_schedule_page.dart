@@ -15,12 +15,14 @@ class TrainingSchedulePage extends StatefulWidget {
     required this.tasks,
     required this.today,
     this.initialWeekly = false,
+    this.onToday,
   });
 
   final String planName;
   final List<TrainingTask> tasks;
   final DateTime today;
   final bool initialWeekly;
+  final VoidCallback? onToday;
 
   @override
   State<TrainingSchedulePage> createState() => _TrainingSchedulePageState();
@@ -148,7 +150,12 @@ class _TrainingSchedulePageState extends State<TrainingSchedulePage> {
         index: _page + 1,
         onSelected: (index) {
           if (index == 0) {
-            Navigator.maybePop(context);
+            final onToday = widget.onToday;
+            if (onToday != null) {
+              onToday();
+            } else {
+              Navigator.maybePop(context);
+            }
             return;
           }
           _pages.jumpToPage(index - 1);

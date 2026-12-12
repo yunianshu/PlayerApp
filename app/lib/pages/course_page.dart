@@ -311,6 +311,8 @@ class _CoursePageState extends State<CoursePage> with WidgetsBindingObserver {
       },
       child: _finished
           ? _buildFinished(c)
+          : c.usesCourseAtlas
+          ? _courseAtlas(c)
           : Scaffold(
               backgroundColor: c.bg,
               appBar: AppBar(
@@ -391,6 +393,264 @@ class _CoursePageState extends State<CoursePage> with WidgetsBindingObserver {
     );
   }
 
+  Widget _courseAtlas(AppPalette c) {
+    final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    final compactEnglish =
+        largeText &&
+        MediaQuery.sizeOf(context).width < 410 &&
+        LocaleController.instance.isEnglish;
+    final title = Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 12, 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(_course.title.tr, style: titleStyle(c, size: 20)),
+          ),
+          TextButton(onPressed: _confirmQuit, child: Text('结束'.tr)),
+        ],
+      ),
+    );
+    final guidance = Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            _step.name.tr,
+            key: const Key('course-step-heading'),
+            style: titleStyle(c, size: 24),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            _step.tip.tr,
+            style: TextStyle(
+              color: c.textSecondary,
+              fontSize: 15,
+              height: 1.45,
+            ),
+          ),
+        ],
+      ),
+    );
+    final toolbar = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+      child: _atlasControls(c),
+    );
+    return Scaffold(
+      backgroundColor: c.bg,
+      body: SafeArea(
+        child: Column(
+          children: [
+            title,
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  if (box.maxWidth >= 580 && box.maxWidth > box.maxHeight) {
+                    return Row(
+                      children: [
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(
+                              left: 16,
+                              bottom: 12,
+                            ),
+                            child: _atlasStage(c),
+                          ),
+                        ),
+                        Expanded(
+                          child: SingleChildScrollView(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [guidance, toolbar],
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  }
+                  return Column(
+                    children: [
+                      Expanded(
+                        child: LayoutBuilder(
+                          builder: (context, content) => SingleChildScrollView(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                  ),
+                                  child: SizedBox(
+                                    height:
+                                        (content.maxHeight *
+                                                (largeText ? .54 : .76))
+                                            .clamp(
+                                              compactEnglish ? 260.0 : 150.0,
+                                              640.0,
+                                            )
+                                            .clamp(0.0, content.maxHeight)
+                                            .toDouble(),
+                                    child: _atlasStage(
+                                      c,
+                                      compactLabels: compactEnglish,
+                                    ),
+                                  ),
+                                ),
+                                guidance,
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      toolbar,
+                    ],
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _atlasStage(AppPalette c, {bool compactLabels = false}) {
+    final anim = _step.anim;
+    final isWarmup = identical(_course, warmupCourse);
+    final photo = anim != null && (isWarmup || _showStretchPoster || _hasImage)
+        ? Image.asset(
+            isWarmup ? anim.warmupPhoto : anim.assetName,
+            fit: BoxFit.contain,
+            excludeFromSemantics: true,
+            errorBuilder: (_, error, stack) => _mediaPlaceholder(c),
+          )
+        : _mediaPlaceholder(c);
+    return Container(
+      key: const Key('course-atlas-stage'),
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(c.radius),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 6,
+                runSpacing: 4,
+                children: [
+                  Text(
+                    '动作 {0} / {1}'.trArgs([_index + 1, _course.steps.length]),
+                    key: const Key('course-atlas-position'),
+                    style: TextStyle(
+                      color: c.textSecondary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  if (_step.side != null) _sideBadge(c, compact: compactLabels),
+                ],
+              ),
+            ),
+          ),
+          Expanded(
+            child: SizedBox.expand(
+              child: anim != null && _hasVideo
+                  ? ExerciseVideo(
+                      anim: anim,
+                      paused: _paused,
+                      fallbackImage: photo,
+                    )
+                  : photo,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _atlasControls(AppPalette c) {
+    final last = _index + 1 == _course.steps.length;
+    final remaining = Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        Text(
+          '$_remaining',
+          key: const Key('course-remaining'),
+          semanticsLabel: '剩余{0}秒'.trArgs([_remaining]),
+          style: numberStyle(
+            c,
+            size: 42,
+          ).copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
+        ),
+        const SizedBox(width: 3),
+        ExcludeSemantics(
+          child: Text(
+            '秒'.tr,
+            style: TextStyle(color: c.textSecondary, fontSize: 14),
+          ),
+        ),
+      ],
+    );
+    final controls = Wrap(
+      spacing: 4,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        _atlasStepButton(
+          label: '上一个动作'.tr,
+          icon: const Icon(Icons.skip_previous_rounded),
+          onPressed: _index == 0 ? null : () => _goTo(_index - 1),
+        ),
+        FilledButton.icon(
+          style: FilledButton.styleFrom(
+            backgroundColor: c.accent,
+            foregroundColor: c.onAccentSolid,
+            minimumSize: const Size(64, 48),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+          ),
+          onPressed: () => _setPaused(!_paused),
+          icon: Icon(_paused ? Icons.play_arrow_rounded : Icons.pause_rounded),
+          label: Text((_paused ? '继续' : '暂停').tr),
+        ),
+        _atlasStepButton(
+          label: (last ? '完成' : '下一个动作').tr,
+          icon: Icon(last ? Icons.check_rounded : Icons.skip_next_rounded),
+          onPressed: () => last ? _finish() : _goTo(_index + 1),
+        ),
+      ],
+    );
+    return SizedBox(
+      width: double.infinity,
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        runSpacing: 8,
+        children: [remaining, controls],
+      ),
+    );
+  }
+
+  Widget _atlasStepButton({
+    required String label,
+    required Icon icon,
+    required VoidCallback? onPressed,
+  }) => Semantics(
+    button: true,
+    enabled: onPressed != null,
+    label: label,
+    onTap: onPressed,
+    excludeSemantics: true,
+    child: IconButton(tooltip: label, icon: icon, onPressed: onPressed),
+  );
+
   /// 动作画面完整呈现，名称、要点和倒计时在媒体下方。
   /// 单侧动作在左上角常驻侧别角标，视频/示意图/占位任一状态都能看到练哪一侧。
   Widget _mediaStage(AppPalette c) => Stack(
@@ -424,7 +684,7 @@ class _CoursePageState extends State<CoursePage> with WidgetsBindingObserver {
     ),
   );
 
-  Widget _sideBadge(AppPalette c) => Container(
+  Widget _sideBadge(AppPalette c, {bool compact = false}) => Container(
     key: const Key('course-side'),
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
     decoration: BoxDecoration(
@@ -432,7 +692,11 @@ class _CoursePageState extends State<CoursePage> with WidgetsBindingObserver {
       borderRadius: BorderRadius.circular(c.chipRadius),
     ),
     child: Text(
-      (_step.side == CourseSide.left ? '左侧动作' : '右侧动作').tr,
+      (compact
+              ? (_step.side == CourseSide.left ? '左' : '右')
+              : (_step.side == CourseSide.left ? '左侧动作' : '右侧动作'))
+          .tr,
+      semanticsLabel: (_step.side == CourseSide.left ? '左侧动作' : '右侧动作').tr,
       style: TextStyle(
         fontSize: 12,
         fontWeight: FontWeight.bold,

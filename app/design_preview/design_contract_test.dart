@@ -45,15 +45,42 @@ void main() {
           'textSecondary': palette.textSecondary,
           'textMuted': palette.textMuted,
           'danger': palette.danger,
+          'stroke': palette.stroke,
+          'divider': palette.divider,
+          'heroA': palette.heroA,
+          'heroB': palette.heroB,
+          'heroC': palette.heroC,
+          'heroInk': palette.heroInk,
+          'heroMuted': palette.heroMuted,
+          'heroAccent': palette.heroAccent,
+          'barColor': palette.barColor,
+          'onHighlight': palette.onHighlight,
+          'accentSoft': palette.accentSoft,
+          'dangerSoft': palette.dangerSoft,
+          'inverseSurface': palette.inverseSurface,
+          'onInverse': palette.onInverse,
+          'onAccentSolid': palette.onAccentSolid,
+          'navSelectedFill': palette.navSelectedFill,
+          'navInactive': palette.navInactive,
+          'tabbarBg': palette.tabbarBg,
+          'startColor': palette.startColor,
+          'startInk': palette.startInk,
+          'progressTrack': palette.progressTrack,
           'actionForeground': palette.actionForeground,
           'highlight': palette.highlight,
           'buttonFill': palette.buttonFill,
           'onButtonFill': palette.onButtonFill,
         }.entries) {
           final hex = (design(entry.key) as String).substring(1);
+          expect(hex.length, anyOf(6, 8), reason: entry.key);
+          final argb = hex.length == 8
+              ? hex.substring(6) + hex.substring(0, 6)
+              : 'ff$hex';
           expect(
-            entry.value,
-            Color(int.parse('ff$hex', radix: 16)),
+            // Pencil stores sRGB hex. Compare the encoded channels, including
+            // alpha, for both constant colors and the runtime's mixed surfaces.
+            entry.value.toARGB32(),
+            int.parse(argb, radix: 16),
             reason: entry.key,
           );
         }
@@ -63,6 +90,15 @@ void main() {
         expect(design('navLook'), palette.navLook.name);
         expect(design('cardLook'), palette.cardLook.name);
         expect(design('buttonLook'), palette.buttonLook.name);
+        expect(design('rowLeading'), palette.rowLeading.name);
+        expect(design('heroOrnament'), palette.heroOrnament.name);
+        expect(design('heroStatLook'), palette.heroStatLook.name);
+        expect(design('heroProgress'), palette.heroProgress.name);
+        expect(design('trainingLayout'), palette.trainingLayout.name);
+        expect(design('startRadius'), palette.startRadius);
+        expect(design('titleFont'), palette.titleFont ?? 'Inter');
+        expect(design('numberFont'), palette.numberFont ?? 'Inter');
+        expect(design('displayFont'), palette.displayFont ?? 'Inter');
       },
     );
   }

@@ -4,6 +4,10 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../pages/theme_layouts/record_layouts_i18n.dart';
+import '../pages/theme_layouts/task_layouts_i18n.dart';
+import '../pages/theme_layouts/tool_layouts_i18n.dart';
+
 /// 语言偏好：跟随系统 / 中文 / English。
 enum AppLanguage { system, zh, en }
 
@@ -68,7 +72,12 @@ class LocaleController extends ChangeNotifier {
 /// 中文 → 英文。
 String translate(String zh) {
   if (!LocaleController.instance.isEnglish) return zh;
-  return _en[zh] ?? _trainingEnglish[zh] ?? zh;
+  return _en[zh] ??
+      _trainingEnglish[zh] ??
+      recordLayoutEnglish[zh] ??
+      taskLayoutEnglish[zh] ??
+      toolLayoutEnglish[zh] ??
+      zh;
 }
 
 extension TrString on String {
@@ -85,7 +94,38 @@ extension TrString on String {
 
 /// 英文字典。key 必须与源码中的中文文案逐字一致。
 const Map<String, String> _en = {
+  '历史记录': 'Run history',
   // ---- 通用 ----
+  '从原地慢跑开始，逐步活动全身':
+      'Dynamic moves to wake up joints and muscles before you run',
+  '静态拉伸主要肌群，配合深呼吸帮助身体恢复':
+      'Static stretches for the major muscle groups after you run',
+  '{0} 个动作 · {1}': '{0} moves · {1}',
+  '开始课程': 'Start course',
+  '经典主题': 'Original themes',
+  '训练与户外': 'Training and outdoors',
+  '夜间仪表': 'Night instruments',
+  '纸面与日常': 'Paper and everyday',
+  '山野测绘': 'Alpine Survey',
+  '沿里程阶梯查看每次跑步': 'Trace this week’s mileage and open each run',
+  '港湾航图': 'Harbor Chart',
+  '切换跑前跑后，按动作照片选课': 'Switch between warm-up and recovery by photo',
+  '红土跑道': 'Clay Track',
+  '从跑道看周目标，进入跑前准备': 'Check your weekly target on the track and warm up',
+  '工程蓝图': 'Blueprint',
+  '在参数表里比较距离、用时与配速': 'Compare distance, time and pace side by side',
+  '琥珀秒表': 'Amber Stopwatch',
+  '从秒表正中开始热身跟练': 'Start a guided warm-up from the dial',
+  '紫暮夜跑': 'Violet Dusk',
+  '按开跑时段翻看晨跑和晚跑': 'Explore runs by their start time',
+  '铅印晨报': 'Morning Gazette',
+  '阅读本周头版，点开最长的一跑': 'Read the weekly front page and its longest run',
+  '柑橘晨光': 'Citrus Grove',
+  '按里程刻度看每次跑步的贡献': 'See how each run fills the weekly target',
+  '都市导视': 'Metro Signs',
+  '跟着站牌直达日历、课程和周目标': 'Follow the signs to your calendar, courses and goal',
+  '梅色花笺': 'Plum Letter',
+  '翻开今天的课表与训练手记': 'Open today’s dated training notebook',
   '取消': 'Cancel',
   '保存': 'Save',
   '保存中…': 'Saving…',
@@ -164,6 +204,9 @@ const Map<String, String> _en = {
   '锁定屏幕': 'Lock screen',
   '暂停': 'Pause',
   '上一个动作': 'Previous move',
+  '动作 {0} / {1}': 'Move {0} / {1}',
+  '继续': 'Resume',
+  '剩余{0}秒': '{0} seconds remaining',
   '已暂停': 'Paused',
   '换边': 'Switch sides',
   '时间过半': 'Halfway done',
@@ -207,6 +250,7 @@ const Map<String, String> _en = {
   '凌晨跑': 'Late-night run',
   '跑步距离': 'Distance',
   '分段配速': 'Splits',
+  '末段 {0} m': 'Final {0} m',
   '最快': 'Best',
   '已保存 ✓': 'Saved ✓',
   '保存记录': 'Save run',
@@ -231,6 +275,7 @@ const Map<String, String> _en = {
   '距离': 'Distance',
   '平均配速': 'Avg pace',
   '平均速度': 'Avg speed',
+  '平均速度 {0}': 'Avg speed {0}',
   '累计爬升': 'Elevation gain',
   '每公里配速': 'Pace per km',
   '海拔变化': 'Elevation',
@@ -527,6 +572,8 @@ const Map<String, String> _en = {
   '双手扶墙，右脚脚尖抵墙、脚跟着地，身体轻轻前倾': 'Hands on the wall. Put the right toes against it, keep the heel grounded and gently lean forward.',
   '左侧动作': 'Left side',
   '右侧动作': 'Right side',
+  '左': 'Left',
+  '右': 'Right',
   '肌群参考 · 非动作演示': 'Muscle reference · not a demonstration',
   '暂无匹配演示视频，请按文字指引练习':
       'Matching demo unavailable. Follow the written guidance.',
@@ -589,7 +636,15 @@ const Map<String, String> _en = {
   '区间跑': 'Zone',
   '匀速段': 'Even',
   '预计完赛': 'Est. finish',
-  '配速预测完赛表': 'Finish time calculator',
+  '配速预测完赛表': 'Pacing forecast',
+  '累计跑步时间，不含暂停；并非赛事净计时。':
+      'Cumulative active time, excluding pauses. Not official chip time.',
+  '已到达（无分段计时）': 'Reached (no recorded split)',
+  '计划': 'Plan',
+  '终点': 'Finish',
+  '预计': 'Est.',
+  '实测': 'Recorded',
+  '跑前配速计算器': 'Finish time calculator',
   '按固定平均配速估算，不会修改跑步目标。':
       'Estimates at a steady average pace. Your run goal is not changed.',
   '例如 7:06（每公里 7 分 06 秒）': 'For example, 7:06 per km',
@@ -631,17 +686,21 @@ const _trainingEnglish = <String, String>{
   '向平台获取模型？': 'Fetch models from this provider?',
   '标准 API': 'Standard API',
   '同意并获取': 'Agree and fetch',
-  '平台返回的模型列表 · 不代表全部具有调用权限': 'Models returned by the provider · some may require additional access',
-  '官方预置模型 · 未在线验证密钥或权限': 'Provider presets · key and access have not been verified online',
+  '平台返回的模型列表 · 不代表全部具有调用权限':
+      'Models returned by the provider · some may require additional access',
+  '官方预置模型 · 未在线验证密钥或权限':
+      'Provider presets · key and access have not been verified online',
   '获取模型失败，请稍后重试。': 'Could not fetch models. Try again later.',
   '设置已保存，API Key 已安全存储': 'Settings saved. Your API key is stored securely.',
-  '设置已保存，API Key 仅在本次运行中可用': 'Settings saved. The API key is available for this session only.',
+  '设置已保存，API Key 仅在本次运行中可用':
+      'Settings saved. The API key is available for this session only.',
   '设置保存失败，请重试': 'Could not save settings. Try again.',
   '测试模型连接': 'Test model connection',
   '发送测试': 'Send test',
   '正在测试连接…': 'Testing connection…',
   '连接成功。若修改了设置，请记得保存。': 'Connected. Save any changes to your settings.',
-  '连接测试失败，请检查网络和服务设置': 'Connection failed. Check your network and service settings.',
+  '连接测试失败，请检查网络和服务设置':
+      'Connection failed. Check your network and service settings.',
   '清除 AI 设置？': 'Clear AI settings?',
   '将删除本机保存的服务地址、模型和 API Key。不会删除训练记录。': 'This removes the saved endpoint, model, and API key from this device. Training records are kept.',
   '确认清除': 'Clear settings',
@@ -676,8 +735,10 @@ const _trainingEnglish = <String, String>{
   '模型': 'Model',
   '选择一个模型': 'Choose a model',
   '在本机安全保存 API Key': 'Store API key securely on this device',
-  '由系统安全存储保护，不加入应用 JSON 备份': 'Protected by system storage and excluded from JSON backups',
-  '仅本次运行使用，退出应用后需重新输入': 'Use for this session only. Enter the key again after restarting.',
+  '由系统安全存储保护，不加入应用 JSON 备份':
+      'Protected by system storage and excluded from JSON backups',
+  '仅本次运行使用，退出应用后需重新输入':
+      'Use for this session only. Enter the key again after restarting.',
   '当前安全存储不可用。不会明文保存密钥，可仅本次使用。': 'Secure storage is unavailable. The key can be used for this session only and will not be saved in plain text.',
   '保存设置': 'Save settings',
   '保存（密钥仅本次）': 'Save for this session',
@@ -710,8 +771,10 @@ const _trainingEnglish = <String, String>{
   '本次自适应依据': 'Reasons for this adjustment',
   '马拉松训练': 'Marathon training',
   '具体改了什么': 'What changed',
-  '只列有变化的日期，点击详情查看完整说明。': 'Only changed dates are listed. Open a date to see the full details.',
-  '训练任务不变，仅更新可训练日设置。': 'Only your available training days will change. Workouts stay the same.',
+  '只列有变化的日期，点击详情查看完整说明。':
+      'Only changed dates are listed. Open a date to see the full details.',
+  '训练任务不变，仅更新可训练日设置。':
+      'Only your available training days will change. Workouts stay the same.',
   '本次方案没有改变训练安排。': 'This proposal keeps your training schedule.',
   '恢复日数量保持不变': 'Same number of recovery days',
   '恢复日安排有变化': 'Recovery days have changed',
@@ -726,7 +789,8 @@ const _trainingEnglish = <String, String>{
   '配速与完整对比': 'Pace and full comparison',
   '建议': 'Proposed',
   '原安排': 'Original',
-  '请选择每周 2–6 个可训练日，保留休息日': 'Choose 2–6 training days per week and leave time for rest.',
+  '请选择每周 2–6 个可训练日，保留休息日':
+      'Choose 2–6 training days per week and leave time for rest.',
   '暂无有效配速': 'No valid pace available',
   '按我的想法调整': 'Request adjustments',
   '你说想法，计划跟着调整。': 'How would you like to adjust your plan?',
@@ -763,7 +827,8 @@ const _trainingEnglish = <String, String>{
   '确认发送并生成计划': 'Confirm data and generate plan',
   '同意发送并生成': 'Agree and generate',
   '体重记录已变化，请重新确认生成': 'Weight records changed. Confirm again before generating.',
-  'AI 服务配置已变化，请重新确认并生成计划': 'AI service settings changed. Confirm and generate the plan again.',
+  'AI 服务配置已变化，请重新确认并生成计划':
+      'AI service settings changed. Confirm and generate the plan again.',
   '体重记录已变化，请重新生成计划': 'Weight records changed. Generate the plan again.',
   '体重记录已变化，请返回重新生成': 'Weight records changed. Go back and generate again.',
   '目标成绩请填写 2–10 小时内的有效用时': 'Enter a target time between 2 and 10 hours',
@@ -783,7 +848,8 @@ const _trainingEnglish = <String, String>{
   '设置目标成绩': 'Set a time goal',
   '目标小时': 'Hours',
   '剩余分钟': 'Minutes',
-  '目标是规划依据，不代表对成绩或完赛的承诺。': 'This goal guides the plan and does not guarantee a finish or time.',
+  '目标是规划依据，不代表对成绩或完赛的承诺。':
+      'This goal guides the plan and does not guarantee a finish or time.',
   '平均周跑量 · km': 'Average weekly distance · km',
   '最长单次跑距 · km': 'Longest single run · km',
   '近期 10 km 用时 · 分钟（可选）': 'Recent 10 km time · minutes (optional)',
@@ -793,7 +859,8 @@ const _trainingEnglish = <String, String>{
   '有疼痛或伤病': 'Pain or injury',
   '疼痛或伤病期间不自动生成跑步处方，请先评估恢复状况。': 'A running prescription will not be generated while pain or injury is reported. Assess your recovery first.',
   '疲劳偏高时会降低起始负荷，优先安排恢复。': 'With elevated fatigue, the plan starts with a lighter load and prioritizes recovery.',
-  '不确定配速也没关系，计划可采用体感强度指导。': 'Unsure about pace? The plan can guide you by effort.',
+  '不确定配速也没关系，计划可采用体感强度指导。':
+      'Unsure about pace? The plan can guide you by effort.',
   '发送前由你确认': 'You confirm before sending',
   'AI 将结合赛事目标、近期训练和恢复情况规划每日安排。下一步会先列出接收服务与发送的数据，未经同意不会发送。': 'The AI uses your race goal, recent training, and recovery to plan each day. The next step lists the receiving service and data. Nothing is sent until you agree.',
   'AI 计划预览 · 尚未保存': 'AI plan preview · not saved',
@@ -828,7 +895,8 @@ const _trainingEnglish = <String, String>{
   '取消后不会保存迟到结果；已发送的服务请求可能仍会计费。': 'Late results will not be saved. Requests already sent may incur charges.',
   '体重记录读取失败，原数据未改动': 'Could not read weight records. Your data was kept.',
   '删除这条体重记录？': 'Delete this weight entry?',
-  '保存失败，原记录保持不变，请重试': 'Could not save. Your original entry was kept. Try again.',
+  '保存失败，原记录保持不变，请重试':
+      'Could not save. Your original entry was kept. Try again.',
   '记录变化，不给身体打分。': 'Track changes over time.',
   '数据默认仅保存在本机。只有主动生成或调整 AI 计划并勾选同意时，才发送最近 28 天的摘要。体重变化不会自动修改训练量。': 'Your measurements are stored on this device by default. A 28-day summary is sent only if you opt in while generating or adjusting an AI plan. Weight changes do not automatically change your training load.',
   '近 90 天实测记录': 'Measurements in the last 90 days',
@@ -838,12 +906,14 @@ const _trainingEnglish = <String, String>{
   '体重不是体能或恢复程度的判断标准。如果体重持续无意下降，或伴随不适，请寻求专业评估。': 'Weight alone does not measure fitness or recovery. Seek professional advice if you experience ongoing unintentional weight loss or feel unwell.',
   '编辑体重': 'Edit weight',
   '选择测量日期': 'Choose measurement date',
-  '日期固定；修改后会替换当天记录': 'The date is fixed. Saving replaces the entry for this day.',
+  '日期固定；修改后会替换当天记录':
+      'The date is fixed. Saving replaces the entry for this day.',
   '体重（kg）': 'Weight (kg)',
   '每天保留一条记录，不设置目标体重': 'One measurement per day. No target weight is set.',
   '请输入体重（kg）': 'Enter weight in kg',
   '请核对输入，支持 20–500 kg': 'Enter a weight between 20 and 500 kg',
-  '当天已有记录，请取消后编辑当天记录': 'An entry already exists for this date. Cancel and edit that entry.',
+  '当天已有记录，请取消后编辑当天记录':
+      'An entry already exists for this date. Cancel and edit that entry.',
   '马拉松训练计划': 'Marathon training plan',
   '健康完赛，按恢复情况调整': 'Aim to finish and adapt to your recovery',
   '训练计划读取失败，请重试': 'Could not load training plan. Try again.',
@@ -854,12 +924,15 @@ const _trainingEnglish = <String, String>{
   '应用新版厦门计划': 'Apply updated Xiamen plan',
   '更新 11 月 23 日起的未完成安排，原计划存入历史记录。': 'Update unfinished workouts from November 23 onward. The original plan is kept in history.',
   '添加赛事 · AI 生成计划': 'Add an event · generate an AI plan',
-  '已保存的计划可在“我的训练计划”中选择启用': 'Select a saved plan in My training plans to activate it',
+  '已保存的计划可在“我的训练计划”中选择启用':
+      'Select a saved plan in My training plans to activate it',
   '已应用新版厦门计划': 'Updated Xiamen plan applied',
-  '训练或恢复数据已变化，请重新确认发送': 'Training or recovery data changed. Confirm before sending again.',
+  '训练或恢复数据已变化，请重新确认发送':
+      'Training or recovery data changed. Confirm before sending again.',
   'AI 服务设置已变化，请重新确认发送': 'AI settings changed. Confirm before sending again.',
   '体重记录已变化，请重新生成调整': 'Weight records changed. Generate a new adjustment.',
-  '训练或恢复数据已变化，请重新生成调整方案': 'Training or recovery data changed. Generate a new proposal.',
+  '训练或恢复数据已变化，请重新生成调整方案':
+      'Training or recovery data changed. Generate a new proposal.',
   'AI 服务设置已变化，请重新生成': 'AI settings changed. Generate again.',
   'AI 建议维持当前安排，没有需要保存的调整': 'The AI suggests keeping your current schedule. There are no changes to save.',
   '训练数据已变化，请重新生成调整方案': 'Training data changed. Generate a new proposal.',
@@ -922,7 +995,8 @@ const _trainingEnglish = <String, String>{
   '体重记录暂时无法读取，本次不发送体重，仍可继续生成。': 'Weight records are temporarily unavailable. No weight data will be sent. You can still generate a plan.',
   '不发送体重：最近 28 天没有测量记录。': 'No weight data will be sent because there are no measurements from the last 28 days.',
   '本次同意向上述服务发送体重摘要（可选）': 'Include a weight summary in this request (optional)',
-  '暂无训练任务，请先选择或导入训练计划。': 'No training tasks yet. Select or import a plan first.',
+  '暂无训练任务，请先选择或导入训练计划。':
+      'No training tasks yet. Select or import a plan first.',
   '今日无训练安排': 'No workout scheduled today',
   '可滑动查看相邻日期': 'Swipe to view nearby dates',
   '本周一览': 'This week at a glance',
@@ -951,7 +1025,8 @@ const _trainingEnglish = <String, String>{
   '正在读取跑步记录…': 'Loading run records…',
   '跑步记录读取失败': 'Could not read run records',
   '距离达标不代表配速或训练质量已达标。': 'Meeting the distance target does not establish that pace or workout quality met the plan.',
-  '手动完成已保留，跑步距离单独核对。': 'Manual completion is kept. Recorded distance is checked separately.',
+  '手动完成已保留，跑步距离单独核对。':
+      'Manual completion is kept. Recorded distance is checked separately.',
   '查看 / 更新训练反馈': 'View or edit workout feedback',
   '记录疼痛与疲劳': 'Record pain and fatigue',
   'AI 训练教练': 'AI training coach',
@@ -960,16 +1035,19 @@ const _trainingEnglish = <String, String>{
   '分析中…': 'Analyzing…',
   'AI 调整计划': 'Adjust plan with AI',
   '本地规则评估 7 天': 'Evaluate 7 days locally',
-  '分析前确认发送内容；建议仅供参考。': 'Review the data before analysis. Suggestions are for reference.',
+  '分析前确认发送内容；建议仅供参考。':
+      'Review the data before analysis. Suggestions are for reference.',
   '今天 · ': 'Today · ',
   '，点击撤销手动完成': ', tap to undo manual completion',
   '按计划训练，注意身体反馈。': 'Follow the plan and pay attention to how you feel.',
   '更新训练反馈': 'Edit workout feedback',
   '记录训练反馈': 'Record workout feedback',
   '每日训练提醒': 'Daily training reminder',
-  '每日提醒打开今日计划，至本期计划结束': 'Daily reminders open today\'s plan until the training plan ends',
+  '每日提醒打开今日计划，至本期计划结束':
+      'Daily reminders open today\'s plan until the training plan ends',
   '暂无训练安排': 'No scheduled training',
-  '左右滑动查看周一至周日 · 点击卡片查看完整安排': 'Swipe to view Monday through Sunday. Tap a workout for details.',
+  '左右滑动查看周一至周日 · 点击卡片查看完整安排':
+      'Swipe to view Monday through Sunday. Tap a workout for details.',
   '跑步训练': 'Running workout',
   '休息恢复': 'Rest and recovery',
   '已完成': 'Completed',
@@ -1030,22 +1108,28 @@ const _trainingEnglish = <String, String>{
   '{0} 个日期变化': 'Changed dates: {0}',
   '周{0} · {1}': '{0} · {1}',
   '已选 {0} 天。请选择每周 2–6 个可训练日，保留休息日。': 'Selected: {0} days. Choose 2–6 training days per week and leave time for rest.',
-  '比赛日期：{0}\n未来未手动完成安排：{1} 天': 'Race date: {0}\nFuture workouts without manual completion: {1}',
-  '最近 28 天 · {0} 次活动 · {1} km\n最长单次 {2} km · {3}': 'Last 28 days · {0} activities · {1} km\nLongest run: {2} km · {3}',
+  '比赛日期：{0}\n未来未手动完成安排：{1} 天':
+      'Race date: {0}\nFuture workouts without manual completion: {1}',
+  '最近 28 天 · {0} 次活动 · {1} km\n最长单次 {2} km · {3}':
+      'Last 28 days · {0} activities · {1} km\nLongest run: {2} km · {3}',
   '服务商：{0}\n模型：{1}\n接收地址：{2}': 'Provider: {0}\nModel: {1}\nEndpoint: {2}',
   '服务地址：{0}\n模型：{1}\n\n将发送你填写的赛事名称、开始和比赛日期、目标成绩、近期周跑量、最长跑距、10 公里成绩（若填写）、可训练日和恢复状态。API Key 也会发送到该地址用于认证。\n\n不发送 GPS 轨迹、姓名或其他训练记录。恢复状态属于健康相关信息，请仅向你信任的服务商发送；服务商可能收取费用。\n\nAI 计划需通过本地规则校验并由你确认后保存，不保证完赛或成绩，不替代医生或教练建议。': 'Endpoint: {0}\nModel: {1}\n\nThis sends your event name, start and race dates, time goal, recent weekly mileage, longest run, optional 10 km time, training days, and recovery status. Your API key is sent for authentication.\n\nGPS tracks, your name, and other training records are excluded. Recovery information is health-related. Choose a provider you trust. Charges may apply.\n\nThe plan must pass local validation and be confirmed before saving. It cannot guarantee a finish or a time and does not replace advice from a doctor or coach.',
-  '计划生成失败，未保存或更改原计划：{0}': 'Could not generate the plan. The original plan is unchanged: {0}',
+  '计划生成失败，未保存或更改原计划：{0}':
+      'Could not generate the plan. The original plan is unchanged: {0}',
   '保存失败：{0}': 'Could not save: {0}',
   '从 {0} 开始 · 28–365 天备赛范围': 'Starting {0} · 28–365 days of preparation',
-  '已选 {0} 天 / 周 · 比赛日单独安排': 'Selected: {0} days per week · race day is scheduled separately',
+  '已选 {0} 天 / 周 · 比赛日单独安排':
+      'Selected: {0} days per week · race day is scheduled separately',
   '比赛日期 {0} · 共 {1} 天逐日安排': 'Race date: {0} · daily schedule for {1} days',
   'AI 建议目标：{0}': 'AI-suggested goal: {0}',
-  '共 {0} 周 · 按计划起点每 7 天汇总，不含比赛跑量': '{0} weeks · seven-day blocks from the start, excluding race distance',
+  '共 {0} 周 · 按计划起点每 7 天汇总，不含比赛跑量':
+      '{0} weeks · seven-day blocks from the start, excluding race distance',
   '第 {0} 周 · {1} km': 'Week {0} · {1} km',
   '第 {0} 周，{1} 公里': 'Week {0}, {1} km',
   '配速 {0}–{1} /km': 'Pace {0}–{1} /km',
   '{0} 小时 {1} 分钟（非成绩承诺）': '{0} h {1} min (target only)',
-  '{0} · {1} kg\n删除后无法撤销，不会改变训练计划。': '{0} · {1} kg\nDeletion is permanent. Your training plan will be kept.',
+  '{0} · {1} kg\n删除后无法撤销，不会改变训练计划。':
+      '{0} · {1} kg\nDeletion is permanent. Your training plan will be kept.',
   '最近一次 · {0}': 'Latest measurement · {0}',
   '删除 {0} 的体重记录': 'Delete weight entry for {0}',
   '跑步成果刷新失败：{0}': 'Could not refresh run results: {0}',
@@ -1053,7 +1137,8 @@ const _trainingEnglish = <String, String>{
   '目标：{0}': 'Goal: {0}',
   '计划已切换，提醒尚未启用：{0}': 'Plan switched. Reminders could not be enabled: {0}',
   '计划操作失败：{0}': 'Plan action failed: {0}',
-  '计划已保存，但提醒同步失败，请重新设置：{0}': 'Plan saved. Set reminders again because sync failed: {0}',
+  '计划已保存，但提醒同步失败，请重新设置：{0}':
+      'Plan saved. Set reminders again because sync failed: {0}',
   '训练记录或提醒读取失败：{0}': 'Could not read training records or reminders: {0}',
   '今日提醒发送失败：{0}': 'Could not send today\'s reminder: {0}',
   '提醒设置失败：{0}': 'Could not set reminder: {0}',
@@ -1110,7 +1195,8 @@ const _trainingEnglish = <String, String>{
   '计划：{0} km': 'Planned: {0} km',
   '实际：{0} km · {1} 天有记录': 'Actual: {0} km · days with records: {1}',
   '截至今天，{0} 个计划跑步日暂无记录。': 'As of today, {0} planned run days have no record.',
-  '{0}进行中，实际仅统计截至今天的记录。': '{0} is ongoing. Actuals include records through today only.',
+  '{0}进行中，实际仅统计截至今天的记录。':
+      '{0} is ongoing. Actuals include records through today only.',
   '点选曲线查看数值。无记录留空，不等于 0 km 或漏训；{0}显示已记录合计。休息、力量和交叉训练不计入计划跑量，比赛计入。实际包含计划日期范围内的所有跑步，同日多次相加，按本地开始日期归属；手动完成不生成里程。': 'Tap the chart for values. A missing entry is left blank and does not mean 0 km or a missed workout. Recorded totals are grouped {0}. Planned mileage excludes rest, strength, and cross-training and includes races. Actual mileage includes all runs in the plan date range, summed by local start date. Marking a workout complete does not add distance.',
   '{0}，正在保存': '{0}, saving',
 };

@@ -10,7 +10,8 @@
   form,main { display:flex; flex-wrap:wrap; gap:16px }
   form { margin-bottom:12px }
   label { display:grid; gap:4px }
-  select { font:inherit; min-height:44px; padding:4px 8px }
+  [hidden] { display:none !important }
+  select { max-width:100%; font:inherit; min-height:44px; padding:4px 8px }
   figure { flex:1 1 290px; min-width:0; margin:0 }
   figcaption { padding:6px 0; font-weight:650 }
   img { display:block; max-width:100%; height:auto; margin:0 auto }
@@ -18,23 +19,30 @@
 </style>
 <h1>跑迹界面对照</h1>
 <form>
-  <label>主题与测试尺寸<select id="config">
-    <optgroup label="390 × 844 · 中文">
+  <label>对照范围<select id="config">
+    <optgroup label="当前 Flutter 页面渲染">
+      <option value="design">设计稿与当前页面 · 390 × 844 中文</option>
+      <option value="tasks-320">任务与弹窗 · 320 × 640 中文 200%</option>
+      <option value="landscape-calendar">训练月历 · 640 × 320 中文 200%</option>
+    </optgroup>
+    <optgroup label="历史改动前后 · 390 × 844 中文">
       <option value="light">清透玻璃</option><option value="dark">高燃运动</option>
       <option value="editorial">编辑风</option><option value="readout">起跑读数</option>
       <option value="rhythm">周节奏</option><option value="journal">训练手账</option>
     </optgroup>
-    <optgroup label="适配">
+    <optgroup label="历史适配与设备截图">
       <option value="narrow">清透玻璃 · 320 × 844 · 中文 150%</option>
       <option value="tablet">清透玻璃 · 768 × 844 · 中文</option>
       <option value="english">高燃运动 · 320 × 700 · 英文 200%</option>
       <option value="landscape">训练手账 · 844 × 390 · 中文</option>
       <option value="android">Android API 30 · 780 × 1688 物理像素</option>
     </optgroup>
-    <optgroup label="设计核对"><option value="design">Pencil 设计稿与实装 · 20 个业务屏</option></optgroup>
   </select></label>
+  <label id="theme-label">外观主题<select id="theme"></select></label>
   <label>页面或状态<select id="scene"></select></label>
 </form>
+<p id="context" aria-live="polite"></p>
+<p><a href="../theme-catalog/index.html">16 款主题与设备截图</a> · <a href="../../../design-demos/index.html">课程方向原型 · 已选 B 动作图鉴</a></p>
 <main>
   <figure><figcaption>改动前</figcaption><a id="before" target="_blank" rel="noopener"><img></a></figure>
   <figure><figcaption>改动后</figcaption><a id="after" target="_blank" rel="noopener"><img></a></figure>
@@ -56,65 +64,118 @@
     "invalid-manual-entry":"手动补录校验", "empty-month":"当月无记录",
     "screen-lock":"运动锁屏", "warmup-confirmation":"开跑前热身"
   };
-  const themes = {light:"清透玻璃", dark:"高燃运动", editorial:"编辑风", readout:"起跑读数",
-    rhythm:"周节奏", journal:"训练手账"};
-  const designs = {
+  const classic = {light:"清透玻璃", dark:"高燃运动", editorial:"编辑风", readout:"起跑读数", rhythm:"周节奏", journal:"训练手账"};
+  const themes = {...classic, alpine:"山野测绘", harbor:"港湾航图", clay:"红土跑道", blueprint:"工程蓝图",
+    stopwatch:"琥珀秒表", dusk:"紫暮夜跑", press:"铅印晨报", citrus:"柑橘晨光", metro:"都市导视", plum:"梅色花笺"};
+  const screens = {
     home:["oy7m7","rhythm"], courses:["LvJmZ","light"], stats:["z998gC","readout"],
     profile:["Q7vmc","journal"], history:["CUhjX","editorial"], detail:["dtBYY","light"],
     manual:["KS3j3","journal"], weight:["LcOX8","rhythm"], course:["II7fC","dark"],
     countdown:["q6kmwN","readout"], running:["wk5tP","readout"], summary:["uTIiC","dark"],
     marathon:["tXY5w","rhythm"], schedule:["Aj1i4","journal"], "schedule-week":["WJDZe","readout"],
     "plan-share":["fKlPt","light"], "ai-settings":["tlssE","dark"], "ai-create":["aZL60","rhythm"],
-    "ai-request":["kKSoh","editorial"], "ai-review":["fooLP","journal"]
+    "ai-request":["kKSoh","editorial"], "ai-review":["fooLP","journal"], "theme-picker":["rkx4F","light"]
+  };
+  const fixture = {
+    home:"周期汇总包含本地测试跑步记录。", stats:"统计页使用同一份本地样例跑步记录。", profile:"从底部导航进入我的页面。",
+    courses:"课程标签页同时展示跑前热身 6 个动作（03:20）和跑后拉伸 10 个动作（04:00）。",
+    course:"跑后拉伸首步，左侧动作，初始倒数 20 秒。", countdown:"进入开跑倒计时。",
+    running:"开跑后正在搜寻 GPS，里程和运动时间为零。",
+    manual:"初次进入补录表单。设计稿预填了时长与距离样例。",
+    history:"历史按月份及周显示本地示例记录。", detail:"GPS 记录详情，截图库使用“河畔晨跑”5.10 km、32:00，设计稿样例为 5.00 km、30:00。",
+    summary:"已保存跑步并关闭跟进提示。截图库的 GPS 样例为 5.10 km、32:00，设计稿样例为 5.00 km、30:00。",
+    weight:"尚无体重记录。", marathon:"演示日期为 2026-11-27，读取项目内 2027 厦门马拉松课表。",
+    schedule:"厦门马拉松全部日程，定位日期为 2026-11-27。",
+    "schedule-week":"周计划为 2026-11-23 至 11-29，共 34 km；设计稿采用 15 km 的演示周。",
+    "plan-share":"14 天分享预览，训练说明关闭，尚未生成图片。",
+    "ai-settings":"首次进入服务选择，尚未配置平台。", "ai-create":"新建计划的赛事步骤。",
+    "ai-request":"空调整想法。模拟计划已选 1 个训练日，使用演示接收方和模型。",
+    "ai-review":"模拟调整草案，待确认。截图库的周跑量由 8 降至 5 km，设计稿由 15 降至 14 km。",
+    "theme-picker":"从我的页面打开选择器，当前主题已选中。实装图展示弹层首屏；设计稿展开所有分组。",
+    "weight-editor":"从体重记录打开录入弹窗。"
+  };
+  const currentCases = {
+    design:pages,
+    "tasks-320":{courses:pages.courses, course:pages.course, running:pages.running, "weight-editor":states["weight-editor"]},
+    "landscape-calendar":{marathon:"训练月历"}
   };
   const devicePages = {home:pages.home, courses:pages.courses, records:pages.stats, profile:pages.profile};
-  const config = document.querySelector("#config");
-  const scene = document.querySelector("#scene");
-  function showImages() {
-    const option = scene.selectedOptions[0];
-    const name = option.value.split("/").pop();
-    const design = config.value === "design" ? designs[name] : null;
-    for (const phase of ["before", "after"]) {
-      const link = document.getElementById(phase);
-      let title = phase === "before" ? "改动前" : "改动后";
-      let path = "../screenshots/" + phase + "/" + option.value + ".png";
-      if (design && phase === "before") {
-        title = "Pencil 设计稿 · 完整内容";
-        path = "../design/screens/" + design[0] + ".webp";
-      } else if (design) {
-        title = "实装首屏 · " + themes[design[1]] + " · 390 × 844";
-        path = "../screenshots/after/" + design[1] + "/" + name + ".png";
-      }
-      link.parentElement.querySelector("figcaption").textContent = title;
-      link.href = path;
-      link.firstElementChild.src = link.href;
-      link.firstElementChild.alt = title + " · " + option.text;
+  const byId = id => document.getElementById(id);
+  const config=byId("config"), scene=byId("scene"), theme=byId("theme");
+  const options=(entries)=>Object.entries(entries).map(([key,label])=>new Option(label,key));
+  function group(label,folder,entries) {
+    const group=document.createElement("optgroup");
+    group.label=label;
+    group.append(...Object.entries(entries).map(([key,name])=>new Option(name,folder+"/"+key)));
+    return group;
+  }
+  function showImage(id,src,caption) {
+    const link=byId(id), figure=link.closest("figure"), img=link.firstElementChild;
+    figure.hidden=!src;
+    if(!src) { link.removeAttribute("href"); img.removeAttribute("src"); img.alt=""; return; }
+    figure.querySelector("figcaption").textContent=caption;
+    link.href=src; img.src=src; img.alt=caption;
+  }
+  function designPath(page,style) {
+    const [id, nativeStyle]=screens[page];
+    if(page==="theme-picker" && style==="light")return "../design/review-2026-12/theme-chooser.webp";
+    if(!(style in classic) && (page==="courses" || page==="course")) {
+      const prefix=page==="courses"?"course-":"player-";
+      return "../design/review-2026-12/"+prefix+style+".webp";
     }
+    return style===nativeStyle ? "../design/screens/"+id+".webp" : null;
+  }
+  function showImages() {
+    const chosen=scene.selectedOptions[0], mode=config.value, page=chosen.value.split("/").pop();
+    if(mode in currentCases) {
+      const style=theme.value==="auto"?screens[page][1]:theme.value;
+      const counterpart=mode==="design"?designPath(page,style):null;
+      const label=themes[style]+" · "+chosen.text;
+      const folder=mode==="design"?"pages":mode;
+      const size=mode==="design"?"390 × 844 / 中文 100%":mode==="tasks-320"?"320 × 640 / 中文 200%":"640 × 320 / 中文 200%";
+      const direction=(page==="course" || page==="courses") ? (style in classic ? "经典课程构图。" : "选定方向 B「动作图鉴」。") : "";
+      const state=mode==="landscape-calendar"?"训练主界面展开月历。":direction+fixture[page];
+      const evidence=counterpart?"左图为同主题 Pencil 设计稿，右图为本次 Flutter 页面渲染。":
+        mode==="design"?"当前索引只有这一主题的 Flutter 页面渲染。":"当前条件使用独立的屏幕尺寸与文字倍率。";
+      byId("context").textContent=evidence+" "+state+" Flutter 截图使用生产组件与测试数据。";
+      showImage("before",counterpart,"Pencil · "+label+" · 完整内容");
+      showImage("after","../theme-catalog/"+folder+"/"+style+"/"+page+".png","当前 Flutter 页面 · "+label+" · "+size);
+      return;
+    }
+    const archived=chosen.value;
+    byId("context").textContent="历史存档保留当时的改动前后截图。当前页面与同主题设计稿请在对照范围中选择“设计稿与当前页面”。";
+    const source=mode==="android"?"Android 系统截图":"Flutter 页面渲染";
+    const caption=config.selectedOptions[0].text+" · "+chosen.text;
+    showImage("before","../screenshots/before/"+archived+".png","历史改动前 · "+source+" · "+caption);
+    showImage("after","../screenshots/after/"+archived+".png","历史改动后 · "+source+" · "+caption);
   }
   function changeConfig() {
-    const previous = scene.value;
-    function group(title, folder, entries) {
-      const group = document.createElement("optgroup");
-      group.label = title;
-      group.append(...Object.entries(entries).map(([id, label]) => new Option(label, folder + "/" + id)));
-      return group;
+    const mode=config.value, previous=scene.value.split("/").pop(), prevTheme=theme.value;
+    const current=mode in currentCases;
+    byId("theme-label").hidden=!current;
+    if(current) {
+      theme.replaceChildren(...options(mode==="design"?{auto:"各页原稿主题",...themes}:themes));
+      if([...theme.options].some(o=>o.value===prevTheme)) theme.value=prevTheme;
+      scene.replaceChildren(...options(currentCases[mode]));
+    } else {
+      scene.replaceChildren(group("页面",mode,mode==="android"?devicePages:pages));
+      if(mode in classic)scene.append(group("操作与状态","states/"+mode,states));
+      if(mode==="android")scene.append(group("原生菜单切换后的首页","android/themes",classic));
     }
-    const standard = config.value in themes;
-    const android = config.value === "android";
-    const entries = config.value === "design"
-      ? Object.fromEntries(Object.keys(designs).map(key => [key, pages[key]]))
-      : android ? devicePages : pages;
-    scene.replaceChildren(group("页面", config.value, entries));
-    if (standard) scene.append(group("操作与状态", "states/" + config.value, states));
-    if (android) scene.append(group("原生菜单切换后的首页", "android/themes", themes));
-    const sceneName = previous.split("/").pop();
-    const matching = [...scene.options].find(option => option.value.endsWith("/" + sceneName));
-    if (matching) scene.value = matching.value;
+    const match=[...scene.options].find(o=>o.value.split("/").pop()===previous);
+    if(match) scene.value=match.value;
     showImages();
   }
-  config.addEventListener("change", changeConfig);
-  scene.addEventListener("change", showImages);
-  if (new URLSearchParams(location.search).get("view") === "design") config.value = "design";
+  config.addEventListener("change",changeConfig);
+  scene.addEventListener("change",showImages);
+  theme.addEventListener("change",showImages);
+  const params=new URLSearchParams(location.search);
+  const requestedView=params.get("view");
+  if([...config.options].some(o=>o.value===requestedView)) config.value=requestedView;
   changeConfig();
+  if([...theme.options].some(o=>o.value===params.get("theme"))) theme.value=params.get("theme");
+  const requestedPage=[...scene.options].find(o=>o.value.split("/").pop()===params.get("page"));
+  if(requestedPage)scene.value=requestedPage.value;
+  showImages();
 </script>
 </html>

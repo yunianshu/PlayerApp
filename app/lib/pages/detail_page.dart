@@ -20,7 +20,7 @@ import '../services/track_simplify.dart';
 import '../widgets/common.dart';
 import '../widgets/route_painter.dart';
 import 'home_page.dart' show formatRunTime;
-import 'summary_page.dart' show splitsOf;
+import 'summary_page.dart' show RunSplit, splitsOf;
 
 /// 跑步详情：轨迹 + 六项数据 + 分段配速 + 海拔曲线 + 分享/编辑/删除。
 class DetailPage extends StatefulWidget {
@@ -36,7 +36,7 @@ class _DetailPageState extends State<DetailPage> {
   late RunRecord _record = widget.record;
   List<RunPoint> _points = const [];
   List<RunPoint> _displayPoints = const [];
-  List<(int, double)> _splits = const [];
+  List<RunSplit> _splits = const [];
   List<double> _elevations = const [];
   bool _loading = true;
   bool _loadError = false;
@@ -259,9 +259,7 @@ class _DetailPageState extends State<DetailPage> {
     final c = context.colors;
     final r = _record;
     final splits = _splits;
-    final fastest = splits.isEmpty
-        ? null
-        : splits.reduce((a, b) => a.$2 < b.$2 ? a : b).$2;
+    final fastest = RunSplit.fastestFullKmPace(splits);
     final elevations = _elevations;
     return Scaffold(
       body: Backdrop(
@@ -375,9 +373,7 @@ class _DetailPageState extends State<DetailPage> {
                             c,
                             Icons.speed_outlined,
                             '平均速度'.tr,
-                            r.durationS > 0
-                                ? '${(r.distanceKm / (r.durationS / 3600)).toStringAsFixed(1)} km/h'
-                                : '—',
+                            formatSpeedKmh(r.avgSpeedKmh),
                           ),
                           _grid(
                             c,
@@ -587,14 +583,17 @@ class _DetailPageState extends State<DetailPage> {
     );
   }
 
-  Widget _paceCard(AppPalette c, List<(int, double)> splits, double? fastest) {
-    final maxPace = splits.map((s) => s.$2).fold(0.0, (a, b) => a > b ? a : b);
+  Widget _paceCard(AppPalette c, List<RunSplit> splits, double? fastest) {
+    final maxPace = splits
+        .map((s) => s.paceSecPerKm)
+        .reduce((a, b) => a > b ? a : b);
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 8,
             children: [
               Text('每公里配速'.tr, style: sectionStyle(c, size: 14)),
               if (fastest != null)
@@ -607,7 +606,7 @@ class _DetailPageState extends State<DetailPage> {
           const SizedBox(height: 14),
           // 长距离（20km+）柱子数量会超出屏宽：横向滚动兜底防溢出。
           SizedBox(
-            height: 84 + MediaQuery.textScalerOf(context).scale(26),
+            height: 84 + MediaQuery.textScalerOf(context).scale(42),
             child: LayoutBuilder(
               builder: (context, constraints) => SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
@@ -617,8 +616,8 @@ class _DetailPageState extends State<DetailPage> {
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      for (final (idx, secs) in splits)
-                        _paceColumn(c, idx, secs, fastest, maxPace),
+                      for (final split in splits)
+                        _paceColumn(c, split, fastest, maxPace),
                     ],
                   ),
                 ),
@@ -632,28 +631,33 @@ class _DetailPageState extends State<DetailPage> {
 
   Widget _paceColumn(
     AppPalette c,
-    int idx,
-    double secs,
+    RunSplit split,
     double? fastest,
     double maxPace,
   ) {
+    final pace = split.paceSecPerKm;
+    final isFastest = split.isFullKm && pace == fastest;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 3),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
           Text(
-            formatPace(secs),
+            '${formatPace(pace)}/km',
             style: TextStyle(
               fontSize: 9,
-              color: secs == fastest ? c.actionForeground : c.textSecondary,
+              color: isFastest ? c.actionForeground : c.textSecondary,
             ),
+          ),
+          Text(
+            formatSpeedKmh(split.speedKmh),
+            style: TextStyle(fontSize: 9, color: c.textSecondary),
           ),
           const SizedBox(height: 5),
           TweenAnimationBuilder<double>(
             tween: Tween(
               begin: 0,
-              end: (secs / maxPace * 66).clamp(12, 66).toDouble(),
+              end: (pace / maxPace * 66).clamp(12, 66).toDouble(),
             ),
             duration: MediaQuery.disableAnimationsOf(context)
                 ? Duration.zero
@@ -664,13 +668,16 @@ class _DetailPageState extends State<DetailPage> {
               height: h,
               decoration: BoxDecoration(
                 // 最快一公里用「今天 / 当前」的强调色，其余用浅一档的强调色。
-                color: secs == fastest ? c.highlight : c.accentDeep,
+                color: isFastest ? c.highlight : c.accentDeep,
                 borderRadius: BorderRadius.circular(c.barRadius),
               ),
             ),
           ),
           const SizedBox(height: 5),
-          Text('$idx', style: TextStyle(fontSize: 10, color: c.textMuted)),
+          Text(
+            split.distanceLabel,
+            style: TextStyle(fontSize: 10, color: c.textMuted),
+          ),
         ],
       ),
     );

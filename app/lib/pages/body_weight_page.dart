@@ -486,88 +486,118 @@ class _WeightRecordDialogState extends State<_WeightRecordDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.old == null ? '记录体重'.tr : '编辑体重'.tr),
-    content: SingleChildScrollView(
-      child: Form(
-        key: form,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(date),
-              subtitle: Text(widget.old == null ? '选择测量日期'.tr : '日期固定；修改后会替换当天记录'.tr),
-              trailing: const Icon(Icons.calendar_month_outlined),
-              onTap: widget.old != null
-                  ? null
-                  : () async {
-                      final chosen = await showDatePicker(
-                        context: context,
-                        initialDate: DateTime.parse(date),
-                        firstDate: DateTime(1900),
-                        lastDate: widget.now ?? DateTime.now(),
-                        builder: (ctx, child) => Theme(
-                          data: PlanDesign.theme(context),
-                          child: child!,
-                        ),
-                      );
-                      if (chosen != null && mounted) {
-                        setState(() => date = BodyWeightRecord.dateKey(chosen));
-                      }
-                    },
-            ),
-            TextFormField(
-              key: const Key('weight-kg'),
-              controller: controller,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final compact = media.size.width < 360 && media.textScaler.scale(14) >= 21;
+    final day = DateTime.parse(date);
+    final dates = MaterialLocalizations.of(context);
+    final dateHint = Text(
+      widget.old == null ? '选择测量日期'.tr : '日期固定；修改后会替换当天记录'.tr,
+    );
+    return AlertDialog(
+      insetPadding: compact
+          ? const EdgeInsets.symmetric(horizontal: 16, vertical: 24)
+          : null,
+      title: Text(widget.old == null ? '记录体重'.tr : '编辑体重'.tr),
+      content: SingleChildScrollView(
+        child: Form(
+          key: form,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  dates.formatCompactDate(day),
+                  key: const Key('weight-measurement-date'),
+                  semanticsLabel: dates.formatFullDate(day),
+                ),
+                subtitle: compact
+                    ? Row(
+                        children: [
+                          const Icon(Icons.calendar_month_outlined, size: 20),
+                          const SizedBox(width: 8),
+                          Expanded(child: dateHint),
+                        ],
+                      )
+                    : dateHint,
+                trailing: compact
+                    ? null
+                    : const Icon(Icons.calendar_month_outlined),
+                onTap: widget.old != null
+                    ? null
+                    : () async {
+                        final chosen = await showDatePicker(
+                          context: context,
+                          initialDate: day,
+                          firstDate: DateTime(1900),
+                          lastDate: widget.now ?? DateTime.now(),
+                          builder: (ctx, child) => Theme(
+                            data: PlanDesign.theme(context),
+                            child: child!,
+                          ),
+                        );
+                        if (chosen != null && mounted) {
+                          setState(
+                            () => date = BodyWeightRecord.dateKey(chosen),
+                          );
+                        }
+                      },
               ),
-              decoration: InputDecoration(
-                labelText: '体重（kg）'.tr,
-                helperText: '每天保留一条记录，不设置目标体重'.tr,
+              TextFormField(
+                key: const Key('weight-kg'),
+                controller: controller,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: InputDecoration(
+                  labelText: '体重（kg）'.tr,
+                  helperText: '每天保留一条记录，不设置目标体重'.tr,
+                  helperMaxLines: 5,
+                  errorMaxLines: 5,
+                ),
+                validator: (value) {
+                  final kg = double.tryParse(value?.trim() ?? '');
+                  if (kg == null) return '请输入体重（kg）'.tr;
+                  try {
+                    BodyWeightRecord(
+                      date: date,
+                      kg: kg,
+                    ).validate(now: widget.now);
+                  } catch (_) {
+                    return '请核对输入，支持 20–500 kg'.tr;
+                  }
+                  if (widget.old == null &&
+                      widget.records.any((r) => r.date == date)) {
+                    return '当天已有记录，请取消后编辑当天记录'.tr;
+                  }
+                  return null;
+                },
               ),
-              validator: (value) {
-                final kg = double.tryParse(value?.trim() ?? '');
-                if (kg == null) return '请输入体重（kg）'.tr;
-                try {
-                  BodyWeightRecord(
-                    date: date,
-                    kg: kg,
-                  ).validate(now: widget.now);
-                } catch (_) {
-                  return '请核对输入，支持 20–500 kg'.tr;
-                }
-                if (widget.old == null &&
-                    widget.records.any((r) => r.date == date)) {
-                  return '当天已有记录，请取消后编辑当天记录'.tr;
-                }
-                return null;
-              },
-            ),
-          ],
+            ],
+          ),
         ),
       ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: Text('取消'.tr),
-      ),
-      FilledButton(
-        onPressed: () {
-          if (form.currentState!.validate()) {
-            Navigator.pop(
-              context,
-              BodyWeightRecord(
-                date: date,
-                kg: double.parse(controller.text.trim()),
-              ),
-            );
-          }
-        },
-        child: Text('保存'.tr),
-      ),
-    ],
-  );
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text('取消'.tr),
+        ),
+        FilledButton(
+          onPressed: () {
+            if (form.currentState!.validate()) {
+              Navigator.pop(
+                context,
+                BodyWeightRecord(
+                  date: date,
+                  kg: double.parse(controller.text.trim()),
+                ),
+              );
+            }
+          },
+          child: Text('保存'.tr),
+        ),
+      ],
+    );
+  }
 }
