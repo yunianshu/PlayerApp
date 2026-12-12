@@ -22,7 +22,7 @@
 在相同尺寸的专用模拟器中，安装该调试包、准备本周的三条测试记录并打开中文首页，即可从仓库根目录复测。脚本依赖 Python 和 Pillow。
 
 ```powershell
-python docs/ui-ux/visual-regression/harmony_layouts.py --hdc "D:/soft/DevEco Studio/sdk/default/openharmony/toolchains/hdc.exe" --serial 127.0.0.1:15001 --demo-week
+python docs/ui-ux/visual-regression/harmony_layouts.py --hdc "D:/soft/DevEco Studio/sdk/default/openharmony/toolchains/hdc.exe" --serial 127.0.0.1:15001 --expected-code 39 --demo-week --output app/build/replay-39
 ```
 
 ## 构建 40 的系统状态栏复测
@@ -40,5 +40,5 @@ python docs/ui-ux/visual-regression/harmony_layouts.py --hdc "D:/soft/DevEco Stu
 
 ```powershell
 $suite = "docs/ui-ux/screenshots/theme-layouts/harmony"
-python docs/ui-ux/visual-regression/harmony_layouts.py --hdc "D:/soft/DevEco Studio/sdk/default/openharmony/toolchains/hdc.exe" --serial 127.0.0.1:15001 --themes alpine press citrus blueprint --expected-code 40 --demo-week --output "$suite/status-bar-40" --compare-status-with $suite
+python docs/ui-ux/visual-regression/harmony_layouts.py --hdc "D:/soft/DevEco Studio/sdk/default/openharmony/toolchains/hdc.exe" --serial 127.0.0.1:15001 --themes alpine press citrus blueprint --expected-code 40 --demo-week --output app/build/replay-40 --compare-status-with $suite
 ```

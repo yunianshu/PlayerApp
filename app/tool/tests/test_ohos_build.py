@@ -14,6 +14,13 @@ SPEC.loader.exec_module(builder)
 
 
 class BuildIsolationTest(unittest.TestCase):
+    def test_public_profile_is_portable_without_local_signing(self):
+        profile = Path(__file__).parents[2] / "ohos/build-profile.json5"
+        config = json.loads(profile.read_text(encoding="utf-8"))["app"]
+        self.assertEqual(config["signingConfigs"], [])
+        for product in config["products"]:
+            self.assertNotIn("signingConfig", product)
+
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory(prefix="runtrail-build-test-")
         self.addCleanup(self.temporary.cleanup)

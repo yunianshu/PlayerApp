@@ -70,9 +70,10 @@ python tool/ohos_distribution.py prepare
 2. 为 `com.runtrail.runtrail` 申请**指定设备发布 Profile**，关联上述发布证书，勾选要安装的设备（包括 P70 的 UDID）；下载为 `signing/harmony-release/runtrail-release.p7b`。
 3. 不要用调试 Profile 或应用市场发布 Profile 代替指定设备发布 Profile；设备授权与权限申请以 AGC 当前要求为准。
 
-随后构建、签名并上传：
+按[发布检查说明](release.md)在干净检出中准备标准 Flutter 依赖和专用模拟器。构建前生成源码基准。模拟器使用同一提交的 x86_64 测试包，分发使用 ARM64 包。仅在获得上传授权后执行最后一行。
 
 ```powershell
+python -X utf8 -B tool/release_check.py prepare
 python tool/ohos_build.py release --offline
 python tool/ohos_distribution.py sign
 python tool/ohos_distribution.py check

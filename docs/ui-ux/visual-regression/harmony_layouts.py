@@ -16,7 +16,7 @@ from PIL import Image
 from harmony_catalog import APP_ID, ROOT, HarmonyFixture, catalog, center
 
 
-DEFAULT_OUTPUT = ROOT / "docs/ui-ux/screenshots/theme-layouts/harmony"
+DEFAULT_OUTPUT = ROOT / "app/build/harmony-layouts"
 # Each tuple identifies the landing screen, the real touch target and the
 # destination. The capture helper checks all requested native labels.
 WORKFLOWS = {
@@ -92,18 +92,32 @@ def status_contrast(file):
         return result
 
 
-def check_status_bars(before_dir, after_dir):
+def check_status_bars(before_dir, after_dir, *, include_dusk=False):
     results = {}
-    for key in ("alpine", "press", "citrus", "blueprint"):
+    keys = ["alpine", "press", "citrus", "blueprint"]
+    if include_dusk:
+        keys.append("dusk")
+    for key in keys:
         filename = key + "-detail.webp"
-        old = status_contrast(before_dir / filename)
         new = status_contrast(after_dir / filename)
-        expected = "light" if key == "blueprint" else "dark"
+        expected = "light" if key in ("blueprint", "dusk") else "dark"
         for part in new.values():
             if part["foreground"] != expected or part["contrast"] < 4.5:
                 raise RuntimeError(f"Unexpected {key} system bar: {new}")
-        results[key] = {"before": old, "after": new}
+        results[key] = {"after": new}
+        if before_dir is not None:
+            results[key]["before"] = status_contrast(before_dir / filename)
     return results
+
+
+def check_navigation(tree):
+    nav = {label: center(tree[label]) for label in ("首页", "课程", "我的")}
+    # These bounds are specific to the 1320 × 2856 portrait QA emulator.
+    if not (nav["首页"][0] < nav["课程"][0] < nav["我的"][0]
+            and nav["我的"][0] > 1040
+            and all(2570 <= y <= 2710 for x, y in nav.values())):
+        raise RuntimeError(f"Unexpected native display geometry: {nav}")
+    return nav
 
 
 def check_device(fixture):
@@ -124,10 +138,7 @@ def check_device(fixture):
         time.sleep(.35)
     else:
         raise RuntimeError(f"Expected the app home tab; visible labels: {list(tree)}")
-    fixture.nav = {label: center(tree[label]) for label in ("首页", "课程", "我的")}
-    x, y = fixture.nav["我的"]
-    if not (x > 1040 and 2570 <= y <= 2710):
-        raise RuntimeError(f"Unexpected native display geometry: {fixture.nav}")
+    fixture.nav = check_navigation(tree)
     return {"system": software, "abi": abi, "versionCode": version_codes, "versionName": versions}
 
 
@@ -173,8 +184,10 @@ def exercise(fixture, key, label, color):
     if heading not in returned:
         fixture.input("swipe", 660, 820, 660, 2280, 1050)
         returned = fixture.wait(heading, "首页", "我的")
+    fixture.nav = check_navigation(returned)
     result = {
         "theme": key,
+        "navigation": fixture.nav,
         "name": label,
         "pickerSwipes": swipes,
         "home": {"file": key + "-home.webp", "labels": list(home)},
@@ -193,7 +206,10 @@ def main():
     parser.add_argument("--serial", required=True)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--themes", nargs="+", choices=WORKFLOWS, default=list(WORKFLOWS))
-    parser.add_argument("--expected-code", default="39")
+    parser.add_argument("--expected-code", required=True)
+    parser.add_argument("--expected-version")
+    parser.add_argument("--release-check", action="store_true",
+                        help="Require fresh evidence for all ten routes and native status bars")
     parser.add_argument("--demo-week", action="store_true",
                         help="Require the 4/5/6 km, 25/29/36 min test records on screen")
     parser.add_argument("--compare-status-with", type=Path,
@@ -201,13 +217,16 @@ def main():
     opts = parser.parse_args()
     opts.output.mkdir(parents=True, exist_ok=True)
     results_file = opts.output / "routes.json"
+    if opts.release_check and (any(opts.output.iterdir()) or opts.themes != list(WORKFLOWS)):
+        parser.error("Release verification requires a new empty directory and all ten themes")
     accumulated = json.loads(results_file.read_text(encoding="utf-8")) if results_file.exists() else {}
     entries = {row["theme"]: row for row in accumulated.get("routes", [])}
     themes = {key: (name, color) for key, name, color in catalog()}
     with TemporaryDirectory(prefix="runtrail-layout-hvd-") as tmp:
         fixture = HarmonyFixture(opts.hdc, opts.serial, opts.output, tmp)
         device = check_device(fixture)
-        if opts.expected_code not in device["versionCode"]:
+        if device["versionCode"] != [opts.expected_code] or (
+                opts.expected_version and device["versionName"] != [opts.expected_version]):
             raise RuntimeError(f"Unexpected installed version: {device}")
         if accumulated and accumulated.get("device") != device:
             raise RuntimeError("Choose a new output directory for a different installed version")
@@ -220,8 +239,9 @@ def main():
             print("verified", key, time.strftime("%H:%M:%S"), flush=True)
         fixture.select_theme("跟随时间自动")
         fixture.wait("本月汇总")
-        if opts.compare_status_with:
-            status = check_status_bars(opts.compare_status_with, opts.output)
+        if opts.release_check or opts.compare_status_with:
+            status = check_status_bars(opts.compare_status_with, opts.output,
+                                       include_dusk=opts.release_check)
             (opts.output / "status-contrast.json").write_text(
                 json.dumps(status, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 

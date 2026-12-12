@@ -1,7 +1,8 @@
 # 蒲公英分发：上传安装包，返回扫码安装短链。
 # 用法：
 #   1. 在 fastlane/.env 里配置 PGYER_API_KEY（蒲公英账号设置里获取）
-#   2. cd app && fastlane runtrail pgyer_apk   # Android APK
+#   2. 在干净的发布目录中先执行 python tool/release_check.py prepare，再构建和验签。
+#   3. cd app && fastlane runtrail pgyer_apk   # Android APK
 #                fastlane runtrail pgyer_hap   # 鸿蒙 HAP
 # 可选参数：desc:"本次更新说明"
 
@@ -63,6 +64,10 @@ platform :runtrail do
     api_key = ENV["PGYER_API_KEY"]
     UI.user_error!("未配置 PGYER_API_KEY，请在 app/fastlane/.env 中填写") if api_key.to_s.empty?
     UI.user_error!("文件不存在：#{file}") unless File.exist?(file)
+
+    # 两个入口共用同一检查。sh 非零退出时 Fastlane 在调用蒲公英前停止。
+    check = File.expand_path("../tool/release_check.py", __dir__)
+    sh("python", "-X", "utf8", "-B", check, "verify", type.to_s, file)
 
     UI.message("上传 #{type}：#{file}")
     result = pgyer(
