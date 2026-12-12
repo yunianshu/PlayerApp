@@ -6,7 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, call, patch
 import zipfile
 
 APP = Path(__file__).resolve().parents[2]
@@ -131,3 +131,20 @@ class HarmonyReplayTest(unittest.TestCase):
         self.layouts.check_navigation(nav)
         with self.assertRaises(RuntimeError):
             self.layouts.check_navigation({**nav, "课程": "[250,2740][480,2840]"})
+
+    def test_delayed_keyboard_only_declines_consent(self):
+        fixture = Mock()
+        prompt = {"小艺输入法", "取消", "同意"}
+        choice = prompt | {"退出应用", "同意基本模式"}
+        goal = {"每周目标（公里）", "取消", "保存"}
+        fixture.layout.side_effect = [{"11"}, goal, prompt, choice, {}, goal, goal]
+        with patch.object(self.layouts.time, "sleep"):
+            self.layouts.wait_for_goal_dialog(fixture)
+        self.assertEqual(fixture.tap.call_args_list, [call("取消", prompt), call("退出应用", choice)])
+
+    def test_unknown_keyboard_prompt_stops_without_tapping(self):
+        fixture = Mock()
+        fixture.layout.return_value = {"小艺输入法", "同意"}
+        with patch.object(self.layouts.time, "sleep"), self.assertRaises(RuntimeError):
+            self.layouts.wait_for_goal_dialog(fixture)
+        fixture.tap.assert_not_called()

@@ -142,6 +142,28 @@ def check_device(fixture):
     return {"system": software, "abi": abi, "versionCode": version_codes, "versionName": versions}
 
 
+def wait_for_goal_dialog(fixture):
+    # The first keyboard launch can expose only the system clock for a frame.
+    # Never grant keyboard consent or tap the underlying goal form's Cancel.
+    stable = 0
+    for _ in range(12):
+        time.sleep(.5)
+        tree = fixture.layout()
+        if "小艺输入法" in tree:
+            stable = 0
+            if "退出应用" in tree:
+                fixture.tap("退出应用", tree)
+            elif "取消" in tree and "同意" in tree and "每周目标（公里）" not in tree:
+                fixture.tap("取消", tree)
+        elif "每周目标（公里）" in tree and "取消" in tree:
+            stable += 1
+            if stable == 2:
+                return
+        else:
+            stable = 0
+    raise RuntimeError("The weekly goal dialog did not settle after opening the keyboard")
+
+
 def exercise(fixture, key, label, color):
     heading, action, detail = WORKFLOWS[key]
     swipes = fixture.select_theme(label)
@@ -149,16 +171,7 @@ def exercise(fixture, key, label, color):
     _, point = find_control(fixture, action)
     fixture.input("click", *point)
     if key == "clay":
-        time.sleep(.5)
-        for _ in range(3):
-            overlay = fixture.layout()
-            if "小艺输入法" not in overlay:
-                break
-            dismiss = next((s for s in ("退出应用", "取消") if s in overlay), None)
-            if not dismiss:
-                break
-            fixture.tap(dismiss, overlay)
-            time.sleep(.35)
+        wait_for_goal_dialog(fixture)
     page = fixture.capture(key + "-detail", *detail)
     if "我的" in page and key != "clay":
         raise RuntimeError(f"{key}: the destination still exposes the underlying tab bar")
