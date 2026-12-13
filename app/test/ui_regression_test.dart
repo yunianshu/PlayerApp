@@ -10,6 +10,7 @@ import 'package:runtrail/core/i18n.dart';
 import 'package:runtrail/core/theme_controller.dart';
 import 'package:runtrail/core/launcher_icon_controller.dart';
 import 'package:runtrail/data/database.dart';
+import 'package:runtrail/services/diagnostics.dart';
 import 'package:runtrail/main.dart';
 import 'package:runtrail/models/run_record.dart';
 import 'package:runtrail/pages/profile_page.dart';
@@ -37,6 +38,8 @@ Widget wrap(Widget child) => MultiProvider(
   providers: [
     ChangeNotifierProvider(create: (_) => ThemeController()),
     ChangeNotifierProvider(
+      // 与 main.dart 同步，首屏即检测，不依赖设置行是否进入列表预加载区。
+      lazy: false,
       create: (context) =>
           LauncherIconController(context.read<ThemeController>())..load(),
     ),
@@ -83,6 +86,39 @@ void main() {
       expect(find.text('当前安装包未注册桌面图标接口，请确认已安装最新构建。'), findsOneWidget);
     },
   );
+  testWidgets(
+    'English settings translate the icon status and show only the public version',
+    (tester) async {
+      final locale = LocaleController.instance;
+      final previous = locale.pref;
+      addTearDown(() => locale.pref = previous);
+      locale.pref = AppLanguage.en;
+      await tester.pumpWidget(wrap(const ProfilePage()));
+      await load(tester);
+      await tester.dragUntilVisible(
+        find.text('About RunTrail'),
+        find.byType(ListView).first,
+        const Offset(0, -280),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'This version cannot change the app icon. Check for an update.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.byTooltip('Check icon support again'), findsOneWidget);
+      expect(find.text('v${Diagnostics.appVersion}'), findsOneWidget);
+      await tester.tap(find.text('About RunTrail'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('v${Diagnostics.appVersion}\n'),
+        findsOneWidget,
+      );
+      expect(find.textContaining(RegExp(r'v\d+\.\d+\.\d+\+')), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
   testWidgets('B01 about button must work without provider assertion', (
     tester,
   ) async {
@@ -95,8 +131,16 @@ void main() {
       const Offset(0, -300),
     );
     await tester.pumpAndSettle();
+    const visibleVersion = 'v${Diagnostics.appVersion}';
+    expect(find.text(visibleVersion), findsOneWidget);
     await tester.tap(find.text('关于跑迹'));
-    await tester.pump();
+    await tester.pumpAndSettle();
+    final about = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.textContaining('$visibleVersion\n'),
+    );
+    expect(about, findsOneWidget);
+    expect(find.textContaining(RegExp(r'v\d+\.\d+\.\d+\+')), findsNothing);
     final error = tester.takeException();
     await tester.pumpWidget(const SizedBox());
     expect(error, isNull);

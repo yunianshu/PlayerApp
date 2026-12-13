@@ -30,7 +30,7 @@ class CoursesPage extends StatelessWidget {
               tabScrollBottomPadding(context),
             ),
             children: [
-              PageHeading(title: '跑步课程'.tr, kicker: 'COURSES'),
+              PageHeading(title: '跑步课程'.tr),
               const SizedBox(height: 16),
               _CourseCard(
                 course: warmupCourse,
@@ -74,7 +74,7 @@ class _CourseCard extends StatelessWidget {
       child: MergeSemantics(
         child: Semantics(
           button: true,
-          hint: c.usesCourseAtlas ? '开始课程'.tr : null,
+          hint: '开始课程'.tr,
           child: Material(
             color: Colors.transparent,
             child: InkWell(
@@ -109,58 +109,243 @@ class _CourseCard extends StatelessWidget {
     if (c.usesCourseAtlas) {
       return _AtlasCourseLayout(course: course, intro: intro, summary: summary);
     }
-    final header = Row(
+    final before = course == warmupCourse;
+    final name = Text(
+      course.title.tr,
+      style: titleStyle(c, size: c.isEditorial ? 28 : 22),
+    );
+    final timing = Text(
+      summary,
+      style: appTextStyle(
+        c,
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+        color: c.actionForeground,
+      ),
+    );
+    final play = Icon(
+      Icons.play_arrow_rounded,
+      size: 24,
+      color: c.actionForeground,
+    );
+    const space = SizedBox(height: 10);
+    Widget image(double width, {double? height}) => ClipRRect(
+      borderRadius: BorderRadius.circular(c.chipRadius),
+      child: SizedBox(
+        width: width,
+        height: height ?? width * 1.14,
+        child: Image.asset(
+          cover,
+          fit: BoxFit.cover,
+          excludeFromSemantics: true,
+          errorBuilder: (_, error, stack) => ColoredBox(
+            color: c.surface2,
+            child: Icon(Icons.directions_run, color: c.actionForeground),
+          ),
+        ),
+      ),
+    );
+    Widget column(List<Widget> parts) =>
+        Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: parts);
+    Widget next(Widget child) => Row(
       children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(c.chipRadius),
-          child: SizedBox(
-            width: compact ? 52 : 88,
-            height: compact ? 64 : 108,
-            child: Image.asset(
-              cover,
-              fit: BoxFit.cover,
-              excludeFromSemantics: true,
-              errorBuilder: (_, error, stack) => ColoredBox(
-                color: c.surface2,
-                child: Icon(Icons.directions_run, color: c.actionForeground),
+        Expanded(child: child),
+        const SizedBox(width: 6),
+        play,
+      ],
+    );
+    Widget rule() => Divider(height: 1, color: c.stroke);
+    Widget media(Widget body, {bool reverse = false, double width = 110}) {
+      final photo = image(compact ? 78 : width);
+      if (compact) {
+        return column([
+          Row(
+            children: [
+              photo,
+              const SizedBox(width: 14),
+              Expanded(child: name),
+            ],
+          ),
+          space,
+          body,
+        ]);
+      }
+      return Row(
+        children: [
+          if (!reverse) ...[photo, const SizedBox(width: 16)],
+          Expanded(child: body),
+          if (reverse) ...[const SizedBox(width: 16), photo],
+        ],
+      );
+    }
+
+    Widget action({bool vivid = false}) => Container(
+      constraints: const BoxConstraints(minHeight: 48),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: vivid ? c.accent : c.accentSoft,
+        borderRadius: BorderRadius.circular(c.chipRadius),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.play_arrow_rounded,
+            size: 21,
+            color: vivid ? c.onAccentSolid : c.actionForeground,
+          ),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              '开始课程'.tr,
+              style: appTextStyle(
+                c,
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
+                color: vivid ? c.onAccentSolid : c.actionForeground,
               ),
             ),
           ),
+        ],
+      ),
+    );
+    final maxSeconds = course.steps.fold<int>(
+      1,
+      (max, step) => max > step.seconds ? max : step.seconds,
+    );
+    final layout = switch (c.style) {
+      AppThemeStyle.light => media(
+        column([
+          if (!compact) ...[name, const SizedBox(height: 4)],
+          timing,
+          space,
+          description,
+          const SizedBox(height: 14),
+          action(),
+        ]),
+        width: 120,
+      ),
+      AppThemeStyle.dark => column([
+        media(
+          column([
+            if (!compact) ...[name, space],
+            timing,
+            space,
+            description,
+          ]),
+          reverse: true,
+          width: 122,
         ),
-        SizedBox(width: compact ? 10 : 14),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        const SizedBox(height: 14),
+        action(vivid: true),
+      ]),
+      AppThemeStyle.editorial => column([
+        Container(height: 3, color: c.textPrimary),
+        space,
+        media(
+          column([
+            if (!compact) ...[name, space],
+            description,
+            space,
+            DecoratedBox(
+              decoration: BoxDecoration(color: c.accent),
+              child: Padding(
+                padding: const EdgeInsets.all(9),
+                child: next(timing),
+              ),
+            ),
+          ]),
+          reverse: !before,
+          width: 130,
+        ),
+      ]),
+      AppThemeStyle.readout => column([
+        if (!compact) next(name),
+        if (!compact) space,
+        media(
+          column([
+            timing,
+            space,
+            _CourseSegments(course),
+            space,
+            description,
+            if (compact) ...[space, action()],
+          ]),
+          width: 94,
+        ),
+      ]),
+      AppThemeStyle.rhythm => column([
+        if (!compact) ...[next(name), space],
+        media(
+          column([
+            timing,
+            space,
+            SizedBox(
+              height: 40,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (final step in course.steps)
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                        child: FractionallySizedBox(
+                          heightFactor: step.seconds / maxSeconds,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: c.actionForeground,
+                              borderRadius: BorderRadius.circular(c.barRadius),
+                            ),
+                            child: const SizedBox.expand(),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            space,
+            description,
+            if (compact) ...[space, action()],
+          ]),
+          width: 106,
+        ),
+      ]),
+      AppThemeStyle.journal => column([
+        if (!compact) ...[
+          Row(
             children: [
-              Text(
-                course.title.tr,
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w600,
-                  color: c.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                summary,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: c.actionForeground,
-                ),
-              ),
-              if (!compact) ...[const SizedBox(height: 4), description],
+              Expanded(child: name),
+              timing,
             ],
           ),
+          space,
+          rule(),
+          space,
+        ],
+        media(
+          column([
+            if (compact) ...[timing, space],
+            description,
+            space,
+            rule(),
+            space,
+            next(
+              Text(
+                '开始课程'.tr,
+                style: titleStyle(c, size: 17, color: c.actionForeground),
+              ),
+            ),
+          ]),
+          reverse: true,
+          width: 97,
         ),
-        const SizedBox(width: 8),
-        Icon(Icons.play_circle_outline, size: 26, color: c.actionForeground),
-      ],
-    );
-    if (!compact) return header;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [header, const SizedBox(height: 8), description],
+      ]),
+      _ => throw StateError('Missing course layout for ${c.style.name}'),
+    };
+    return KeyedSubtree(
+      key: ValueKey('course-composition-${c.style.name}-${course.title}'),
+      child: layout,
     );
   }
 }

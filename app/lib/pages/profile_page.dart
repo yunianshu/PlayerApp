@@ -11,6 +11,7 @@ import '../services/file_pick.dart';
 import '../services/gpx.dart';
 import '../services/share_service.dart';
 import '../widgets/badges_card.dart';
+import '../widgets/runner_progress.dart';
 import '../widgets/goal_dialog.dart';
 import '../widgets/load_error_page.dart';
 import '../widgets/settings_sheets.dart';
@@ -319,7 +320,14 @@ class _ProfilePageState extends State<ProfilePage> {
     if (_loadError && _totals == null) return LoadErrorPage(onRetry: _load);
     final c = context.colors;
     final totals = _totals;
-    final totalKm = totals?.$1 ?? 0;
+    final thisYear = DateTime.now().year;
+    final months = List<double>.filled(12, 0);
+    final activeDays = <DateTime>{};
+    for (final run in _all) {
+      final day = run.start;
+      activeDays.add(DateTime(day.year, day.month, day.day));
+      if (day.year == thisYear) months[day.month - 1] += run.distanceKm;
+    }
     final tc = context.watch<ThemeController>();
     return Scaffold(
       body: Backdrop(
@@ -335,24 +343,15 @@ class _ProfilePageState extends State<ProfilePage> {
               tabScrollBottomPadding(context),
             ),
             children: [
-              _header(c),
+              _header(c, activeDays.length),
               if (_loadError) RefreshErrorNotice(onRetry: _load),
               const SizedBox(height: 16),
-              Row(
-                children: [
-                  _stat(
-                    c,
-                    '累计里程'.tr,
-                    totals == null ? '—' : totalKm.toStringAsFixed(1),
-                  ),
-                  const SizedBox(width: 10),
-                  _stat(c, '总时长'.tr, totals == null ? '—' : _hours(totals.$2)),
-                  const SizedBox(width: 10),
-                  _stat(c, '累计次数'.tr, totals?.$3.toString() ?? '—'),
-                ],
+              RunnerProgress(
+                totals: totals,
+                months: months,
+                yearGoal: _yearlyGoal,
+                editGoal: _editYearlyGoal,
               ),
-              const SizedBox(height: 12),
-              _goalCard(c),
               const SizedBox(height: 12),
               BadgesCard(unlocked: unlockedBadges(badgeContext(_all))),
               const SizedBox(height: 12),
@@ -370,7 +369,7 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  Widget _header(AppPalette c) {
+  Widget _header(AppPalette c, int activeDays) {
     // 强调色画在纸面上不够清楚的主题（编辑风）：墨色圆 + 强调色人像；
     // 其余主题：淡色圆 + 强调色描边。
     final inverse = !c.accentOnPaper;
@@ -385,15 +384,15 @@ class _ProfilePageState extends State<ProfilePage> {
                 height: 64,
                 decoration: BoxDecoration(
                   color: inverse ? c.inverseSurface : c.tileFill,
-                  shape: BoxShape.circle,
+                  borderRadius: BorderRadius.circular(c.sharp ? c.radius : 32),
                   border: inverse
                       ? null
                       : Border.all(color: c.accent, width: 2),
                 ),
                 child: Icon(
-                  Icons.person_outline,
+                  c.isLight ? Icons.person_outline : c.style.icon,
                   size: 28,
-                  color: inverse ? c.onInverseAccent : c.textSecondary,
+                  color: inverse ? c.onInverseAccent : c.actionForeground,
                 ),
               ),
               const SizedBox(width: 14),
@@ -404,14 +403,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     Wrap(
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Text(
-                          '跑者'.tr,
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                            color: c.textPrimary,
-                          ),
-                        ),
+                        Text('跑者'.tr, style: titleStyle(c, size: 21)),
                         const SizedBox(width: 8),
                         Container(
                           padding: const EdgeInsets.symmetric(
@@ -435,7 +427,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${'累计跑步'.tr} ${_days()} ${'天'.tr}',
+                      '累计跑步 {0} 天'.trArgs([activeDays]),
                       style: TextStyle(fontSize: 11, color: c.textSecondary),
                     ),
                   ],
@@ -462,111 +454,6 @@ class _ProfilePageState extends State<ProfilePage> {
     return 1;
   }
 
-  int _days() {
-    // 实际有跑步记录的自然日数量（而非"从首跑到今天的天数"）。
-    final days = _all
-        .map((r) => DateTime(r.start.year, r.start.month, r.start.day))
-        .toSet();
-    return days.length;
-  }
-
-  String _hours(int secs) {
-    final h = secs ~/ 3600, m = (secs % 3600) ~/ 60;
-    return '$h:${m.toString().padLeft(2, '0')}';
-  }
-
-  Widget _stat(AppPalette c, String label, String value) {
-    return Expanded(
-      child: AppCard(
-        padding: const EdgeInsets.symmetric(vertical: 14),
-        radius: AppRadius.md,
-        child: Column(
-          children: [
-            Text(
-              value,
-              style: numberStyle(c, size: 17),
-            ),
-            const SizedBox(height: 3),
-            Text(label, style: TextStyle(fontSize: 10, color: c.textSecondary)),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _goalCard(AppPalette c) {
-    final now = DateTime.now();
-    final yearKm = _all
-        .where((r) => r.start.year == now.year)
-        .fold<double>(0, (sum, r) => sum + r.distanceKm);
-    final yearGoal = _yearlyGoal;
-    final pct = yearGoal > 0 ? (yearKm / yearGoal).clamp(0.0, 1.0) : 0.0;
-    // 强调色画在纸面上不够清楚的主题（编辑风）：反色卡 + 强调色进度与百分比。
-    final inverse = !c.accentOnPaper;
-    final fg = inverse ? c.onInverse : c.textPrimary;
-    final muted = inverse ? scaleAlpha(c.onInverse, 0.7) : c.textSecondary;
-    return AppCard(
-      inverse: inverse,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 30,
-                    height: 30,
-                    decoration: BoxDecoration(
-                      color: inverse
-                          ? scaleAlpha(c.onInverseAccent, 0.2)
-                          : c.accentSoft,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.workspace_premium_outlined,
-                      size: 15,
-                      color: inverse ? c.onInverseAccent : c.accent,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    '年度目标'.tr,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: fg,
-                    ),
-                  ),
-                ],
-              ),
-              Text(
-                '${(pct * 100).toStringAsFixed(0)}%',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: inverse ? c.onInverseAccent : c.accent,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            '${yearKm.toStringAsFixed(1)} / ${Prefs.formatGoal(yearGoal)} km · ${'还差'.tr} ${(yearGoal - yearKm).clamp(0, double.infinity).toStringAsFixed(1)} km',
-            style: TextStyle(fontSize: 11, color: muted),
-          ),
-          const SizedBox(height: 12),
-          GradientProgress(
-            value: pct,
-            trackColor: inverse ? scaleAlpha(c.onInverse, 0.2) : null,
-            fillColor: inverse ? c.onInverseAccent : null,
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _goalSettings(AppPalette c) {
     return AppCard(
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -578,14 +465,6 @@ class _ProfilePageState extends State<ProfilePage> {
             '每周目标'.tr,
             '${Prefs.formatGoal(_weeklyGoal)} km',
             onTap: _editWeeklyGoal,
-          ),
-          Divider(height: 1, color: c.divider),
-          _row(
-            c,
-            Icons.emoji_events_outlined,
-            '年度目标'.tr,
-            '${Prefs.formatGoal(_yearlyGoal)} km',
-            onTap: _editYearlyGoal,
           ),
         ],
       ),
@@ -719,6 +598,21 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
+  String _iconHint(LauncherIconController icons) {
+    if (!icons.loaded) return '正在检查支持情况…'.tr;
+    if (icons.supported) {
+      return icons.error?.tr ?? '桌面图标可能稍后更新。自动模式会在打开应用或返回前台时同步。'.tr;
+    }
+    // 设备 API、构建参数和底层错误仍由原生接口提供，设置页给出跑者可以采取的操作。
+    return switch (icons.supportState.reason) {
+      'build_not_enabled' => '此版本暂不支持更换桌面图标，应用内主题可正常切换。'.tr,
+      'device_api_low' => '此设备的系统版本暂不支持更换桌面图标。'.tr,
+      'missing_icons' => '此版本缺少部分主题图标，将继续使用默认图标。'.tr,
+      'api_error' || 'timeout' => '暂时无法检查桌面图标支持情况，请重试。'.tr,
+      _ => icons.supportState.description.tr,
+    };
+  }
+
   Widget _generalSettings(AppPalette c, ThemeController tc) {
     final themeLabel = tc.mode == AppThemeMode.auto
         ? '自动'.tr
@@ -768,16 +662,12 @@ class _ProfilePageState extends State<ProfilePage> {
                 style: TextStyle(fontSize: 14, color: c.textPrimary),
               ),
               subtitle: Text(
-                !icons.loaded
-                    ? '正在检查支持情况…'
-                    : !icons.supported
-                    ? icons.supportState.description
-                    : icons.error ?? '桌面刷新可能稍有延迟；自动主题在应用运行或返回时同步',
+                _iconHint(icons),
                 style: TextStyle(fontSize: 11, color: c.textSecondary),
               ),
               secondary: !icons.supported && icons.loaded
                   ? IconButton(
-                      tooltip: '重新检测桌面图标支持情况',
+                      tooltip: '重新检测桌面图标支持情况'.tr,
                       color: c.actionForeground,
                       disabledColor: c.textMuted,
                       icon: const Icon(Icons.refresh),
@@ -796,8 +686,8 @@ class _ProfilePageState extends State<ProfilePage> {
                       showAppToast(
                         context,
                         ok
-                            ? (value ? '已开启桌面图标跟随主题' : '已恢复默认桌面图标')
-                            : '桌面图标设置失败，应用主题不受影响',
+                            ? (value ? '已开启桌面图标跟随主题' : '已恢复默认桌面图标').tr
+                            : '桌面图标设置失败，应用主题不受影响'.tr,
                       );
                     },
             ),

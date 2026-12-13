@@ -8,6 +8,7 @@ import '../core/i18n.dart';
 import '../core/prefs.dart';
 import '../core/calendar.dart';
 import '../core/theme.dart';
+import '../core/theme_controller.dart';
 import '../data/database.dart';
 import '../models/run_record.dart';
 import '../services/app_data.dart';
@@ -15,6 +16,9 @@ import '../services/run_draft.dart';
 import '../services/run_storage.dart';
 import '../widgets/load_error_page.dart';
 import '../widgets/common.dart';
+import '../widgets/mileage_panel.dart';
+import '../widgets/mileage_trace.dart';
+import '../widgets/run_list_entry.dart';
 import '../widgets/pacing_goal_card.dart';
 import 'body_weight_page.dart';
 import 'detail_page.dart';
@@ -54,12 +58,6 @@ class HomePageState extends State<HomePage> {
   }
 
   void _onDataChanged() => load();
-
-  /// 安全进度：目标非法（0/负）或结果非有限值时返回 0，避免 NaN 传入环/进度条。
-  double _safeRatio(double v, double goal) {
-    if (goal <= 0 || !goal.isFinite || !v.isFinite) return 0;
-    return (v / goal).clamp(0.0, 1.0);
-  }
 
   Future<void> load() async {
     final version = ++_loadVersion;
@@ -152,6 +150,14 @@ class HomePageState extends State<HomePage> {
     if (_loadError && _week == null) return LoadErrorPage(onRetry: load);
     final c = context.colors;
     final week = _week;
+    final recordsFirst = switch (c.style) {
+      AppThemeStyle.alpine ||
+      AppThemeStyle.press ||
+      AppThemeStyle.dusk ||
+      AppThemeStyle.journal ||
+      AppThemeStyle.plum => true,
+      _ => false,
+    };
     return Scaffold(
       body: Backdrop(
         child: SafeArea(
@@ -176,102 +182,36 @@ class HomePageState extends State<HomePage> {
                 const SizedBox(height: 16),
               ],
               if (week != null)
-                _heroCard(c, week.$1, week.$2, week.$3, week.$4),
-              const SizedBox(height: 12),
-              const PacingGoalCard(),
-              const SizedBox(height: 12),
-              _trainingPlanCard(c),
-              const SizedBox(height: 12),
-              _manualEntryCard(c),
-              const SizedBox(height: 12),
-              if (_weekKm != null) _weekChart(c, _weekKm!),
-              const SizedBox(height: 16),
-              _recentSection(c),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _trainingPlanCard(AppPalette c) {
-    return AppCard(
-      padding: EdgeInsets.zero,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        onTap: () => Navigator.of(
-          context,
-        ).push(MaterialPageRoute(builder: (_) => const MarathonTrainingPage())),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Row(
-            children: [
-              Icon(Icons.calendar_month_outlined, color: c.actionForeground),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '马拉松训练计划 · 我的赛事'.tr,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: c.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '查看每日训练、配速和完成情况'.tr,
-                      style: TextStyle(fontSize: 12, color: c.textSecondary),
-                    ),
-                  ],
+                MileagePanel(
+                  title: '本周里程'.tr,
+                  km: week.$1,
+                  seconds: week.$2,
+                  count: week.$3,
+                  calories: week.$4,
+                  goal: _weeklyGoal,
+                  buckets: _weekKm ?? const [],
                 ),
-              ),
-              Icon(Icons.chevron_right_rounded, color: c.textMuted),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// 手动补录入口（跑步机、忘带手机等无轨迹场景）。
-  Widget _manualEntryCard(AppPalette c) {
-    return AppCard(
-      padding: EdgeInsets.zero,
-      child: InkWell(
-        onTap: _openManualEntry,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: c.accentSoft,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.edit_note_rounded,
-                  size: 18,
-                  color: c.actionForeground,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  '手动补录'.tr,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: c.textPrimary,
+              const SizedBox(height: 12),
+              if (recordsFirst) ...[
+                _recentSection(c),
+                const SizedBox(height: 16),
+              ],
+              PacingGoalCard(
+                openTraining: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const MarathonTrainingPage(),
                   ),
                 ),
+                addRecord: _openManualEntry,
               ),
-              Icon(Icons.chevron_right_rounded, size: 18, color: c.textMuted),
+              if (_weekKm != null && c.style != AppThemeStyle.rhythm) ...[
+                const SizedBox(height: 16),
+                _weekChart(c, _weekKm!),
+              ],
+              if (!recordsFirst) ...[
+                const SizedBox(height: 16),
+                _recentSection(c),
+              ],
             ],
           ),
         ),
@@ -281,7 +221,6 @@ class HomePageState extends State<HomePage> {
 
   Widget _header(AppPalette c) => PageHeading(
     title: '数据统计'.tr,
-    kicker: 'STATS',
     trailing: Semantics(
       container: true,
       excludeSemantics: true,
@@ -326,105 +265,6 @@ class HomePageState extends State<HomePage> {
       ),
     ),
   );
-
-  Widget _heroCard(
-    AppPalette c,
-    double km,
-    int seconds,
-    int count,
-    int calories,
-  ) {
-    final ratio = _safeRatio(km, _weeklyGoal);
-    final unit = c.displaySize >= 64 ? 22.0 : 17.0;
-    // 本周里程是统计页里次一级的主卡：编辑风把它留在纸面上。
-    const quiet = true;
-    final tone = HeroTone(c, quiet: quiet);
-    return HeroCard(
-      quiet: quiet,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              HeroLabel('本周里程'.tr, quiet: quiet),
-              HeroChip(
-                quiet: quiet,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.gps_fixed, size: 12, color: tone.muted),
-                    const SizedBox(width: 5),
-                    Text(
-                      '${'目标'.tr} ${Prefs.formatGoal(_weeklyGoal)} km',
-                      style: tone.mutedText(size: 10),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(km.toStringAsFixed(1), style: tone.numberText()),
-                const SizedBox(width: 8),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Text(
-                    'km',
-                    style: tone.valueText(
-                      size: unit,
-                      color: tone.ink,
-                      weight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          // 进度：进度条或刻度尺；指标：环形或色块，由主题决定。
-          HeroProgressView(value: ratio, max: _weeklyGoal, quiet: quiet),
-          HeroStats(
-            quiet: quiet,
-            items: c.heroStatLook == HeroStatLook.rings
-                ? [
-                    HeroStatItem('周目标'.tr, '${(ratio * 100).round()}%', progress: ratio),
-                    // 时长环以一小时为满环。
-                    HeroStatItem(
-                      '时长'.tr,
-                      formatDuration(Duration(seconds: seconds)),
-                      progress: _safeRatio(seconds.toDouble(), 3600),
-                    ),
-                    // 卡路里目标跟随周目标（每公里约 67 kcal）。
-                    HeroStatItem(
-                      '千卡'.tr,
-                      '$calories',
-                      progress: _safeRatio(calories.toDouble(), _weeklyGoal * 67),
-                    ),
-                  ]
-                : [
-                    HeroStatItem(
-                      '时长'.tr,
-                      formatDuration(Duration(seconds: seconds)),
-                      icon: Icons.timer_outlined,
-                    ),
-                    HeroStatItem('次数'.tr, '$count ${'次'.tr}', icon: Icons.directions_run),
-                    HeroStatItem('消耗'.tr, '$calories kcal', icon: Icons.local_fire_department_outlined),
-                  ],
-          ),
-        ],
-      ),
-    );
-  }
 
   /// 上次跑步未正常结束（进程被杀）时显示的恢复卡。
   Widget _draftCard(AppPalette c) {
@@ -494,8 +334,19 @@ class HomePageState extends State<HomePage> {
   }
 
   Widget _weekChart(AppPalette c, List<double> km) {
+    final today = DateTime.now().weekday - 1;
+    final listDistances = switch (c.style) {
+      AppThemeStyle.dark ||
+      AppThemeStyle.dusk ||
+      AppThemeStyle.blueprint ||
+      AppThemeStyle.journal ||
+      AppThemeStyle.press ||
+      AppThemeStyle.plum => true,
+      _ => false,
+    };
     return AppCard(
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Wrap(
             alignment: WrapAlignment.spaceBetween,
@@ -524,7 +375,10 @@ class HomePageState extends State<HomePage> {
             ],
           ),
           const SizedBox(height: 16),
-          WeekBars(km: km, todayIndex: DateTime.now().weekday - 1),
+          if (listDistances)
+            WeekMileageLog(km: km, today: today)
+          else
+            WeekBars(km: km, todayIndex: today),
         ],
       ),
     );
@@ -596,7 +450,7 @@ class HomePageState extends State<HomePage> {
               children: [
                 for (final (i, r) in runs.indexed) ...[
                   if (i > 0) Divider(height: 1, color: c.divider),
-                  _runRow(c, r),
+                  _runRow(r),
                 ],
               ],
             ),
@@ -605,65 +459,13 @@ class HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _runRow(AppPalette c, RunRecord r) {
-    final title = r.displayTitle;
-    final today = Calendar.daysBetween(
-      Calendar.day(DateTime.now()),
-      Calendar.day(r.start),
-    ) == 0;
-    return InkWell(
-      onTap: () =>
-          Navigator.of(context)
-              .push(MaterialPageRoute(builder: (_) => DetailPage(record: r))),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Row(
-          children: [
-            ListLeading(
-              icon: r.isManual ? Icons.edit_note_rounded : _dayIcon(r.start),
-              date: r.start,
-              today: today,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title.isEmpty ? formatRunTime(r.start) : title,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      color: c.textPrimary,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${'配速'.tr} ${formatPace(r.avgPaceSecPerKm)}  ·  ${formatDuration(Duration(seconds: r.durationS))}',
-                    style: TextStyle(fontSize: 11, color: c.textSecondary),
-                  ),
-                ],
-              ),
-            ),
-            Text(
-              '${r.distanceKm.toStringAsFixed(2)} km',
-              style: numberStyle(c, size: 14),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-IconData _dayIcon(DateTime t) {
-  final h = t.hour;
-  if (h >= 5 && h < 8) return Icons.wb_twilight;
-  if (h >= 8 && h < 17) return Icons.wb_sunny_outlined;
-  if (h >= 17 && h < 20) return Icons.nights_stay_outlined;
-  return Icons.dark_mode_outlined;
+  Widget _runRow(RunRecord r) => RunListEntry(
+    run: r,
+    when: formatRunTime(r.start),
+    onTap: () =>
+        Navigator.of(context)
+            .push(MaterialPageRoute(builder: (_) => DetailPage(record: r))),
+  );
 }
 
 String formatRunTime(DateTime t) {

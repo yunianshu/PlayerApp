@@ -8,13 +8,16 @@ import 'package:flutter/services.dart'
 import '../core/i18n.dart';
 import '../core/prefs.dart';
 import '../core/theme.dart';
+import '../core/theme_controller.dart';
 import '../services/courses.dart';
 import '../services/tts_service.dart';
 import '../services/run_feedback_diagnostics.dart';
 import '../widgets/common.dart';
+import '../widgets/course_cue.dart';
 import '../widgets/exercise_video.dart';
 import '../widgets/muscle_diagram.dart';
 import '../widgets/rhythm_tick.dart';
+import '../widgets/run_instruments.dart';
 
 /// 协助课程播放页：按步骤自动推进的引导训练（跑前热身 / 跑后拉伸）。
 /// 每步开始口播动作名称（尊重语音开关），完成页返回 true；
@@ -313,83 +316,150 @@ class _CoursePageState extends State<CoursePage> with WidgetsBindingObserver {
           ? _buildFinished(c)
           : c.usesCourseAtlas
           ? _courseAtlas(c)
-          : Scaffold(
-              backgroundColor: c.bg,
-              appBar: AppBar(
-                backgroundColor: Colors.transparent,
-                elevation: 0,
-                leading: IconButton(
-                  icon: const Icon(Icons.close),
-                  tooltip: '结束课程？'.tr,
-                  onPressed: _confirmQuit,
-                ),
-                title: Text(
-                  _course.title.tr,
-                  style: TextStyle(fontSize: 16, color: c.textPrimary),
-                ),
-                centerTitle: true,
+          : _classic(c),
+    );
+  }
+
+  Widget _classic(AppPalette c) {
+    final clock = _CountdownRing(
+      remaining: _remaining,
+      seconds: _step.seconds,
+      color: c.actionForeground,
+      track: scaleAlpha(c.actionForeground, .15),
+    );
+    final elapsed = formatDuration(Duration(seconds: _elapsedSeconds));
+    return Scaffold(
+      backgroundColor: c.bg,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.close),
+          tooltip: '结束课程？'.tr,
+          onPressed: _confirmQuit,
+        ),
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(_course.title.tr, style: titleStyle(c, size: 19)),
+        ),
+        centerTitle: true,
+      ),
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final compact =
+                box.maxHeight < 560 ||
+                MediaQuery.textScalerOf(context).scale(1) > 1.3;
+            final wide = box.maxWidth > 600 && box.maxWidth > box.maxHeight;
+            final heading = Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  OverflowBar(
+                    alignment: MainAxisAlignment.spaceBetween,
+                    spacing: 12,
+                    overflowSpacing: 4,
+                    children: [
+                      Text(
+                        '动作 {0} / {1}'.trArgs([
+                          _index + 1,
+                          _course.steps.length,
+                        ]),
+                        style: appTextStyle(
+                          c,
+                          fontSize: 14,
+                          color: c.textSecondary,
+                        ),
+                      ),
+                      Text(
+                        '$elapsed / ${formatDuration(_course.total)}',
+                        style: numberStyle(
+                          c,
+                          size: 14,
+                          color: c.actionForeground,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 9),
+                  GradientProgress(
+                    value: _elapsedSeconds / _course.total.inSeconds,
+                  ),
+                ],
               ),
-              body: SafeArea(
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final compact =
-                        constraints.maxHeight < 560 ||
-                        MediaQuery.textScalerOf(context).scale(1) > 1.3;
-                    final content = Column(
+            );
+            final cue = CourseCue(
+              course: _course,
+              index: _index,
+              countdown: compact ? null : clock,
+            );
+            final bar = Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (compact) ...[clock, const SizedBox(width: 10)],
+                      Flexible(child: _controls(c, compact: compact)),
+                    ],
+                  ),
+                  if (_paused)
+                    Text(
+                      '已暂停'.tr,
+                      style: TextStyle(fontSize: 12, color: c.textSecondary),
+                    ),
+                ],
+              ),
+            );
+            if (wide) {
+              return Row(
+                children: [
+                  Expanded(child: _mediaStage(c)),
+                  Expanded(
+                    child: Column(
                       children: [
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 24),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  '${_index + 1}/${_course.steps.length} · ${_step.name.tr}',
-                                  key: const Key('course-step-heading'),
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    color: c.textSecondary,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Text(
-                                LocaleController.instance.isEnglish
-                                    ? 'about ${_course.total.inMinutes} min'
-                                    : '全程约${_course.total.inMinutes}分钟',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: c.textMuted,
-                                ),
-                              ),
-                            ],
+                        Expanded(
+                          child: SingleChildScrollView(
+                            child: Column(children: [heading, cue]),
                           ),
                         ),
-                        const SizedBox(height: 10),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 24),
-                          child: GradientProgress(
-                            value: _elapsedSeconds / _course.total.inSeconds,
-                          ),
-                        ),
-                        ..._fullscreenStage(c, compact: compact),
-                        // Expanded 媒体区占满剩余空间，信息条自然贴底。
-                        _controls(c),
-                        const SizedBox(height: 12),
-                        if (_paused)
-                          Text(
-                            '已暂停'.tr,
-                            style: TextStyle(fontSize: 12, color: c.textMuted),
-                          ),
-                        const SizedBox(height: 18),
+                        bar,
                       ],
-                    );
-                    return compact
-                        ? SingleChildScrollView(child: content)
-                        : content;
-                  },
+                    ),
+                  ),
+                ],
+              );
+            }
+            return Column(
+              children: [
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, room) => SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          heading,
+                          const SizedBox(height: 10),
+                          SizedBox(
+                            height: (room.maxHeight * (compact ? .55 : .68))
+                                .clamp(178.0, 560.0),
+                            child: _mediaStage(c),
+                          ),
+                          cue,
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-            ),
+                bar,
+              ],
+            );
+          },
+        ),
+      ),
     );
   }
 
@@ -410,28 +480,7 @@ class _CoursePageState extends State<CoursePage> with WidgetsBindingObserver {
         ],
       ),
     );
-    final guidance = Padding(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            _step.name.tr,
-            key: const Key('course-step-heading'),
-            style: titleStyle(c, size: 24),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            _step.tip.tr,
-            style: TextStyle(
-              color: c.textSecondary,
-              fontSize: 15,
-              height: 1.45,
-            ),
-          ),
-        ],
-      ),
-    );
+    final guidance = CourseCue(course: _course, index: _index);
     final toolbar = Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
       child: _atlasControls(c),
@@ -454,15 +503,23 @@ class _CoursePageState extends State<CoursePage> with WidgetsBindingObserver {
                               left: 16,
                               bottom: 12,
                             ),
-                            child: _atlasStage(c),
+                            child: _atlasStage(c, compactLabels: largeText),
                           ),
                         ),
                         Expanded(
-                          child: SingleChildScrollView(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [guidance, toolbar],
-                            ),
+                          child: Column(
+                            children: [
+                              Expanded(
+                                child: SingleChildScrollView(child: guidance),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 6,
+                                ),
+                                child: _atlasControls(c, landscape: true),
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -557,6 +614,13 @@ class _CoursePageState extends State<CoursePage> with WidgetsBindingObserver {
               ),
             ),
           ),
+          if (MediaQuery.textScalerOf(context).scale(1) <= 1.3 &&
+              MediaQuery.sizeOf(context).height >= 580)
+            CourseSequence(
+              course: _course,
+              index: _index,
+              remaining: _remaining,
+            ),
           Expanded(
             child: SizedBox.expand(
               child: anim != null && _hasVideo
@@ -573,7 +637,7 @@ class _CoursePageState extends State<CoursePage> with WidgetsBindingObserver {
     );
   }
 
-  Widget _atlasControls(AppPalette c) {
+  Widget _atlasControls(AppPalette c, {bool landscape = false}) {
     final last = _index + 1 == _course.steps.length;
     final remaining = Row(
       mainAxisSize: MainAxisSize.min,
@@ -598,34 +662,58 @@ class _CoursePageState extends State<CoursePage> with WidgetsBindingObserver {
         ),
       ],
     );
+    final previous = _atlasStepButton(
+      label: '上一个动作'.tr,
+      icon: const Icon(Icons.skip_previous_rounded),
+      onPressed: _index == 0 ? null : () => _goTo(_index - 1),
+    );
+    final advance = _atlasStepButton(
+      label: (last ? '完成' : '下一个动作').tr,
+      icon: Icon(last ? Icons.check_rounded : Icons.skip_next_rounded),
+      onPressed: () => last ? _finish() : _goTo(_index + 1),
+    );
+    final pause = FilledButton.icon(
+      style: FilledButton.styleFrom(
+        backgroundColor: c.accent,
+        foregroundColor: c.onAccentSolid,
+        minimumSize: const Size(64, 48),
+        padding: EdgeInsets.symmetric(horizontal: landscape ? 8 : 12),
+      ),
+      onPressed: () => _setPaused(!_paused),
+      icon: Icon(_paused ? Icons.play_arrow_rounded : Icons.pause_rounded),
+      label: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text((_paused ? '继续' : '暂停').tr),
+      ),
+    );
+    if (landscape) {
+      // 示范与提示分栏后，控制键和剩余秒数仍固定可见。
+      return Row(
+        children: [
+          Expanded(
+            flex: 4,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: remaining,
+            ),
+          ),
+          previous,
+          Flexible(flex: 7, child: pause),
+          advance,
+        ],
+      );
+    }
     final controls = Wrap(
       spacing: 4,
       runSpacing: 4,
       crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        _atlasStepButton(
-          label: '上一个动作'.tr,
-          icon: const Icon(Icons.skip_previous_rounded),
-          onPressed: _index == 0 ? null : () => _goTo(_index - 1),
-        ),
-        FilledButton.icon(
-          style: FilledButton.styleFrom(
-            backgroundColor: c.accent,
-            foregroundColor: c.onAccentSolid,
-            minimumSize: const Size(64, 48),
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-          ),
-          onPressed: () => _setPaused(!_paused),
-          icon: Icon(_paused ? Icons.play_arrow_rounded : Icons.pause_rounded),
-          label: Text((_paused ? '继续' : '暂停').tr),
-        ),
-        _atlasStepButton(
-          label: (last ? '完成' : '下一个动作').tr,
-          icon: Icon(last ? Icons.check_rounded : Icons.skip_next_rounded),
-          onPressed: () => last ? _finish() : _goTo(_index + 1),
-        ),
-      ],
+      children: [previous, pause, advance],
     );
+    final dial =
+        c.style == AppThemeStyle.stopwatch &&
+        MediaQuery.sizeOf(context).width >= 350 &&
+        MediaQuery.textScalerOf(context).scale(1) <= 1.3;
     return SizedBox(
       width: double.infinity,
       child: Wrap(
@@ -633,7 +721,18 @@ class _CoursePageState extends State<CoursePage> with WidgetsBindingObserver {
         crossAxisAlignment: WrapCrossAlignment.center,
         spacing: 8,
         runSpacing: 8,
-        children: [remaining, controls],
+        children: [
+          if (dial)
+            ElapsedDial(
+              elapsedSeconds: _remaining,
+              ink: c.actionForeground,
+              size: 89,
+              child: remaining,
+            )
+          else
+            remaining,
+          controls,
+        ],
       ),
     );
   }
@@ -705,52 +804,6 @@ class _CoursePageState extends State<CoursePage> with WidgetsBindingObserver {
     ),
   );
 
-  List<Widget> _fullscreenStage(AppPalette c, {required bool compact}) => [
-    if (compact)
-      SizedBox(height: 250, child: _mediaStage(c))
-    else
-      Expanded(child: _mediaStage(c)),
-    Align(
-      alignment: Alignment.centerLeft,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _step.name.tr,
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                      color: c.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    _step.tip.tr,
-                    style: TextStyle(fontSize: 13, color: c.textSecondary),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            // Keep 式倒计时圆环：进度随秒平滑递减，与每秒节拍声/触感同步。
-            _CountdownRing(
-              remaining: _remaining,
-              seconds: _step.seconds,
-              color: c.actionForeground,
-              track: c.surface,
-            ),
-          ],
-        ),
-      ),
-    ),
-  ];
-
   /// 跑后拉伸使用全身实拍预览，其余课程使用动作示意图。
   Widget _fallbackImage(AppPalette c) => _step.anim == null
       ? _mediaPlaceholder(c)
@@ -803,7 +856,7 @@ class _CoursePageState extends State<CoursePage> with WidgetsBindingObserver {
   );
 
   /// 播放控制条（两种布局共用）。
-  Widget _controls(AppPalette c) {
+  Widget _controls(AppPalette c, {bool compact = false}) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -817,7 +870,7 @@ class _CoursePageState extends State<CoursePage> with WidgetsBindingObserver {
             onTap: _index == 0 ? null : () => _goTo(_index - 1),
           ),
         ),
-        const SizedBox(width: 26),
+        SizedBox(width: compact ? 6 : 26),
         Container(
           decoration: BoxDecoration(shape: BoxShape.circle, color: c.accent),
           child: IconButton(
@@ -830,7 +883,7 @@ class _CoursePageState extends State<CoursePage> with WidgetsBindingObserver {
             icon: Icon(_paused ? Icons.play_arrow : Icons.pause),
           ),
         ),
-        const SizedBox(width: 26),
+        SizedBox(width: compact ? 6 : 26),
         Semantics(
           button: true,
           label: (_index + 1 == _course.steps.length ? '完成' : '下一个动作').tr,
@@ -961,17 +1014,23 @@ class _CountdownRing extends StatelessWidget {
               size: const Size.square(size),
             ),
           ),
-          Text(
-            '$remaining',
-            key: const Key('course-remaining'),
-            semanticsLabel: LocaleController.instance.isEnglish
-                ? '$remaining seconds remaining'
-                : '剩余$remaining秒',
-            style: TextStyle(
-              fontSize: 30,
-              fontWeight: FontWeight.bold,
-              color: color,
-              height: 1,
+          Padding(
+            padding: const EdgeInsets.all(9),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '$remaining',
+                key: const Key('course-remaining'),
+                semanticsLabel: LocaleController.instance.isEnglish
+                    ? '$remaining seconds remaining'
+                    : '剩余$remaining秒',
+                style: TextStyle(
+                  fontSize: 30,
+                  fontWeight: FontWeight.bold,
+                  color: color,
+                  height: 1,
+                ),
+              ),
             ),
           ),
         ],

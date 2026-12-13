@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../core/i18n.dart';
 import '../core/theme.dart';
+import '../core/theme_controller.dart';
+import 'run_instruments.dart';
 import '../services/app_data.dart';
 import '../services/live_pacing_coach.dart';
 import '../services/marathon_training_service.dart';
@@ -11,9 +13,15 @@ import '../services/tracking_policies.dart';
 import 'common.dart';
 import 'pacing_forecast.dart';
 
-/// 首页常驻「本次目标卡片」：展示当前开跑目标与策略，点击打开配置弹层。
+/// 统计页的跑前工具。配置目标与单次配速试算保持独立入口。
 class PacingGoalCard extends StatefulWidget {
-  const PacingGoalCard({super.key});
+  const PacingGoalCard({
+    super.key,
+    required this.openTraining,
+    required this.addRecord,
+  });
+  final VoidCallback openTraining;
+  final VoidCallback addRecord;
 
   @override
   State<PacingGoalCard> createState() => _PacingGoalCardState();
@@ -55,7 +63,6 @@ class _PacingGoalCardState extends State<PacingGoalCard> {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final en = LocaleController.instance.isEnglish;
     final active = _resolved.isActive;
     final badgeText = switch (_resolved.mode) {
       PacingGoalMode.free => '自由跑'.tr,
@@ -64,153 +71,238 @@ class _PacingGoalCardState extends State<PacingGoalCard> {
     };
 
     final String summary;
-    final String detail;
+    String? detail;
     if (_resolved.mode == PacingGoalMode.free) {
-      final hasRunTask = _todayTask != null && _todayTask!.isRun;
-      summary = '不设完赛目标 · 按自由节奏记录'.tr;
-      detail = hasRunTask
-          ? (en
-                ? 'Today\'s plan (${_formatKm(_todayTask!.km)} km) is ready — tap to enable'
-                : '今日有 ${_formatKm(_todayTask!.km)} km 课表，点击可一键开启实时配速指导')
-          : '点击设定长跑距离、预期时间与每公里语音调整建议'.tr;
+      final task = _todayTask;
+      summary = task != null && task.isRun
+          ? '今天计划跑 {0} km，可开启配速指导'.trArgs([_formatKm(task.km)])
+          : '不设完赛目标 · 按自由节奏记录'.tr;
     } else if (_resolved.mode == PacingGoalMode.dailyPlan &&
         _resolved.planRestDay) {
       summary = '今日课表为休息日 · 本次按自由跑记录'.tr;
-      detail = '如需长距离目标领跑，点击切换为自定义目标'.tr;
     } else {
-      final kmText = _formatKm(_resolved.targetKm);
-      final clock = LivePacingCoach.formatClock(_resolved.targetDurationSec);
-      final stratLabel = _strategyName(_resolved.strategy);
+      final distance = _formatKm(_resolved.targetKm);
       if (_resolved.strategy == PacingStrategy.zone) {
         final phase = _resolved.phaseTargetAtKm(0);
-        final range =
-            '${formatPaceInput(phase.minSec)}–${formatPaceInput(phase.maxSec)}';
-        summary = en ? '$kmText km · $range/km' : '$kmText km · 区间 $range/公里';
+        summary = '{0} km · 区间 {1}–{2}/公里'.trArgs([
+          distance,
+          formatPaceInput(phase.minSec),
+          formatPaceInput(phase.maxSec),
+        ]);
       } else {
-        final avg = formatPaceInput(_resolved.basePaceSecPerKm);
-        summary = en
-            ? '$kmText km in $clock ($avg/km)'
-            : '$kmText km · 目标 $clock（均速 $avg/公里）';
+        summary = '{0} km · 目标 {1}（均速 {2}/公里）'.trArgs([
+          distance,
+          LivePacingCoach.formatClock(_resolved.targetDurationSec),
+          formatPaceInput(_resolved.basePaceSecPerKm),
+        ]);
       }
-      detail = en
-          ? '$stratLabel · 1 km trend analysis & live voice adjustments'
-          : '$stratLabel · 每 1 公里趋势复盘 + 偏离实时语音纠偏';
+      detail = '{0} · 每公里复盘，偏离配速时提醒'.trArgs([
+        _strategyName(_resolved.strategy),
+      ]);
     }
 
-    return AppCard(
-      padding: EdgeInsets.zero,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          InkWell(
-            key: const ValueKey('home-pacing-goal-card'),
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            onTap: () => showPacingGoalSheet(context),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
+    final goal = Semantics(
+      button: true,
+      child: InkWell(
+        key: const ValueKey('home-pacing-goal-card'),
+        onTap: () => showPacingGoalSheet(context),
+        borderRadius: BorderRadius.circular(c.radius),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
                 children: [
-                  Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      color: c.accentSoft,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      active ? Icons.speed_rounded : Icons.flag_outlined,
-                      size: 19,
-                      color: c.actionForeground,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    child: Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 10,
+                      runSpacing: 4,
                       children: [
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 4,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            Text(
-                              '本次目标'.tr,
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: c.textPrimary,
-                              ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: c.surface2,
-                                borderRadius: BorderRadius.circular(
-                                  AppRadius.sm,
-                                ),
-                                border: Border.all(color: c.stroke),
-                              ),
-                              child: Text(
-                                badgeText,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: active
-                                      ? c.actionForeground
-                                      : c.textSecondary,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
+                        Text('本次目标'.tr, style: sectionStyle(c, size: 16)),
                         Text(
-                          summary,
-                          style: TextStyle(
+                          badgeText,
+                          style: appTextStyle(
+                            c,
                             fontSize: 13,
-                            fontWeight: active
-                                ? FontWeight.w600
-                                : FontWeight.w500,
-                            color: c.textPrimary,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          detail,
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            color: c.textSecondary,
+                            color: c.actionForeground,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(width: 6),
-                  Icon(Icons.tune_rounded, size: 18, color: c.textMuted),
+                  Icon(Icons.tune_rounded, color: c.actionForeground, size: 21),
                 ],
               ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton.icon(
-                key: const ValueKey('home-pacing-forecast'),
-                onPressed: () => showPacingForecast(context),
-                icon: const Icon(Icons.calculate_outlined, size: 18),
-                label: Text('跑前配速计算器'.tr),
+              const SizedBox(height: 7),
+              Text(
+                summary,
+                style: appTextStyle(
+                  c,
+                  fontSize: active ? 15 : 13,
+                  color: active ? c.textPrimary : c.textSecondary,
+                  fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+                ),
               ),
-            ),
+              if (detail != null) ...[
+                const SizedBox(height: 4),
+                Text(
+                  detail,
+                  style: appTextStyle(c, fontSize: 12, color: c.textSecondary),
+                ),
+              ],
+            ],
           ),
-        ],
+        ),
       ),
     );
+    final tools = [
+      _Tool(
+        'home-pacing-forecast',
+        '跑前配速计算器'.tr,
+        Icons.calculate_outlined,
+        () => showPacingForecast(context),
+      ),
+      _Tool(
+        'home-training',
+        '训练计划'.tr,
+        Icons.calendar_month_outlined,
+        widget.openTraining,
+      ),
+      _Tool(
+        'home-manual',
+        '手动补录'.tr,
+        Icons.edit_note_rounded,
+        widget.addRecord,
+      ),
+    ];
+    return LayoutBuilder(
+      builder: (context, box) {
+        final room =
+            box.maxWidth >= MediaQuery.textScalerOf(context).scale(310);
+        final compact = room && !LocaleController.instance.isEnglish;
+        final paper = switch (c.style) {
+          AppThemeStyle.journal ||
+          AppThemeStyle.press ||
+          AppThemeStyle.plum ||
+          AppThemeStyle.editorial => true,
+          _ => false,
+        };
+        final first =
+            c.style == AppThemeStyle.blueprint ||
+            c.style == AppThemeStyle.readout ||
+            c.style == AppThemeStyle.metro;
+        Widget entry(_Tool tool, {bool vertical = false}) {
+          final icon = Icon(tool.icon, color: c.actionForeground, size: 21);
+          final text = Text(
+            tool.label,
+            textAlign: vertical ? TextAlign.center : TextAlign.start,
+            style: appTextStyle(
+              c,
+              fontSize: vertical ? 13 : 14,
+              fontWeight: FontWeight.w600,
+              color: c.textPrimary,
+            ),
+          );
+          return Semantics(
+            button: true,
+            child: InkWell(
+              key: ValueKey(tool.key),
+              onTap: tool.open,
+              child: Container(
+                constraints: const BoxConstraints(
+                  minHeight: AppLayout.touchTarget,
+                ),
+                padding: EdgeInsets.symmetric(
+                  horizontal: vertical ? 3 : 14,
+                  vertical: vertical ? 14 : 10,
+                ),
+                child: vertical
+                    ? Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [icon, const SizedBox(height: 7), text],
+                      )
+                    : Row(
+                        children: [
+                          icon,
+                          const SizedBox(width: 9),
+                          Expanded(child: text),
+                          const SizedBox(width: 5),
+                          Icon(
+                            paper
+                                ? Icons.north_east
+                                : Icons.chevron_right_rounded,
+                            color: c.textSecondary,
+                            size: 17,
+                          ),
+                        ],
+                      ),
+              ),
+            ),
+          );
+        }
+
+        final line = Divider(height: 1, color: c.divider);
+        final Widget actions;
+        if (c.style == AppThemeStyle.metro) {
+          actions = Padding(
+            padding: const EdgeInsets.only(left: 18, right: 4),
+            child: StationLine(
+              ink: c.actionForeground,
+              stops: [for (final t in tools) entry(t)],
+            ),
+          );
+        } else if (compact && !paper) {
+          actions = Row(
+            children: [
+              for (final (i, t) in tools.indexed) ...[
+                if (i > 0)
+                  SizedBox(
+                    height: 36,
+                    child: VerticalDivider(width: 1, color: c.divider),
+                  ),
+                Expanded(flex: i == 0 ? 4 : 3, child: entry(t, vertical: true)),
+              ],
+            ],
+          );
+        } else {
+          actions = Column(
+            children: [
+              for (final (i, t) in tools.indexed) ...[
+                if (i > 0) line,
+                entry(t),
+              ],
+            ],
+          );
+        }
+        final body = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [first ? actions : goal, line, first ? goal : actions],
+        );
+        return paper
+            ? DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border(
+                    top: BorderSide(color: c.textPrimary),
+                    bottom: BorderSide(color: c.stroke),
+                  ),
+                ),
+                child: body,
+              )
+            : AppCard(padding: EdgeInsets.zero, child: body);
+      },
+    );
   }
+}
+
+class _Tool {
+  const _Tool(this.key, this.label, this.icon, this.open);
+  final String key, label;
+  final IconData icon;
+  final VoidCallback open;
 }
 
 String _formatKm(double km) => (km - km.roundToDouble()).abs() < 0.05

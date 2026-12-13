@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/theme.dart';
+import '../core/theme_controller.dart';
 import '../core/calendar.dart';
 import '../core/i18n.dart';
 import '../widgets/load_error_page.dart';
@@ -9,6 +10,7 @@ import '../data/database.dart';
 import '../services/app_data.dart';
 import '../services/run_prs.dart';
 import '../widgets/common.dart';
+import '../widgets/mileage_panel.dart';
 import '../widgets/weekly_mileage_chart.dart';
 
 /// 数据统计：周/月/年切换 + 汇总卡 + 运动日历热力图 + 周趋势 + 个人纪录 + 月度对比。
@@ -185,20 +187,7 @@ class _StatsPageState extends State<StatsPage> {
                     tabScrollBottomPadding(context),
                   ),
                   children: [
-                    // 问候与品牌名放在统计页，数据统计标题在首页。
-                    PageHeading(
-                      title: '跑迹 RunTrail',
-                      kicker: 'RUN',
-                      overline: _greeting(c),
-                      // 页首的周/月/年放在标题右侧，用紧凑版避免压过标题。
-                      trailing: Segmented<int>(
-                        key: const ValueKey('stats-segment'),
-                        compact: true,
-                        options: [(0, '周'.tr), (1, '月'.tr), (2, '年'.tr)],
-                        value: _segment,
-                        onChanged: (value) => setState(() => _segment = value),
-                      ),
-                    ),
+                    _pageHeading(c),
                     if (_loadError) RefreshErrorNotice(onRetry: _load),
                     const SizedBox(height: 12),
                     AnimatedSwitcher(
@@ -207,19 +196,20 @@ class _StatsPageState extends State<StatsPage> {
                           : const Duration(milliseconds: 180),
                       child: KeyedSubtree(
                         key: ValueKey(_segment),
-                        child: _hero(c, title, km, secs, avgPace, count),
+                        child: MileagePanel(
+                          title: '$title${'汇总'.tr}',
+                          km: km,
+                          seconds: secs,
+                          count: count,
+                          buckets: _distanceBuckets(),
+                          pace: avgPace,
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    _calendarCard(c),
-                    const SizedBox(height: 12),
-                    _weeklyTrend(c),
-                    const SizedBox(height: 12),
-                    _prCard(c),
-                    const SizedBox(height: 12),
-                    _monthCompareCard(c),
-                    const SizedBox(height: 12),
-                    _paceRow(c, range?.$5, avgPace, climb),
+                    for (final section in _sections(c, range?.$5, climb)) ...[
+                      const SizedBox(height: 12),
+                      section,
+                    ],
                   ],
                 ),
         ),
@@ -227,58 +217,94 @@ class _StatsPageState extends State<StatsPage> {
     );
   }
 
-  Widget _hero(
-    AppPalette c,
-    String title,
-    double km,
-    int secs,
-    double avgPace,
-    int count,
-  ) {
-    return HeroCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          HeroLabel('$title${'汇总'.tr}'),
-          const SizedBox(height: 6),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(km.toStringAsFixed(1), style: heroNumberStyle(c)),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 5),
-                child: Text(
-                  '公里'.tr,
-                  style: heroValueStyle(
-                    c,
-                    size: 15,
-                    color: c.heroInk,
-                    weight: FontWeight.w600,
+  List<double> _distanceBuckets() {
+    final now = DateTime.now();
+    if (_segment == 2) {
+      final months = List<double>.filled(12, 0);
+      for (final entry in _days.entries) {
+        if (entry.key.year == now.year) {
+          months[entry.key.month - 1] += entry.value;
+        }
+      }
+      return months;
+    }
+    final week = _segment == 0;
+    final first = week ? Calendar.monday(now) : DateTime(now.year, now.month);
+    final length = week ? 7 : DateTime(now.year, now.month + 1, 0).day;
+    return List.generate(length, (i) => _days[Calendar.addDays(first, i)] ?? 0);
+  }
+
+  Widget _pageHeading(AppPalette c) {
+    final full = c.isEditorial || c.style == AppThemeStyle.rhythm;
+    const key = ValueKey('stats-segment');
+    final options = [(0, '周'.tr), (1, '月'.tr), (2, '年'.tr)];
+    void select(int value) => setState(() => _segment = value);
+    final range = full
+        ? SegmentedContainer(
+            key: key,
+            child: Row(
+              children: [
+                for (final (index, label) in options)
+                  Expanded(
+                    child: SegmentedOption(
+                      label: label,
+                      selected: _segment == index,
+                      onTap: () => select(index),
+                    ),
                   ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          HeroStats(
-            items: [
-              HeroStatItem('次数'.tr, '$count'),
-              HeroStatItem('时长'.tr, formatDuration(Duration(seconds: secs))),
-              HeroStatItem('平均配速'.tr, formatPace(avgPace)),
-            ],
-          ),
+              ],
+            ),
+          )
+        : Segmented<int>(
+            key: key,
+            compact: true,
+            options: options,
+            value: _segment,
+            onChanged: select,
+          );
+    const brand = '跑迹 RunTrail';
+    if (full) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AppTitle(brand, size: c.isEditorial ? 38 : 28),
+          const SizedBox(height: 10),
+          range,
         ],
-      ),
+      );
+    }
+    return PageHeading(
+      title: brand,
+      titleSize: c.style == AppThemeStyle.journal ? 27 : 24,
+      overline: c.isLight || c.style == AppThemeStyle.journal
+          ? _greeting(c)
+          : null,
+      trailing: range,
     );
   }
 
-  /// 运动日历热力图：最近 4 周（28 天），颜色深浅表示当天里程。
+  List<Widget> _sections(AppPalette c, double? best, double climb) {
+    final calendar = _calendarCard(c);
+    final trend = _weeklyTrend(c);
+    final records = _prCard(c);
+    final comparison = _monthCompareCard(c);
+    final metrics = _paceRow(c, best, climb);
+    return switch (c.style) {
+      AppThemeStyle.dark => [records, metrics, trend, calendar, comparison],
+      AppThemeStyle.editorial => [
+        comparison,
+        trend,
+        records,
+        calendar,
+        metrics,
+      ],
+      AppThemeStyle.readout => [metrics, trend, comparison, calendar, records],
+      AppThemeStyle.rhythm => [trend, calendar, comparison, metrics, records],
+      AppThemeStyle.journal => [calendar, comparison, records, metrics, trend],
+      _ => [calendar, trend, records, comparison, metrics],
+    };
+  }
+
   Widget _calendarCard(AppPalette c) {
     final now = DateTime.now();
     final today = Calendar.day(now);
@@ -625,22 +651,9 @@ class _StatsPageState extends State<StatsPage> {
     );
   }
 
-  Widget _paceRow(
-    AppPalette c,
-    double? bestPace,
-    double avgPace,
-    double climb,
-  ) {
+  Widget _paceRow(AppPalette c, double? bestPace, double climb) {
     return Row(
       children: [
-        _paceStat(
-          c,
-          Icons.speed_outlined,
-          '平均配速'.tr,
-          formatPace(avgPace),
-          '当前范围'.tr,
-        ),
-        const SizedBox(width: 10),
         _paceStat(
           c,
           Icons.workspace_premium_outlined,
@@ -675,7 +688,10 @@ class _StatsPageState extends State<StatsPage> {
           children: [
             IconLabel(icon, label, size: 12),
             const SizedBox(height: 5),
-            Text(value, style: numberStyle(c, size: 16)),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(value, style: numberStyle(c, size: 18)),
+            ),
             const SizedBox(height: 2),
             Text(sub, style: TextStyle(fontSize: 9, color: c.textMuted)),
           ],

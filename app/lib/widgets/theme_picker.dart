@@ -249,7 +249,88 @@ class _CollectionPreview extends CustomPainter {
         ..color = color
         ..strokeWidth = 1.7,
     );
+    // 预览仅表达排版和视觉重心，不读取跑者的运动数据。
+    void sample(double x, double y, double size) {
+      final type = TextPainter(
+        text: TextSpan(
+          text: '5.1',
+          style: heroNumberStyle(
+            p,
+            size: size,
+          ).copyWith(fontFamily: p.displayFont ?? 'Inter'),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      type.paint(canvas, Offset(x, y));
+      type.dispose();
+    }
+
     switch (p.style) {
+      case AppThemeStyle.light:
+        final rect = RRect.fromRectAndRadius(
+          const Rect.fromLTWH(3, 3, 126, 48),
+          Radius.circular(p.heroCorner / 3),
+        );
+        canvas.drawRRect(
+          rect,
+          Paint()
+            ..shader = LinearGradient(colors: [p.heroA, p.heroB, p.heroC])
+                .createShader(rect.outerRect),
+        );
+        sample(11, 6, 21);
+        panel(10, 32, 112, 13, p.heroChip);
+        for (var i = 0; i < 3; i++) {
+          panel(17 + i * 37, 37, 22, 3, p.heroInk);
+        }
+      case AppThemeStyle.dark:
+        sample(8, 4, 30);
+        canvas.save();
+        canvas.skew(-.19, 0);
+        for (final (i, h) in [9.0, 20.0, 5.0, 0.0, 24.0, 14.0, 0.0].indexed) {
+          panel(65 + i * 10, 29 - h, 6, h, accent);
+        }
+        canvas.restore();
+        rule(7, 35, 125, height: 1);
+        for (var i = 0; i < 3; i++) {
+          panel(8 + i * 42, 41, 24, 5, p.textPrimary);
+        }
+      case AppThemeStyle.editorial:
+        panel(3, 2, 126, 50, p.heroA);
+        sample(12, 9, 27);
+        panel(77, 8, 1, 38, p.heroMuted);
+        for (var i = 0; i < 3; i++) {
+          panel(86, 10 + i * 15, i == 1 ? 32 : 20, 5, p.heroInk);
+        }
+      case AppThemeStyle.readout:
+        sample(47, 0, 28);
+        for (var i = 0; i <= 30; i++) {
+          panel(
+            6 + i * 4,
+            31,
+            2,
+            i % 5 == 0 ? 8 : 4,
+            i <= 18 ? accent : p.textMuted,
+          );
+        }
+        for (var i = 0; i < 3; i++) {
+          panel(5 + i * 42, 43, 38, 8, p.surface2);
+        }
+      case AppThemeStyle.rhythm:
+        panel(3, 2, 126, 50, p.heroA);
+        sample(12, 5, 18);
+        for (final (i, h) in [8.0, 5.0, 13.0, 3.0, 24.0, 14.0, 29.0].indexed) {
+          panel(12 + i * 16, 45 - h, 10, h, p.heroAccent);
+        }
+      case AppThemeStyle.journal:
+        rule(5, 3, 127);
+        rule(8, 12, 43, height: 4);
+        sample(89, 3, 17);
+        for (var i = 0; i < 3; i++) {
+          final y = 25.0 + i * 11;
+          panel(6, y, 19, 3, p.textSecondary);
+          panel(31, y + 1, 64, 1, p.stroke);
+          panel(101, y, 25, 3, accent);
+        }
       case AppThemeStyle.alpine:
         rule(4, 3, 41);
         final path = Path()
@@ -368,8 +449,6 @@ class _CollectionPreview extends CustomPainter {
         for (var i = 0; i < 4; i++) {
           rule(18, 21 + i * 8, i == 3 ? 75 : 121, height: 1);
         }
-      default:
-        break;
     }
     canvas.restore();
   }
@@ -378,7 +457,7 @@ class _CollectionPreview extends CustomPainter {
   bool shouldRepaint(_CollectionPreview oldDelegate) => p != oldDelegate.p;
 }
 
-/// 一套主题的缩略预览：场地、主卡、纸卡与底栏都取自该主题自己的令牌。
+/// 根据首页的真实信息层次选择缩略图。
 class ThemePreview extends StatelessWidget {
   final AppPalette palette;
 
@@ -387,132 +466,13 @@ class ThemePreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = palette;
-    if (p.style.group != ThemeGroup.original) {
-      return DecoratedBox(
-        decoration: BoxDecoration(
-          color: p.bg,
-          border: Border.all(color: p.stroke),
-          borderRadius: BorderRadius.circular(6),
-        ),
-        child: CustomPaint(painter: _CollectionPreview(p)),
-      );
-    }
-    final miniatureCorner = p.heroCorner / 3;
-    return Container(
-      clipBehavior: Clip.antiAlias,
+    return DecoratedBox(
       decoration: BoxDecoration(
         color: p.bg,
-        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: p.stroke),
+        borderRadius: BorderRadius.circular(6),
       ),
-      child: Stack(
-        children: [
-          Positioned(
-            top: 7,
-            left: 8,
-            width: 84,
-            height: 30,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              alignment: Alignment.centerLeft,
-              decoration: heroDecoration(p, radius: miniatureCorner),
-              child: Text('5.1', style: heroNumberStyle(p, size: 18)),
-            ),
-          ),
-          Positioned(
-            top: 12,
-            right: 8,
-            width: 44,
-            height: 9,
-            child: DecoratedBox(
-              decoration: cardDecoration(p, radius: p.radius / 4),
-            ),
-          ),
-          Positioned(
-            top: 25,
-            right: 8,
-            width: 30,
-            height: 9,
-            child: DecoratedBox(
-              decoration: cardDecoration(p, radius: p.radius / 4),
-            ),
-          ),
-          Positioned(
-            left: 8,
-            bottom: 16,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Container(
-                  width: 6,
-                  height: 9,
-                  decoration: BoxDecoration(
-                    color: p.highlight,
-                    borderRadius: BorderRadius.circular(p.barRadius),
-                  ),
-                ),
-                const SizedBox(width: 3),
-                Container(
-                  width: 6,
-                  height: 14,
-                  decoration: BoxDecoration(
-                    color: p.barColor,
-                    borderRadius: BorderRadius.circular(p.barRadius),
-                  ),
-                ),
-                const SizedBox(width: 3),
-                Container(
-                  width: 6,
-                  height: 6,
-                  decoration: BoxDecoration(
-                    color: p.barColor,
-                    borderRadius: BorderRadius.circular(p.barRadius),
-                  ),
-                ),
-                const SizedBox(width: 3),
-                Container(
-                  width: 6,
-                  height: 11,
-                  decoration: BoxDecoration(
-                    color: p.barColor,
-                    borderRadius: BorderRadius.circular(p.barRadius),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: 10,
-            child: Center(
-              child: Container(
-                width: 96,
-                height: 6,
-                decoration: BoxDecoration(
-                  color: p.tabbarBg,
-                  borderRadius: BorderRadius.circular(
-                    p.navLook == NavLook.glass || p.navLook == NavLook.ink
-                        ? 3
-                        : 0,
-                  ),
-                  border: Border.all(color: p.stroke),
-                ),
-                alignment: Alignment.center,
-                child: Container(
-                  width: 10,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: p.accent,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+      child: CustomPaint(painter: _CollectionPreview(p)),
     );
   }
 }

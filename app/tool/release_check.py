@@ -23,6 +23,8 @@ TESTS = (
     "test/task_layouts_test.dart", "test/tool_layouts_test.dart",
     "test/pacing_goal_widget_test.dart", "test/live_pacing_coach_test.dart",
     "test/splits_test.dart", "test/tracking_regression_test.dart",
+    "test/theme_readouts_test.dart", "test/version_sync_test.dart",
+    "test/ui_regression_test.dart",
     "design_preview/design_contract_test.dart",
 )
 
@@ -125,7 +127,8 @@ def verify(kind, path):
         if not hdc or not serial:
             raise RuntimeError("需指定 RUNTRAIL_HDC 和专用模拟器 RUNTRAIL_HVD")
     run = Path(tempfile.mkdtemp(prefix=f"{kind}-{digest[:12]}-", dir=OUTPUT))
-    subprocess.run([flutter, "test", "--no-pub", "--reporter", "expanded", *TESTS],
+    # 与鸿蒙模拟器共享主机内存，限制同时启动的 Flutter 测试进程。
+    subprocess.run([flutter, "test", "--no-pub", "--concurrency=2", "--reporter", "expanded", *TESTS],
                    cwd=APP, check=True)
     if kind == "hap":
         subprocess.run([sys.executable, "-X", "utf8", "-B", QA / "harmony_layouts.py",

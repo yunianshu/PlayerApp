@@ -38,12 +38,12 @@ enum ThemeGroup {
 
 /// 实际生效的视觉主题。Material 只认 light/dark，每套主题自带明暗。
 enum AppThemeStyle {
-  light('清透玻璃', '雾白、靛紫与薄荷青，明亮清爽', Icons.blur_on_outlined),
-  dark('高燃运动', '炭黑与珊瑚橙，适合夜间', Icons.local_fire_department_outlined),
-  editorial('编辑风', '奶油纸面、墨色与荧光绿', Icons.article_outlined),
-  readout('起跑读数', '石墨底、运动橙与刻度读数', Icons.speed_outlined),
-  rhythm('周节奏', '薄荷绿、松绿与本周跑量', Icons.bar_chart_rounded),
-  journal('训练手账', '米白纸张、朱红批注与楷体标题', Icons.menu_book_outlined),
+  light('清透玻璃', '用运动日历回看最近四周', Icons.blur_on_outlined),
+  dark('高燃运动', '大字里程，紧接个人纪录', Icons.local_fire_department_outlined),
+  editorial('编辑风', '分栏阅读本月和上月对比', Icons.article_outlined),
+  readout('起跑读数', '在刻度尺上追踪目标距离', Icons.speed_outlined),
+  rhythm('周节奏', '对照每日跑量和八周趋势', Icons.bar_chart_rounded),
+  journal('训练手账', '像翻手账一样逐行看成绩', Icons.menu_book_outlined),
   alpine(
     '山野测绘',
     '沿里程阶梯查看每次跑步',

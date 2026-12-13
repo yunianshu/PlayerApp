@@ -70,14 +70,34 @@ class AppNavBar extends StatelessWidget {
         child: HarmonyBottomDock(
           color: c.tabbarBg,
           filter: blur ? ImageFilter.blur(sigmaX: 24, sigmaY: 24) : null,
-          child: PageColumn(child: _body()),
+          child: PageColumn(child: _body(context)),
         ),
       ),
     );
   }
 
-  Widget _body() {
+  Widget _body(BuildContext context) {
     final middle = items.length ~/ 2;
+    final c = context.colors;
+    // 以整组最宽的标签计算同一缩放比例，避免只有长单词被缩小。
+    final painter = TextPainter(
+      textScaler: MediaQuery.textScalerOf(context),
+      textDirection: Directionality.of(context),
+      maxLines: 1,
+    );
+    final measure = TextStyle(
+      fontFamily: c.bodyFont,
+      fontFamilyFallback: const ['Noto Sans SC'],
+      fontWeight: FontWeight.w700,
+      fontSize: c.navLook == NavLook.text ? 14 : 12,
+    );
+    double labelWidth = 0;
+    for (final item in items) {
+      painter.text = TextSpan(text: item.label, style: measure);
+      painter.layout();
+      if (painter.width > labelWidth) labelWidth = painter.width;
+    }
+    painter.dispose();
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Row(
@@ -90,6 +110,7 @@ class AppNavBar extends StatelessWidget {
                     items[i].widgetKey ??
                     ValueKey('nav-tab-$i-${items[i].label}'),
                 item: items[i],
+                labelWidth: labelWidth.ceilToDouble(),
                 active: index == i,
                 onTap: () => onSelected(i),
               ),
@@ -170,12 +191,14 @@ class RunStartButton extends StatelessWidget {
 
 class _NavTab extends StatelessWidget {
   final NavItem item;
+  final double labelWidth;
   final bool active;
   final VoidCallback onTap;
 
   const _NavTab({
     super.key,
     required this.item,
+    required this.labelWidth,
     required this.active,
     required this.onTap,
   });
@@ -195,25 +218,22 @@ class _NavTab extends StatelessWidget {
     final duration = MediaQuery.of(context).disableAnimations
         ? Duration.zero
         : const Duration(milliseconds: 180);
-    // 六套主题的导航都带图标；训练手账字号略大。
-    const showIcon = true;
+    // 窄屏也为相邻标签留出字间空白，触控区仍覆盖整格。
     final content = Column(
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        if (showIcon) ...[
-          AnimatedScale(
-            scale: active && !pill ? 1.1 : 1.0,
-            duration: duration,
-            curve: Curves.easeOutBack,
-            child: Icon(
-              active ? item.activeIcon : item.icon,
-              size: pill ? 20 : 21,
-              color: iconColor,
-            ),
+        AnimatedScale(
+          scale: active && !pill ? 1.1 : 1.0,
+          duration: duration,
+          curve: Curves.easeOutBack,
+          child: Icon(
+            active ? item.activeIcon : item.icon,
+            size: pill ? 20 : 21,
+            color: iconColor,
           ),
-          const SizedBox(height: 3),
-        ],
+        ),
+        const SizedBox(height: 3),
         AnimatedDefaultTextStyle(
           duration: duration,
           style: TextStyle(
@@ -223,9 +243,19 @@ class _NavTab extends StatelessWidget {
             fontWeight: active ? FontWeight.w700 : FontWeight.w500,
             color: labelColor,
           ),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(item.label, maxLines: 1),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: SizedBox(
+                width: labelWidth,
+                child: Text(
+                  item.label,
+                  maxLines: 1,
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
           ),
         ),
       ],

@@ -9,9 +9,9 @@ import 'package:path_provider/path_provider.dart';
 class Diagnostics {
   Diagnostics._();
 
-  /// 与 pubspec version 同步更新（启动标记/关于页显示用）。
-  /// test/version_sync_test.dart 会校验两者一致，改 pubspec 时记得同步这里。
-  static const appVersion = '1.4.1+40';
+  /// 关于页只读公开版本。构建编号仅用于排查同一版本的不同安装包。
+  static const appVersion = '1.5.0';
+  static const buildNumber = 41;
 
   static const _fileName = 'diagnostics.log';
   static const _maxBytes = 256 * 1024;
@@ -37,7 +37,7 @@ class Diagnostics {
   static Future<void> logStartup() async {
     if (_isTest) return;
     await _write(
-      'INFO app start RunTrail $appVersion (${Platform.operatingSystem})',
+      'INFO app start RunTrail $appVersion (build $buildNumber, ${Platform.operatingSystem})',
     );
   }
 

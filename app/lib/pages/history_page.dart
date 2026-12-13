@@ -9,6 +9,8 @@ import '../data/database.dart';
 import '../models/run_record.dart';
 import '../services/app_data.dart';
 import '../widgets/common.dart';
+import '../widgets/mileage_panel.dart';
+import '../widgets/run_list_entry.dart';
 import 'detail_page.dart';
 import 'home_page.dart' show formatRunTime;
 
@@ -138,7 +140,14 @@ class _HistoryPageState extends State<HistoryPage> {
                           const SizedBox(height: 12),
                           if (_loadError) RefreshErrorNotice(onRetry: _load),
                           if (data != null)
-                            _monthCard(c, data.km, data.seconds, data.count),
+                            MileagePanel(
+                              key: const ValueKey('history-month-card'),
+                              title: _monthTitle(),
+                              km: data.km,
+                              seconds: data.seconds,
+                              count: data.count,
+                              buckets: data.dailyKm,
+                            ),
                           const SizedBox(height: 16),
                           if (data == null && !_loadError)
                             Center(
@@ -184,7 +193,7 @@ class _HistoryPageState extends State<HistoryPage> {
                                   children: [
                                     if (i > 0)
                                       Divider(height: 1, color: c.divider),
-                                    _row(c, group.runs[i]),
+                                    _row(group.runs[i]),
                                   ],
                                 ),
                               ),
@@ -253,69 +262,6 @@ class _HistoryPageState extends State<HistoryPage> {
     );
   }
 
-  Widget _monthCard(AppPalette c, double km, int secs, int count) {
-    return HeroCard(
-      key: const ValueKey('history-month-card'),
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 12,
-        runSpacing: 8,
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(_monthTitle(), style: heroLabelStyle(c, size: 12)),
-              const SizedBox(height: 2),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text: km.toStringAsFixed(1),
-                        style: heroNumberStyle(c, size: 40),
-                      ),
-                      TextSpan(
-                        text: ' ${'公里'.tr}',
-                        style: heroValueStyle(
-                          c,
-                          size: 15,
-                          color: c.heroInk,
-                          weight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-          Wrap(
-            spacing: 18,
-            children: [
-              _stat(c, '$count', '次数'.tr),
-              _stat(c, formatDuration(Duration(seconds: secs)), '时长'.tr),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _stat(AppPalette c, String v, String label) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Text(v, style: heroValueStyle(c, size: 16, color: c.heroAccent)),
-        const SizedBox(height: 2),
-        Text(label, style: heroMutedStyle(c, size: 10)),
-      ],
-    );
-  }
-
   Widget _sectionHead(AppPalette c, _HistoryGroup group) {
     final title = group.title.isEmpty ? _monthGroupTitle() : group.title.tr;
     return Padding(
@@ -335,72 +281,19 @@ class _HistoryPageState extends State<HistoryPage> {
     );
   }
 
-  Widget _row(AppPalette c, RunRecord r) {
-    final title = r.displayTitle;
-    final today =
-        r.start.year == DateTime.now().year &&
-        r.start.month == DateTime.now().month &&
-        r.start.day == DateTime.now().day;
-    return InkWell(
-      onTap: () =>
-          Navigator.of(context)
-              .push(MaterialPageRoute(builder: (_) => DetailPage(record: r))),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Row(
-          children: [
-            ListLeading(
-              icon: r.isManual ? Icons.edit_note_rounded : Icons.directions_run,
-              date: r.start,
-              today: today,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title.isEmpty ? formatRunTime(r.start) : title,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      color: c.textPrimary,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${formatDuration(Duration(seconds: r.durationS))} · ${formatPace(r.avgPaceSecPerKm)}/${'公里'.tr}',
-                    style: TextStyle(fontSize: 11, color: c.textSecondary),
-                  ),
-                ],
-              ),
-            ),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  r.distanceKm.toStringAsFixed(2),
-                  style: numberStyle(c, size: 15),
-                ),
-                const SizedBox(width: 2),
-                Text(
-                  'km',
-                  style: TextStyle(fontSize: 10, color: c.textSecondary),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget _row(RunRecord r) => RunListEntry(
+    run: r,
+    when: formatRunTime(r.start),
+    onTap: () =>
+        Navigator.of(context)
+            .push(MaterialPageRoute(builder: (_) => DetailPage(record: r))),
+  );
 }
 
 class _HistoryMonth {
   _HistoryMonth(this.month, List<RunRecord> runs, this.hasRuns)
-    : count = runs.length {
+    : count = runs.length,
+      dailyKm = List.filled(DateTime(month.year, month.month + 1, 0).day, 0) {
     final now = DateTime.now();
     final current = month.year == now.year && month.month == now.month;
     final monday = Calendar.monday(Calendar.day(now));
@@ -418,6 +311,7 @@ class _HistoryMonth {
       }
       final group = groups.putIfAbsent(title, () => _HistoryGroup(title));
       group.runs.add(run);
+      dailyKm[run.start.day - 1] += run.distanceKm;
       group.km += run.distanceKm;
       km += run.distanceKm;
       seconds += run.durationS;
@@ -427,6 +321,7 @@ class _HistoryMonth {
   final DateTime month;
   final bool hasRuns;
   final int count;
+  final List<double> dailyKm;
   final groups = <String, _HistoryGroup>{};
   double km = 0;
   int seconds = 0;

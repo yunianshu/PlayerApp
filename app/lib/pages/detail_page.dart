@@ -18,7 +18,7 @@ import '../models/run_record.dart';
 import '../services/app_data.dart';
 import '../services/track_simplify.dart';
 import '../widgets/common.dart';
-import '../widgets/route_painter.dart';
+import '../widgets/run_readout.dart';
 import 'home_page.dart' show formatRunTime;
 import 'summary_page.dart' show RunSplit, splitsOf;
 
@@ -323,67 +323,12 @@ class _DetailPageState extends State<DetailPage> {
                   if (r.isManual) ...[
                     const SizedBox(height: 12),
                     _manualChip(c),
-                  ] else ...[
-                    const SizedBox(height: 12),
-                    _routeCard(c, r),
                   ],
                   const SizedBox(height: 16),
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      final textSize = MediaQuery.textScalerOf(context)
-                          .scale(14);
-                      final columns = (constraints.maxWidth / (textSize * 7))
-                          .floor()
-                          .clamp(1, 3);
-                      return GridView(
-                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: columns,
-                          mainAxisSpacing: 10,
-                          crossAxisSpacing: 10,
-                          mainAxisExtent: 40 + textSize * 3.3,
-                        ),
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        children: [
-                          _grid(
-                            c,
-                            Icons.route_outlined,
-                            '距离'.tr,
-                            '${r.distanceKm.toStringAsFixed(2)} km',
-                          ),
-                          _grid(
-                            c,
-                            Icons.timer_outlined,
-                            '时长'.tr,
-                            formatDuration(Duration(seconds: r.durationS)),
-                          ),
-                          _grid(
-                            c,
-                            Icons.speed_outlined,
-                            '平均配速'.tr,
-                            formatPace(r.avgPaceSecPerKm),
-                          ),
-                          _grid(
-                            c,
-                            Icons.local_fire_department_outlined,
-                            '卡路里'.tr,
-                            '${r.calories}',
-                          ),
-                          _grid(
-                            c,
-                            Icons.speed_outlined,
-                            '平均速度'.tr,
-                            formatSpeedKmh(r.avgSpeedKmh),
-                          ),
-                          _grid(
-                            c,
-                            Icons.terrain_outlined,
-                            '累计爬升'.tr,
-                            '${r.climbM.round()} m',
-                          ),
-                        ],
-                      );
-                    },
+                  RunOverview(
+                    readout: RunReadout.review(r),
+                    points: _displayPoints,
+                    loading: _loading,
                   ),
                   if (splits.isNotEmpty) ...[
                     const SizedBox(height: 12),
@@ -492,91 +437,6 @@ class _DetailPageState extends State<DetailPage> {
               fontWeight: FontWeight.w600,
               color: c.textPrimary,
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _routeCard(AppPalette c, RunRecord r) {
-    if (!_loading && _displayPoints.length < 2) {
-      return AppCard(
-        child: Center(
-          child: Text('暂无可显示的轨迹'.tr, style: TextStyle(color: c.textSecondary)),
-        ),
-      );
-    }
-    return Container(
-      height: 220,
-      decoration: BoxDecoration(
-        gradient: mapGradient(c),
-        borderRadius: BorderRadius.circular(c.radius),
-      ),
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: CustomPaint(
-              painter: RoutePainter(
-                _displayPoints,
-                strokeWidth: 3.5,
-                palette: c,
-              ),
-            ),
-          ),
-          // 轨迹加载中：地图区域给反馈，避免"空白地图"突兀。
-          if (_loading)
-            Positioned.fill(
-              child: Center(
-                child: SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: c.accent,
-                  ),
-                ),
-              ),
-            ),
-          Positioned(
-            left: 14,
-            bottom: 14,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: c.chipBg,
-                borderRadius: BorderRadius.circular(c.chipRadius),
-                border: Border.all(color: c.stroke),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.route_outlined, size: 12, color: c.actionForeground),
-                  const SizedBox(width: 5),
-                  Text(
-                    '${r.distanceKm.toStringAsFixed(2)} ${'公里'.tr} · ${(r.durationS / 60).round()} ${'分钟'.tr}',
-                    style: TextStyle(fontSize: 11, color: c.textPrimary),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _grid(AppPalette c, IconData icon, String label, String value) {
-    return Container(
-      decoration: cardDecoration(c),
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          IconLabel(icon, label, size: 12),
-          const SizedBox(height: 5),
-          Text(
-            value,
-            style: numberStyle(c, size: 13.5),
-            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),

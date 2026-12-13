@@ -20,7 +20,7 @@ import '../services/run_feedback_diagnostics.dart';
 import '../services/tracking_policies.dart';
 import '../widgets/common.dart';
 import '../widgets/run_finish_overlay.dart';
-import '../widgets/route_painter.dart';
+import '../widgets/run_readout.dart';
 import 'summary_page.dart';
 
 /// 跑步进行中：轨迹 + 实时距离/时长/配速/卡路里 + 暂停/停止/锁屏。
@@ -425,155 +425,200 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
       child: Scaffold(
         body: Stack(
           children: [
-            Positioned.fill(child: _mapBackground(c, t)),
-            ExcludeSemantics(
-              excluding: _locked || _finishing,
-              child: SafeArea(
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final compact =
-                        constraints.maxHeight < 510 ||
-                        MediaQuery.textScalerOf(context).scale(1) > 1.45;
-                    final metrics = Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        _distance(c, t),
-                        const SizedBox(height: 16),
-                        _metrics(t),
-                      ],
-                    );
-                    final content = Column(
-                      children: [
-                        const SizedBox(height: 8),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: OverflowBar(
-                            alignment: c.hasKicker || c.titleFont != null
-                                ? MainAxisAlignment.spaceBetween
-                                : MainAxisAlignment.end,
-                            overflowAlignment: OverflowBarAlignment.end,
-                            spacing: 8,
-                            overflowSpacing: 4,
+            Positioned.fill(
+              child: ExcludeSemantics(
+                excluding: _finishing,
+                child: AbsorbPointer(
+                  absorbing: _finishing,
+                  child: Backdrop(
+                    child: SafeArea(
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final compact =
+                              constraints.maxHeight < 510 ||
+                              MediaQuery.textScalerOf(context).scale(1) > 1.45;
+                          final readout = RunReadout.live(
+                            km: t.km,
+                            elapsed: t.elapsed,
+                            pace: t.currentPace,
+                            calories: t.calories,
+                            goalKm: t.pacingGoal.isActive
+                                ? t.pacingGoal.targetKm
+                                : null,
+                          );
+                          if (_locked) {
+                            return _lockedReadings(c, t, readout);
+                          }
+                          final status = Column(
                             children: [
-                              // 用眉题或特色标题字体的主题在左上角写出页名。
-                              if (c.hasKicker || c.titleFont != null)
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                              const SizedBox(height: 8),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                ),
+                                child: OverflowBar(
+                                  alignment: MainAxisAlignment.spaceBetween,
+                                  overflowAlignment: OverflowBarAlignment.start,
+                                  spacing: 8,
+                                  overflowSpacing: 4,
                                   children: [
-                                    const Kicker('RUN'),
-                                    const SizedBox(height: 2),
-                                    AppTitle('跑步中'.tr, size: 20),
+                                    AppTitle('跑步中'.tr, size: 22),
+                                    _gpsChip(c, t),
                                   ],
                                 ),
-                              _gpsChip(c, t),
-                            ],
-                          ),
-                        ),
-                        if (t.autoPaused)
-                          _banner(
-                            c,
-                            Icons.pause_circle_outline,
-                            '已自动暂停 · 跑动后会自动继续'.tr,
-                            c.textSecondary,
-                          ),
-                        AnimatedSwitcher(
-                          duration: MediaQuery.disableAnimationsOf(context)
-                              ? Duration.zero
-                              : const Duration(milliseconds: 220),
-                          transitionBuilder: (child, anim) => SlideTransition(
-                            position:
-                                Tween<Offset>(
-                                  begin: const Offset(0, -0.12),
-                                  end: Offset.zero,
-                                ).animate(
-                                  CurvedAnimation(
-                                    parent: anim,
-                                    curve: Curves.easeOutCubic,
-                                  ),
+                              ),
+                              if (t.autoPaused)
+                                _banner(
+                                  c,
+                                  Icons.pause_circle_outline,
+                                  '已自动暂停 · 跑动后会自动继续'.tr,
+                                  c.textSecondary,
                                 ),
-                            child: FadeTransition(opacity: anim, child: child),
-                          ),
-                          child: _recordBanner == null
-                              ? const SizedBox.shrink()
-                              : Container(
-                                  key: ValueKey(_recordBanner),
-                                  margin: const EdgeInsets.fromLTRB(
-                                    16,
-                                    8,
-                                    16,
-                                    0,
-                                  ),
-                                  width: double.infinity,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 9,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: c.chipBg,
-                                    borderRadius: BorderRadius.circular(
-                                      c.chipRadius,
-                                    ),
-                                    border: Border.all(color: c.accent),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Icon(
-                                        Icons.emoji_events_rounded,
-                                        size: 15,
-                                        color: c.actionForeground,
-                                      ),
-                                      const SizedBox(width: 6),
-                                      Flexible(
-                                        child: Text(
-                                          _recordBanner!,
-                                          style: TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w600,
-                                            color: c.textPrimary,
+                              AnimatedSwitcher(
+                                duration:
+                                    MediaQuery.disableAnimationsOf(context)
+                                    ? Duration.zero
+                                    : const Duration(milliseconds: 220),
+                                transitionBuilder: (child, anim) =>
+                                    SlideTransition(
+                                      position:
+                                          Tween<Offset>(
+                                            begin: const Offset(0, -0.12),
+                                            end: Offset.zero,
+                                          ).animate(
+                                            CurvedAnimation(
+                                              parent: anim,
+                                              curve: Curves.easeOutCubic,
+                                            ),
                                           ),
+                                      child: FadeTransition(
+                                        opacity: anim,
+                                        child: child,
+                                      ),
+                                    ),
+                                child: _recordBanner == null
+                                    ? const SizedBox.shrink()
+                                    : Container(
+                                        key: ValueKey(_recordBanner),
+                                        margin: const EdgeInsets.fromLTRB(
+                                          16,
+                                          8,
+                                          16,
+                                          0,
+                                        ),
+                                        width: double.infinity,
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 9,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: c.chipBg,
+                                          borderRadius: BorderRadius.circular(
+                                            c.chipRadius,
+                                          ),
+                                          border: Border.all(color: c.accent),
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            Icon(
+                                              Icons.emoji_events_rounded,
+                                              size: 15,
+                                              color: c.actionForeground,
+                                            ),
+                                            const SizedBox(width: 6),
+                                            Flexible(
+                                              child: Text(
+                                                _recordBanner!,
+                                                style: TextStyle(
+                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: c.textPrimary,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ),
-                                    ],
+                              ),
+                              if (t.pacingGoal.isActive &&
+                                  t.coachSnapshot != null)
+                                _smartPacerCard(c, t, t.coachSnapshot!, compact)
+                              else if (_paceDeviation != null &&
+                                  t.state == RunState.running)
+                                _paceDiffBanner(c, t),
+                              if (t.backgroundError || t.storageError)
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 8,
+                                  ),
+                                  child: Text(
+                                    t.storageError
+                                        ? '草稿保存失败，请检查存储并及时保存记录'.tr
+                                        : '后台定位启动失败，请保持应用在前台记录'.tr,
+                                    style: TextStyle(
+                                      color: c.danger,
+                                      fontSize: 12,
+                                    ),
                                   ),
                                 ),
-                        ),
-                        if (t.pacingGoal.isActive && t.coachSnapshot != null)
-                          _smartPacerCard(c, t, t.coachSnapshot!, compact)
-                        else if (_paceDeviation != null &&
-                            t.state == RunState.running)
-                          _paceDiffBanner(c, t),
-                        if (t.backgroundError || t.storageError)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 8,
-                            ),
-                            child: Text(
-                              t.storageError
-                                  ? '草稿保存失败，请检查存储并及时保存记录'.tr
-                                  : '后台定位启动失败，请保持应用在前台记录'.tr,
-                              style: TextStyle(color: c.danger, fontSize: 12),
-                            ),
-                          ),
-                        if (compact)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 24),
-                            child: metrics,
-                          )
-                        else
-                          Expanded(child: metrics),
-                        _controls(c, t),
-                        const SizedBox(height: 10),
-                      ],
-                    );
-                    return compact
-                        ? SingleChildScrollView(child: content)
-                        : content;
-                  },
+                            ],
+                          );
+                          return Column(
+                            children: [
+                              Expanded(
+                                child: CustomScrollView(
+                                  slivers: [
+                                    SliverToBoxAdapter(child: status),
+                                    SliverLayoutBuilder(
+                                      builder: (context, area) {
+                                        // 短内容垂直居中，出现配速建议、横屏或大字号时只滚动读数区。
+                                        final available =
+                                            area.viewportMainAxisExtent -
+                                            area.precedingScrollExtent;
+                                        return SliverToBoxAdapter(
+                                          child: ConstrainedBox(
+                                            constraints: BoxConstraints(
+                                              minHeight: available > 0
+                                                  ? available
+                                                  : 0,
+                                            ),
+                                            child: Center(
+                                              child: Padding(
+                                                padding: const EdgeInsets.all(
+                                                  20,
+                                                ),
+                                                child: RunOverview(
+                                                  readout: readout,
+                                                  points: t.points,
+                                                  compact:
+                                                      compact ||
+                                                      available < 490,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 10,
+                                ),
+                                child: _controls(c, t),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
-            if (_locked) _lockOverlay(c),
             if (_finishing) const RunFinishOverlay(),
           ],
         ),
@@ -588,7 +633,6 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
     LivePacingSnapshot snap,
     bool compact,
   ) {
-    final en = LocaleController.instance.isEnglish;
     final phaseName = switch (snap.phaseKey) {
       'warmup' => '蓄力段'.tr,
       'cruise' => '巡航段'.tr,
@@ -601,18 +645,19 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
         ? snap.goal.targetKm.round().toString()
         : snap.goal.targetKm.toStringAsFixed(1);
 
-    String bankLabel = '准点'.tr;
+    String bankLabel = '';
     Color bankColor = c.actionForeground;
     final bank = snap.timeBankSec;
     if (bank != null) {
       final sec = bank.round();
+      bankLabel = '准点'.tr;
       if (sec >= 10) {
-        bankLabel = en ? '+${sec}s' : '快$sec秒';
+        bankLabel = '快{0}秒'.trArgs([sec]);
         bankColor = snap.liveDeviation == PaceDeviation.tooFast
             ? c.danger
             : c.actionForeground;
       } else if (sec <= -10) {
-        bankLabel = en ? '${sec}s' : '慢${-sec}秒';
+        bankLabel = '慢{0}秒'.trArgs([-sec]);
         bankColor = c.danger;
       }
     }
@@ -660,7 +705,7 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
                         style: TextStyle(fontSize: 12, color: c.textSecondary),
                       ),
                       TextSpan(
-                        text: '  $bankLabel',
+                        text: bankLabel.isEmpty ? '' : '  $bankLabel',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
@@ -682,8 +727,6 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
             const SizedBox(height: 6),
             Text(
               snap.adviceText,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
@@ -921,19 +964,6 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
     );
   }
 
-  Widget _mapBackground(AppPalette c, RunTracker t) {
-    // 全出血地图：无左右间距，直通屏幕顶部与底部。
-    // RepaintBoundary 隔离轨迹重绘：每秒文字刷新不连带重画整条轨迹。
-    return Container(
-      decoration: BoxDecoration(gradient: mapGradient(c)),
-      child: RepaintBoundary(
-        child: CustomPaint(
-          painter: RoutePainter(t.points, strokeWidth: 4, palette: c),
-        ),
-      ),
-    );
-  }
-
   Widget _gpsChip(AppPalette c, RunTracker t) {
     final (icon, label) = switch (t.state) {
       RunState.paused when t.autoPaused => (
@@ -976,48 +1006,6 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _distance(AppPalette c, RunTracker t) {
-    return Column(
-      children: [
-        // 距离是整屏最大的元素，用主题的展示数字；强调色在纸面上不够清楚时用墨色。
-        Text(
-          t.km.toStringAsFixed(2),
-          style: displayNumberStyle(
-            c,
-            size: c.displaySize,
-            color: c.actionForeground,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          '公里'.tr,
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: c.textSecondary,
-          ),
-        ),
-        // 用刻度尺表达进度的主题（起跑读数）在距离下方给出量程。
-        if (c.heroProgress == HeroProgress.ruler) ...[
-          const SizedBox(height: 10),
-          SizedBox(width: 260, child: ScaleRuler(value: t.km, max: 5)),
-        ],
-      ],
-    );
-  }
-
-  Widget _metrics(RunTracker t) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: RunMetrics(
-        duration: formatDuration(t.elapsed),
-        paceLabel: '当前配速'.tr,
-        pace: formatPace(t.currentPace),
-        calories: '${t.calories}',
       ),
     );
   }
@@ -1125,82 +1113,85 @@ class _RunningPageState extends State<RunningPage> with WidgetsBindingObserver {
     );
   }
 
-  Widget _lockOverlay(AppPalette c) {
-    return Positioned.fill(
-      child: GestureDetector(
-        onTap: () {}, // 拦截所有点击
-        child: Container(
-          color: scaleAlpha(c.bg, 0.85),
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.lock_rounded, size: 40, color: c.accent),
-                const SizedBox(height: 14),
-                Text(
-                  '已锁定，防止误触'.tr,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: c.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  '长按下方按钮解锁'.tr,
-                  style: TextStyle(fontSize: 12, color: c.textSecondary),
-                ),
-                const SizedBox(height: 28),
-                GestureDetector(
-                  onLongPress: () {
-                    unawaited(
-                      RunFeedbackDiagnostics.haptic(
-                        'screen_unlock',
-                        HapticFeedback.lightImpact,
-                      ),
-                    );
-                    setState(() => _locked = false);
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 32,
-                      vertical: 14,
-                    ),
-                    decoration: BoxDecoration(
-                      gradient: c.buttonLook == ButtonLook.gradient
-                          ? buttonGradient(c)
-                          : null,
-                      color: c.buttonLook == ButtonLook.gradient
-                          ? null
-                          : c.buttonFill,
-                      borderRadius: BorderRadius.circular(999),
-                      boxShadow: isVisible(c.glow)
-                          ? [
-                              BoxShadow(
-                                color: c.glow,
-                                blurRadius: 18,
-                                offset: const Offset(0, 6),
-                              ),
-                            ]
-                          : null,
-                    ),
-                    child: Text(
-                      '长按解锁'.tr,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: c.onButtonGradient,
-                      ),
+  // 锁定时不继承滚动偏移，避免配速提示或轨迹占满可见区域。GPS 和暂停状态常驻。
+  Widget _lockedReadings(AppPalette c, RunTracker t, RunReadout readout) {
+    return Column(
+      children: [
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+            child: LayoutBuilder(
+              builder: (context, box) => Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: SizedBox(
+                    width: box.maxWidth,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _gpsChip(c, t),
+                        const SizedBox(height: 20),
+                        if (box.maxWidth > box.maxHeight && box.maxWidth >= 480)
+                          readout.horizontal(context)
+                        else
+                          readout,
+                      ],
                     ),
                   ),
                 ),
-              ],
+              ),
             ),
           ),
         ),
-      ),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: _unlock(c),
+        ),
+      ],
     );
   }
+
+  // 锁定时移除操作按钮。读数保持可见，长按仍是唯一的解锁手势。
+  Widget _unlock(AppPalette c) => Semantics(
+    button: true,
+    label: '已锁定，防止误触'.tr,
+    child: GestureDetector(
+      onLongPress: () {
+        unawaited(
+          RunFeedbackDiagnostics.haptic(
+            'screen_unlock',
+            HapticFeedback.lightImpact,
+          ),
+        );
+        setState(() => _locked = false);
+      },
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 56),
+        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
+        decoration: BoxDecoration(
+          color: c.buttonFill,
+          borderRadius: BorderRadius.circular(c.startRadius),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.lock_rounded, size: 22, color: c.onButtonFill),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Text(
+                '长按解锁'.tr,
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: c.onButtonFill,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 
   /// 长按结束：先浮现结束动画，同时停止记录并直接保存（不再二次确认），
   /// 动画完整播一遍后再进总结页，进入时已是已保存态。

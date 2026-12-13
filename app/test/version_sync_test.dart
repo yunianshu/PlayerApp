@@ -1,5 +1,4 @@
-// 版本一致性：Diagnostics.appVersion 必须与 pubspec.yaml 的 version 同步。
-// 防止再次出现"关于页只显示过期短版本"的问题。
+// 公开版本与内部构建编号分别校验，避免把构建后缀带到关于页。
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -28,15 +27,16 @@ List<String> _assetEntries(String pubspec) {
 }
 
 void main() {
-  test('诊断版本与主工程、鸿蒙工程的版本一致', () {
+  test('两端分别同步公开版本和内部编号，展示版本不含构建后缀', () {
+    expect(Diagnostics.appVersion, matches(RegExp(r'^\d+\.\d+\.\d+$')));
     final versionField = RegExp(r'^version:\s*(\S+)', multiLine: true);
     for (final manifest in ['pubspec.yaml', 'pubspec_ohos.yaml']) {
       final match = versionField.firstMatch(File(manifest).readAsStringSync());
       expect(match, isNotNull, reason: '$manifest 缺少 version 字段');
       expect(
         match!.group(1),
-        Diagnostics.appVersion,
-        reason: '$manifest 的版本应与关于页和诊断日志一致',
+        '${Diagnostics.appVersion}+${Diagnostics.buildNumber}',
+        reason: '$manifest 的版本和构建编号应与诊断信息一致',
       );
     }
   });

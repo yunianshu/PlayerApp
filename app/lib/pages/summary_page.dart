@@ -17,7 +17,7 @@ import '../services/run_storage.dart';
 import '../services/run_math.dart';
 import '../services/tts_service.dart';
 import '../widgets/common.dart';
-import '../widgets/route_painter.dart';
+import '../widgets/run_readout.dart';
 import 'home_page.dart' show formatRunTime;
 
 const _splitEpsilonM = 1e-8;
@@ -340,38 +340,9 @@ class _SummaryPageState extends State<SummaryPage> {
                         ),
                       ),
                     const SizedBox(height: 16),
-                    if (_displayPoints.length >= 2)
-                      Container(
-                        height: 190,
-                        decoration: BoxDecoration(
-                          gradient: mapGradient(c),
-                          borderRadius: BorderRadius.circular(c.radius),
-                        ),
-                        child: CustomPaint(
-                          painter: RoutePainter(
-                            _displayPoints,
-                            strokeWidth: 3.5,
-                            palette: c,
-                          ),
-                        ),
-                      )
-                    else
-                      AppCard(
-                        child: Center(
-                          child: Text(
-                            '暂无可显示的轨迹'.tr,
-                            style: TextStyle(color: c.textSecondary),
-                          ),
-                        ),
-                      ),
-                    const SizedBox(height: 16),
-                    _distanceCard(c, r),
-                    const SizedBox(height: 12),
-                    RunMetrics(
-                      duration: formatDuration(Duration(seconds: r.durationS)),
-                      paceLabel: '平均配速'.tr,
-                      pace: formatPace(r.avgPaceSecPerKm),
-                      calories: '${r.calories}',
+                    RunOverview(
+                      readout: RunReadout.review(r),
+                      points: _displayPoints,
                     ),
                     if (splits.isNotEmpty) ...[
                       const SizedBox(height: 12),
@@ -425,60 +396,6 @@ class _SummaryPageState extends State<SummaryPage> {
               ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _distanceCard(AppPalette c, RunRecord r) {
-    return AppCard(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      // 强调色画在纸面上不够清楚的主题（编辑风）大数字用墨色。
-                      Text(
-                        r.distanceKm.toStringAsFixed(2),
-                        style: displayNumberStyle(
-                          c,
-                          size: 42,
-                          color: c.actionForeground,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 4),
-                        child: Text(
-                          '公里'.tr,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: c.textSecondary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '跑步距离'.tr,
-                  style: TextStyle(fontSize: 11, color: c.textSecondary),
-                ),
-              ],
-            ),
-          ),
-          Icon(Icons.route_outlined, size: 24, color: c.textMuted),
-        ],
       ),
     );
   }

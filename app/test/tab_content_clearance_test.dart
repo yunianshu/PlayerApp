@@ -34,7 +34,9 @@ void main() {
     tester,
   ) async {
     // 自动模式随时间变化，这里逐一检查全部固定主题。
-    for (final mode in AppThemeMode.values.where((m) => m != AppThemeMode.auto)) {
+    for (final mode in AppThemeMode.values.where(
+      (m) => m != AppThemeMode.auto,
+    )) {
       for (final profile in [false, true]) {
         if (Platform.environment.containsKey('TAB_PREVIEW_DIR')) {
           final loader = FontLoader('Noto Sans SC')
@@ -125,10 +127,31 @@ void main() {
             padding.bottom,
             closeTo(keyboard > 0 ? 16 : 56 * scale + inset + 16, .01),
           );
+          // 手账等主题把最近跑步放到周表之前。验收真正的末项及其最后一行文字。
+          final rows =
+              tester.widget<ListView>(list).childrenDelegate
+                  as SliverChildListDelegate;
+          final end = find.byWidget(rows.children.last);
+          expect(end, findsOneWidget, reason: mode.name);
+          if (!profile) {
+            expect(
+              find.descendant(
+                of: end,
+                matching: find.textContaining(RegExp('本周活动|还没有跑步记录')),
+              ),
+              findsOneWidget,
+              reason: mode.name,
+            );
+          }
           final last = profile
               ? find.text('从文件恢复')
-              : find.textContaining('还没有跑步记录');
-          expect(last, findsOneWidget);
+              : find.descendant(of: end, matching: find.byType(Text)).last;
+          expect(last, findsOneWidget, reason: mode.name);
+          expect(
+            tester.getBottomLeft(end).dy,
+            lessThan(tester.getTopLeft(find.byKey(const ValueKey('bar'))).dy),
+            reason: mode.name,
+          );
           expect(
             tester.getBottomLeft(last).dy,
             lessThan(tester.getTopLeft(find.byKey(const ValueKey('bar'))).dy),
